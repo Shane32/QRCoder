@@ -1,3 +1,5 @@
+using System.IO.Compression;
+
 namespace QRCoderTests;
 
 /****************************************************************************************************
@@ -19,6 +21,44 @@ public class PngByteQRCodeRendererTests
         QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pngCodeGfx = new PngByteQRCode(data).GetGraphic(5);
         pngCodeGfx.ShouldMatchApprovedImage();
+    }
+
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(195, false)] // A version 1 row is 513 bytes with its filter byte, so it uses the pool.
+    public void pngbyte_scanlines_have_the_expected_length_and_adler_checksum(int pixelsPerModule, bool drawQuietZones)
+    {
+        using QRCodeData data = QRCodeGenerator.GenerateQrCode("PNG test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
+        using var renderer = new PngByteQRCode(data);
+        byte[] png = renderer.GetGraphic(pixelsPerModule, drawQuietZones);
+
+        // For grayscale PNG, IDAT follows the signature and IHDR without a palette.
+        const int idatOffset = 8 + 12 + 13;
+        int idatLength = (int)ReadUInt32BigEndian(png, idatOffset);
+        int idatDataOffset = idatOffset + 8;
+        const int zlibHeaderLength = 2;
+        const int zlibChecksumLength = 4;
+        using var rawDeflate = new MemoryStream(png, idatDataOffset + zlibHeaderLength, idatLength - zlibHeaderLength - zlibChecksumLength);
+        using var deflate = new DeflateStream(rawDeflate, CompressionMode.Decompress);
+        using var decompressed = new MemoryStream();
+        deflate.CopyTo(decompressed);
+        byte[] scanlines = decompressed.ToArray();
+
+        int size = (data.ModuleMatrix.Count - (drawQuietZones ? 0 : 8)) * pixelsPerModule;
+        scanlines.Length.ShouldBe(((size + 7) / 8 + 1) * size);
+
+        const uint AdlerBase = 65521;
+        uint s1 = 1, s2 = 0;
+        foreach (byte value in scanlines)
+        {
+            s1 = (s1 + value) % AdlerBase;
+            s2 = (s2 + s1) % AdlerBase;
+        }
+
+        ReadUInt32BigEndian(png, idatDataOffset + idatLength - zlibChecksumLength).ShouldBe((s2 << 16) | s1);
+
+        static uint ReadUInt32BigEndian(byte[] bytes, int offset)
+            => ((uint)bytes[offset] << 24) | ((uint)bytes[offset + 1] << 16) | ((uint)bytes[offset + 2] << 8) | bytes[offset + 3];
     }
 
     [Fact]
