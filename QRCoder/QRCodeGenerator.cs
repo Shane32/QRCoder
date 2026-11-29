@@ -383,8 +383,8 @@ public partial class QRCodeGenerator : IDisposable
 
             using var generatorPolynom = Polynom.CreateGeneratorPolynom(eccInfo.ECCPerBlock);
 #if HAS_SPAN
-            // A QR block has at most 30 parity codewords.
-            Span<byte> remainder = stackalloc byte[30];
+            // CalculateECCWords slices the scratch buffer to the block's parity length.
+            Span<byte> remainder = stackalloc byte[32];
 #else
             byte[] remainder = new byte[eccInfo.ECCPerBlock];
 #endif
