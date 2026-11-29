@@ -1,3 +1,4 @@
+using System.IO;
 using System.IO.Compression;
 
 namespace QRCoderTests;
