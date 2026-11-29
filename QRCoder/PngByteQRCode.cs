@@ -264,7 +264,7 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
 
 #if HAS_SPAN
             const int MaxStackScanlineBytes = 512;
-            if (scanlineLength <= MaxStackScanlineBytes)
+            if (scanlineLength is >= 0 and <= MaxStackScanlineBytes)
             {
                 return CompressScanlines(deflateStream, moduleMatrix, pixelsPerModule, quietZoneOffset, stackalloc byte[scanlineLength]);
             }
