@@ -110,7 +110,7 @@ QRCoder provides multiple renderers for different output formats and use cases. 
 |----------|---------------|----------|---------------|
 | [**PngByteQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#25-pngbyteqrcode-renderer-in-detail) | PNG byte array | — | `new PngByteQRCode(data).GetGraphic(20)` |
 | [**SvgQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#26-svgqrcode-renderer-in-detail) | SVG string | — | `new SvgQRCode(data).GetGraphic(20)` |
-| [**QRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#21-qrcode-renderer-in-detail) | System.Drawing.Bitmap | SystemDrawing¹ | `new QRCode(data).GetGraphic(20)` |
+| [**BitmapQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#21-qrcode-renderer-in-detail) | System.Drawing.Bitmap | SystemDrawing¹ | `new BitmapQRCode(data).GetGraphic(20)` |
 | [**ArtQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#211-artqrcode-renderer-in-detail) | Artistic bitmap with custom images | SystemDrawing¹ | `new ArtQRCode(data).GetGraphic(20)` |
 | [**AsciiQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#22-asciiqrcode-renderer-in-detail) | ASCII art string | — | `new AsciiQRCode(data).GetGraphic(1)` or `new AsciiQRCode(data).GetGraphicSmall()` |
 | [**Base64QRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#23-base64qrcode-renderer-in-detail) | Base64 encoded image | — | `new Base64QRCode(data).GetGraphic(20)` |
@@ -122,7 +122,7 @@ QRCoder provides multiple renderers for different output formats and use cases. 
 
 **Notes:**
 
-- ¹ Requires the [QRCoder.SystemDrawing](https://www.nuget.org/packages/QRCoder.SystemDrawing) package (Windows or System.Drawing.Common, uses GDI+)
+- ¹ Requires the [QRCoder.SystemDrawing](https://www.nuget.org/packages/QRCoder.SystemDrawing) package (Windows or System.Drawing.Common, uses GDI+). Import the namespace with `using QRCoder.SystemDrawing;`.
 - ² Requires the [QRCoder.Xaml](https://www.nuget.org/packages/QRCoder.Xaml) package
 - ³ Requires the [QRCoder.Unity](https://www.nuget.org/packages/QRCoder.Unity) package
 
@@ -178,12 +178,12 @@ for (int y = 0; y < size; y++)
 
 ## ⚠️ Troubleshooting
 
-### System.Drawing.Common Warnings (QRCode and ArtQRCode renderers)
+### System.Drawing.Common Warnings (BitmapQRCode and ArtQRCode renderers)
 
-The `QRCode` and `ArtQRCode` renderers depend on `System.Drawing.Common`, which Microsoft has [removed cross-platform support for in .NET 6+](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/6.0/system-drawing-common-windows-only). You may encounter one of the following build or runtime errors:
+The `BitmapQRCode` and `ArtQRCode` renderers depend on `System.Drawing.Common`, which Microsoft has [removed cross-platform support for in .NET 6+](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/6.0/system-drawing-common-windows-only). You may encounter one of the following build or runtime errors:
 
 ```
-CA1416: This call site is reachable on all platforms. 'QRCode.QRCode(QRCodeData)' is only supported on: 'windows'
+CA1416: This call site is reachable on all platforms. 'BitmapQRCode.BitmapQRCode(QRCodeData)' is only supported on: 'windows'
 
 System.TypeInitializationException: The type initializer for 'Gdip' threw an exception.
 

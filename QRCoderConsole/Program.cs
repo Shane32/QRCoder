@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Markup;
 using NDesk.Options;
 using QRCoder;
+using QRCoder.SystemDrawing;
 using QRCoderConsole.DataObjects;
 
 namespace QRCoderConsole;
@@ -143,7 +144,7 @@ internal sealed class MainClass
             case SupportedImageFormat.Gif:
             case SupportedImageFormat.Bmp:
             case SupportedImageFormat.Tiff:
-                using (var code = new QRCode(data))
+                using (var code = new BitmapQRCode(data))
                 {
                     using Bitmap bitmap = code.GetGraphic(pixelsPerModule, foreground, background, true);
                     ImageFormat actualFormat = OptionSetter.GetImageFormat(imgFormat.ToString());

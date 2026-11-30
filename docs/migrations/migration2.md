@@ -16,9 +16,16 @@ Upgrade your project to one of the following frameworks if required:
 - .NET Core 2.0 or higher
 - .NET 5 or higher
 
-### 2. QRCode and ArtQRCode moved to separate package
+### 2. System.Drawing renderers moved to a separate package and namespace
 
-The QRCode and ArtQRCode renderers have been moved to the [QRCoder.SystemDrawing](https://www.nuget.org/packages/QRCoder.SystemDrawing) NuGet package.
+Install the [QRCoder.SystemDrawing](https://www.nuget.org/packages/QRCoder.SystemDrawing) NuGet package and add `using QRCoder.SystemDrawing;` to use the moved renderers and helpers.
+
+| v1 type | v2 type |
+|---------|---------|
+| `QRCoder.QRCode` | `QRCoder.SystemDrawing.BitmapQRCode` |
+| `QRCoder.QRCodeHelper` | `QRCoder.SystemDrawing.BitmapQRCodeHelper` |
+| `QRCoder.ArtQRCode` | `QRCoder.SystemDrawing.ArtQRCode` |
+| `QRCoder.ArtQRCodeHelper` | `QRCoder.SystemDrawing.ArtQRCodeHelper` |
 
 ### 3. Base64QRCode only supports PNG format
 
@@ -26,12 +33,13 @@ Base64QRCode now only supports PNG format. To use other image formats, use a dif
 
 ```csharp
 using QRCoder;
+using QRCoder.SystemDrawing;
 
 // Generate QR code data
 using var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
 
-// Use QRCode renderer to get a bitmap
-using var qrCode = new QRCode(qrCodeData);
+// Use BitmapQRCode to get a bitmap
+using var qrCode = new BitmapQRCode(qrCodeData);
 using var bitmap = qrCode.GetGraphic(20);
 
 // Convert bitmap to JPEG byte array
