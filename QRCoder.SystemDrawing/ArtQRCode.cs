@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using static QRCoder.SystemDrawing.ArtQRCode;
 using static QRCoder.QRCodeGenerator;
+using static QRCoder.SystemDrawing.ArtQRCode;
 
 // pull request raised to extend library used. 
 namespace QRCoder.SystemDrawing;
