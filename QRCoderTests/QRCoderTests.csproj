@@ -61,6 +61,7 @@
 
   <ItemGroup>
     <Using Include="QRCoder" />
+    <Using Include="QRCoder.SystemDrawing" />
     <Using Include="QRCoderTests.Helpers" />
     <Using Include="Shouldly" />
     <Using Include="System.Drawing" />

@@ -1,5 +1,6 @@
 using System.Drawing.Imaging;
 using QRCoder;
+using QRCoder.SystemDrawing;
 
 namespace QRCoderSamples;
 
@@ -14,8 +15,8 @@ public static class MigrationSamples
         // Generate QR code data
         using var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
 
-        // Use QRCode renderer to get a bitmap
-        using var qrCode = new QRCode(qrCodeData);
+        // Use the BitmapQRCode renderer to get a bitmap
+        using var qrCode = new BitmapQRCode(qrCodeData);
         using var bitmap = qrCode.GetGraphic(20);
 
         // Convert bitmap to JPEG byte array

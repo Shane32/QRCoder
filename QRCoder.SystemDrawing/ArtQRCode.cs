@@ -1,10 +1,10 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using static QRCoder.ArtQRCode;
+using static QRCoder.SystemDrawing.ArtQRCode;
 using static QRCoder.QRCodeGenerator;
 
 // pull request raised to extend library used. 
-namespace QRCoder;
+namespace QRCoder.SystemDrawing;
 
 /// <summary>
 /// Represents an art-style QR code generator that provides functionality to render QR codes with dots as modules.

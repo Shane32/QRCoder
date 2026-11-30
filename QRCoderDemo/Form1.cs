@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Windows.Forms;
 using QRCoder;
+using QRCoder.SystemDrawing;
 
 namespace QRCoderDemo;
 
@@ -27,7 +28,7 @@ public partial class Form1 : Form
         var eccLevel = (QRCodeGenerator.ECCLevel)(level == "L" ? 0 : level == "M" ? 1 : level == "Q" ? 2 : 3);
         using var qrGenerator = new QRCodeGenerator();
         using QRCodeData qrCodeData = qrGenerator.CreateQrCode(textBoxQRCode.Text, eccLevel);
-        using var qrCode = new QRCode(qrCodeData);
+        using var qrCode = new BitmapQRCode(qrCodeData);
         pictureBoxQRCode.BackgroundImage = qrCode.GetGraphic(20, GetPrimaryColor(), GetBackgroundColor(),
             GetIconBitmap(), (int)iconSize.Value);
 
