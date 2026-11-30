@@ -25,13 +25,14 @@ The QRCode and ArtQRCode renderers have been moved to the [QRCoder.SystemDrawing
 Base64QRCode now only supports PNG format. To use other image formats, use a different renderer and convert to base64:
 
 ```csharp
+using System.Drawing.Imaging;
 using QRCoder;
 
 // Generate QR code data
-using var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
+var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
 
 // Use QRCode renderer to get a bitmap
-using var qrCode = new QRCode(qrCodeData);
+var qrCode = new QRCode(qrCodeData);
 using var bitmap = qrCode.GetGraphic(20);
 
 // Convert bitmap to JPEG byte array
@@ -48,6 +49,7 @@ string base64String = Convert.ToBase64String(jpegBytes);
 SvgQRCode logos now require PNG-encoded byte arrays or SVG strings instead of Bitmap instances. Use the SvgLogo constructor with either a byte array for PNG images or a string for SVG content.
 
 ```csharp
+using System.Drawing;
 using QRCoder;
 using System.Drawing.Imaging;
 
@@ -61,7 +63,27 @@ byte[] pngBytes = ms.ToArray();
 var logo = new SvgQRCode.SvgLogo(pngBytes, iconSizePercent: 15);
 
 // Generate QR code with logo
-using var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
-using var qrCode = new SvgQRCode(qrCodeData);
+var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
+var qrCode = new SvgQRCode(qrCodeData);
 string svg = qrCode.GetGraphic(20, "#000000", "#ffffff", true, SvgQRCode.SizingMode.WidthHeightAttribute, logo);
 ```
+
+### 5. COM activation and parameterless renderer constructors removed
+
+Existing COM clients can continue using their v1.x integration or call v2 through their own COM-visible .NET wrapper.
+
+Replace parameterless renderer construction and `SetQRCodeData` with a constructor that takes `QRCodeData`. If you implement a custom renderer, pass the data to the `AbstractQRCode` base constructor.
+
+```csharp
+using QRCoder;
+
+var data = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
+var renderer = new PngByteQRCode(data);
+byte[] png = renderer.GetGraphic(20);
+```
+
+### 6. Disposal removed from QR code generators, data, and renderers
+
+Use regular local variables for `QRCodeGenerator`, `QRCodeData`, and built-in renderers, and remove calls to their `Dispose()` methods. You can reuse the same `QRCodeData` across renderers.
+
+Continue disposing resources you own, such as a `Bitmap` returned by a System.Drawing renderer. If a custom subclass owns disposable resources, implement `IDisposable` on that subclass.

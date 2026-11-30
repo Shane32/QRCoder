@@ -10,14 +10,8 @@ namespace QRCoder;
 /// Represents an art-style QR code generator that provides functionality to render QR codes with dots as modules.
 /// </summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-public class ArtQRCode : AbstractQRCode, IDisposable
+public class ArtQRCode : AbstractQRCode
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ArtQRCode"/> class.
-    /// Constructor without params to be used in COM Objects connections
-    /// </summary>
-    public ArtQRCode() { }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="ArtQRCode"/> class with the specified <see cref="QRCodeData"/>.
     /// </summary>
@@ -294,9 +288,8 @@ public static class ArtQRCodeHelper
                                    bool drawQuietZones = true, QuietZoneStyle quietZoneRenderingStyle = QuietZoneStyle.Flat,
                                    BackgroundImageStyle backgroundImageStyle = BackgroundImageStyle.DataAreaOnly, Bitmap? finderPatternImage = null)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-        using var qrCode = new ArtQRCode(qrCodeData);
+        QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new ArtQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColor, lightColor, backgroundColor, backgroundImage, pixelSizeFactor, drawQuietZones, quietZoneRenderingStyle, backgroundImageStyle, finderPatternImage);
     }
 }

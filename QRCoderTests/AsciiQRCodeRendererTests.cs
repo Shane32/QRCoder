@@ -262,14 +262,6 @@ public class AsciiQRCodeRendererTests
     }
 
     [Fact]
-    public void can_instantate_parameterless()
-    {
-        var asciiCode = new AsciiQRCode();
-        asciiCode.ShouldNotBeNull();
-        asciiCode.ShouldBeOfType<AsciiQRCode>();
-    }
-
-    [Fact]
     public void can_render_ascii_qrcode_from_helper()
     {
         string targetCode = """
