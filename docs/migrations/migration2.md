@@ -65,3 +65,27 @@ using var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGener
 using var qrCode = new SvgQRCode(qrCodeData);
 string svg = qrCode.GetGraphic(20, "#000000", "#ffffff", true, SvgQRCode.SizingMode.WidthHeightAttribute, logo);
 ```
+
+### 5. Legacy code page registration
+
+QRCoder v2 removes the `System.Text.Encoding.CodePages` dependency from the core package.
+
+In v1, `PayloadGenerator.RussiaPaymentOrder` registered the provider automatically in `ToBytes()` and `ToString()` on .NET Core and .NET 5+. In v2, register it before using `CharacterSets.windows_1251` or `CharacterSets.koi8_r`. The default `CharacterSets.utf_8` works without registration.
+
+The same setup applies to `PayloadGenerator.Girocode` when you select a legacy encoding such as `GirocodeEncoding.ISO_8859_2`.
+
+Add the `System.Text.Encoding.CodePages` NuGet package to your app if `CodePagesEncodingProvider` is unavailable. Register the provider once at application startup, before serializing a payload that uses one of these encodings.
+
+```csharp
+using System.Text;
+
+Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+```
+
+For Windows-1251 and KOI8-R payment orders, pass the result of `ToBytes()` to `QRCodeGenerator.CreateQrCode()` to preserve the selected encoding.
+
+Without registration, a Windows-1251 payment order on .NET 6 throws this exception.
+
+```text
+System.ArgumentException: 'windows-1251' is not a supported encoding name. For information on defining a custom encoding, see the documentation for the Encoding.RegisterProvider method. (Parameter 'name')
+```
