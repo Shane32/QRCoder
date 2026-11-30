@@ -381,7 +381,6 @@ public partial class QRCodeGenerator : IDisposable
                     position = bitArray.CopyTo(data, longBlockStart + block * longBlockLength + shortBlockLength, position, 8);
             }
 
-            using var generatorPolynom = Polynom.CreateGeneratorPolynom(eccInfo.ECCPerBlock);
 #if HAS_SPAN
             // CalculateECCWords slices the scratch buffer to the block's parity length.
             Span<byte> remainder = stackalloc byte[32];
@@ -393,7 +392,7 @@ public partial class QRCodeGenerator : IDisposable
             for (int block = 0; block < blockCount; block++)
             {
                 int blockLength = block < shortBlockCount ? shortBlockLength : longBlockLength;
-                CalculateECCWords(bitArray, blockOffset, blockLength, generatorPolynom, remainder);
+                CalculateECCWords(bitArray, blockOffset, blockLength, eccInfo.ECCPerBlock, remainder);
                 blockOffset += blockLength;
 
                 // Each parity word occupies the same slot in the next column of blocks.
@@ -626,19 +625,23 @@ public partial class QRCodeGenerator : IDisposable
     /// <summary>
     /// Calculates a block's error correction codewords using in-place polynomial division.
     /// </summary>
-    internal static void CalculateECCWords(BitArray bitArray, int offset, int bitCount, Polynom generatorPolynom,
+    internal static void CalculateECCWords(BitArray bitArray, int offset, int bitCount, int eccWords,
 #if HAS_SPAN
         Span<byte> remainder)
 #else
         byte[] remainder)
 #endif
     {
-        int eccWords = generatorPolynom.Count - 1;
+        // The table stores each degree's non-leading coefficients in ascending order.
+        // Start at the last coefficient of this degree and read backwards for division.
+        int lastCoefficientIndex = eccWords * (eccWords + 1) / 2 - 1;
 #if HAS_SPAN
+        ReadOnlySpan<byte> coefficients = _generatorPolynomialCoefficients;
         remainder = remainder.Slice(0, eccWords);
         remainder.Clear();
         Span<byte> shiftedRemainder = remainder.Slice(1);
 #else
+        byte[] coefficients = _generatorPolynomialCoefficients;
         Array.Clear(remainder, 0, eccWords);
 #endif
         // Each data codeword advances the remainder by one degree, including zero codewords.
@@ -659,7 +662,7 @@ public partial class QRCodeGenerator : IDisposable
             int leadingLog = GaloisField.GetAlphaExpFromIntVal(leadingCoefficient);
             for (int i = 0; i < eccWords; i++)
             {
-                int exponent = (generatorPolynom[i + 1].Coefficient + leadingLog) % 255;
+                int exponent = (coefficients[lastCoefficientIndex - i] + leadingLog) % 255;
                 remainder[i] ^= GaloisField.GetIntValFromAlphaExp((byte)exponent);
             }
         }
