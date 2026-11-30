@@ -647,13 +647,13 @@ public class QRGeneratorTests
     public void both_version_40_h_block_sizes_write_all_30_zero_parity_bytes(int dataCodewords)
     {
         var data = new BitArray(dataCodewords * 8);
-        // A rented buffer can be oversized and contain the previous block's parity.
-        byte[] remainder = Enumerable.Repeat((byte)0xff, 31).ToArray();
+        // Start with a dirty scratch buffer to verify that only the active parity bytes are cleared.
+        byte[] remainder = Enumerable.Repeat((byte)0xff, 32).ToArray();
 
         QRCodeGenerator.CalculateECCWords(data, 0, data.Length, 30, remainder);
 
         remainder.Take(30).ShouldBe(new byte[30]);
-        remainder[30].ShouldBe((byte)0xff);
+        remainder.Skip(30).ShouldBe(new byte[] { 0xff, 0xff });
     }
 
     [Fact]

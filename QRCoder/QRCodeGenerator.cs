@@ -1,6 +1,3 @@
-#if HAS_SPAN
-using System.Buffers;
-#endif
 using System.Runtime.CompilerServices;
 
 namespace QRCoder;
@@ -306,18 +303,11 @@ public partial class QRCodeGenerator : IDisposable
         // Fill up data code word
         PadData();
 
-        // Calculate error correction blocks
-        List<CodewordBlock> codeWordWithECC = CalculateECCBlocks();
-
-        // Interleave code words
+        // Interleave data and error correction codewords
         BitArray interleavedData = InterleaveData();
 
         // Place interleaved data on module matrix
-        QRCodeData qrData = PlaceModules();
-
-        CodewordBlock.ReturnList(codeWordWithECC);
-
-        return qrData;
+        return PlaceModules();
 
         // fills the bit array with a repeating pattern to reach the required length
         void PadData()
@@ -358,56 +348,60 @@ public partial class QRCodeGenerator : IDisposable
             }
         }
 
-        List<CodewordBlock> CalculateECCBlocks()
-        {
-            List<CodewordBlock> codewordBlocks = CodewordBlock.GetList(eccInfo.BlocksInGroup1 + eccInfo.BlocksInGroup2);
-            AddCodewordBlocks(eccInfo.BlocksInGroup1, eccInfo.CodewordsInGroup1, 0, bitArray.Length);
-            int group2Offset = eccInfo.BlocksInGroup1 * eccInfo.CodewordsInGroup1 * 8;
-            AddCodewordBlocks(eccInfo.BlocksInGroup2, eccInfo.CodewordsInGroup2, group2Offset, bitArray.Length - group2Offset);
-            return codewordBlocks;
-
-            void AddCodewordBlocks(int blocksInGroup, int codewordsInGroup, int offset, int count)
-            {
-                int blockLength = Math.Min(codewordsInGroup * 8, count);
-                for (int i = 0; i < blocksInGroup; i++)
-                {
-#if HAS_SPAN
-                    byte[] eccWords = ArrayPool<byte>.Shared.Rent(eccInfo.ECCPerBlock);
-#else
-                    byte[] eccWords = new byte[eccInfo.ECCPerBlock];
-#endif
-                    CalculateECCWords(bitArray, offset, blockLength, eccInfo.ECCPerBlock, eccWords);
-                    codewordBlocks.Add(new CodewordBlock(offset, blockLength, eccWords));
-                    offset += blockLength;
-                }
-            }
-        }
-
-        // Interleave the data
         BitArray InterleaveData()
         {
-            int interleavedLength = eccInfo.TotalDataBits + codeWordWithECC.Count * eccInfo.ECCPerBlock * 8 + CapacityTables.GetRemainderBits(version);
+            int dataBitCount = eccInfo.TotalDataBits;
+            int shortBlockCount = eccInfo.BlocksInGroup1;
+            int longBlockCount = eccInfo.BlocksInGroup2;
+            int blockCount = shortBlockCount + longBlockCount;
+            int shortBlockLength = Math.Min(eccInfo.CodewordsInGroup1 * 8, dataBitCount);
+            int longBlockLength = eccInfo.CodewordsInGroup2 * 8;
+            int longBlockStart = shortBlockCount * shortBlockLength;
+            int interleavedLength = dataBitCount + blockCount * eccInfo.ECCPerBlock * 8 + CapacityTables.GetRemainderBits(version);
             var data = new BitArray(interleavedLength);
-            int pos = 0;
-            int codewords = Math.Max(eccInfo.CodewordsInGroup1, eccInfo.CodewordsInGroup2);
-            if (version == -1 || version == -3)
-                codewords--;
-            for (int i = 0; i < Math.Max(eccInfo.CodewordsInGroup1, eccInfo.CodewordsInGroup2); i++)
+
+            if (blockCount == 1)
             {
-                foreach (CodewordBlock codeBlock in codeWordWithECC)
+                // This also preserves the final four-bit codeword in Micro QR M1 and M3.
+                bitArray.CopyTo(data, 0, 0, dataBitCount);
+            }
+            else
+            {
+                int position = 0;
+                for (int wordOffset = 0; wordOffset < shortBlockLength; wordOffset += 8)
                 {
-                    if ((uint)codeBlock.CodeWordsLength / 8 > i)
-                        pos = bitArray.CopyTo(data, (int)((uint)i * 8) + codeBlock.CodeWordsOffset, pos, 8);
+                    for (int block = 0; block < shortBlockCount; block++)
+                        position = bitArray.CopyTo(data, block * shortBlockLength + wordOffset, position, 8);
+                    for (int block = 0; block < longBlockCount; block++)
+                        position = bitArray.CopyTo(data, longBlockStart + block * longBlockLength + wordOffset, position, 8);
                 }
+
+                // The long blocks have one extra data codeword after the words common to both groups.
+                for (int block = 0; block < longBlockCount; block++)
+                    position = bitArray.CopyTo(data, longBlockStart + block * longBlockLength + shortBlockLength, position, 8);
             }
-            if (version == -1 || version == -3)
+
+#if HAS_SPAN
+            // CalculateECCWords slices the scratch buffer to the block's parity length.
+            Span<byte> remainder = stackalloc byte[32];
+#else
+            byte[] remainder = new byte[eccInfo.ECCPerBlock];
+#endif
+            int blockOffset = 0;
+            int parityStride = blockCount * 8;
+            for (int block = 0; block < blockCount; block++)
             {
-                pos = bitArray.CopyTo(data, (int)((uint)codewords * 8) + codeWordWithECC[0].CodeWordsOffset, pos, 4);
-            }
-            for (int i = 0; i < eccInfo.ECCPerBlock; i++)
-            {
-                foreach (CodewordBlock codeBlock in codeWordWithECC)
-                    pos = DecToBin(codeBlock.ECCWords[i], 8, data, pos);
+                int blockLength = block < shortBlockCount ? shortBlockLength : longBlockLength;
+                CalculateECCWords(bitArray, blockOffset, blockLength, eccInfo.ECCPerBlock, remainder);
+                blockOffset += blockLength;
+
+                // Each parity word occupies the same slot in the next column of blocks.
+                int position = dataBitCount + block * 8;
+                for (int word = 0; word < eccInfo.ECCPerBlock; word++)
+                {
+                    DecToBin(remainder[word], 8, data, position);
+                    position += parityStride;
+                }
             }
 
             return data;
@@ -631,24 +625,36 @@ public partial class QRCodeGenerator : IDisposable
     /// <summary>
     /// Calculates a block's error correction codewords using in-place polynomial division.
     /// </summary>
-    internal static void CalculateECCWords(BitArray bitArray, int offset, int bitCount, int eccWords, byte[] remainder)
+    internal static void CalculateECCWords(BitArray bitArray, int offset, int bitCount, int eccWords,
+#if HAS_SPAN
+        Span<byte> remainder)
+#else
+        byte[] remainder)
+#endif
     {
         // The table stores each degree's non-leading coefficients in ascending order.
         // Start at the last coefficient of this degree and read backwards for division.
         int lastCoefficientIndex = eccWords * (eccWords + 1) / 2 - 1;
 #if HAS_SPAN
         ReadOnlySpan<byte> coefficients = _generatorPolynomialCoefficients;
+        remainder = remainder.Slice(0, eccWords);
+        remainder.Clear();
+        Span<byte> shiftedRemainder = remainder.Slice(1);
 #else
         byte[] coefficients = _generatorPolynomialCoefficients;
-#endif
         Array.Clear(remainder, 0, eccWords);
+#endif
         // Each data codeword advances the remainder by one degree, including zero codewords.
         for (int bitOffset = 0; bitOffset < bitCount; bitOffset += 8)
         {
             // The last codeword in Micro QR M1 and M3 has four data bits followed by four zero bits.
             byte codeword = BinToDec(bitArray, offset + bitOffset, Math.Min(8, bitCount - bitOffset));
             byte leadingCoefficient = (byte)(codeword ^ remainder[0]);
+#if HAS_SPAN
+            shiftedRemainder.CopyTo(remainder);
+#else
             Array.Copy(remainder, 1, remainder, 0, eccWords - 1);
+#endif
             remainder[eccWords - 1] = 0;
             if (leadingCoefficient == 0)
                 continue;

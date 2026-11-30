@@ -37,11 +37,7 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
         using var png = new PngBuilder();
         int size = (QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : 8)) * pixelsPerModule;
         png.WriteHeader(size, size, 1, PngBuilder.ColorType.Greyscale);
-        ArraySegment<byte> scanLines = DrawScanlines(pixelsPerModule, drawQuietZones);
-        png.WriteScanlines(scanLines);
-#if HAS_SPAN
-        ArrayPool<byte>.Shared.Return(scanLines.Array!);
-#endif
+        png.WriteScanlines(QrCodeData.ModuleMatrix, pixelsPerModule, drawQuietZones);
         png.WriteEnd();
         return png.GetBytes();
     }
@@ -73,64 +69,9 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
         int size = (QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : 8)) * pixelsPerModule;
         png.WriteHeader(size, size, 1, PngBuilder.ColorType.Indexed);
         png.WritePalette(darkColorRgba, lightColorRgba);
-        ArraySegment<byte> scanLines = DrawScanlines(pixelsPerModule, drawQuietZones);
-        png.WriteScanlines(scanLines);
-#if HAS_SPAN
-        ArrayPool<byte>.Shared.Return(scanLines.Array!);
-#endif
+        png.WriteScanlines(QrCodeData.ModuleMatrix, pixelsPerModule, drawQuietZones);
         png.WriteEnd();
         return png.GetBytes();
-    }
-
-    /// <summary>
-    /// Creates a bitmap where each pixel is represented by a single bit, dark = 0 and light = 1.
-    /// </summary>
-    /// <param name="pixelsPerModule">The number of pixels each dark/light module of the QR code will occupy in the final QR code image.</param>
-    /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
-    /// <returns>Returns the bitmap as a byte array.</returns>
-    private ArraySegment<byte> DrawScanlines(int pixelsPerModule, bool drawQuietZones)
-    {
-        List<BitArray> moduleMatrix = QrCodeData.ModuleMatrix;
-        int matrixSize = moduleMatrix.Count - (drawQuietZones ? 0 : 8);
-        int quietZoneOffset = (drawQuietZones ? 0 : 4);
-        int bytesPerScanline = (matrixSize * pixelsPerModule + 7) / 8 + 1; // A monochrome scanline is one byte for filter type then one bit per pixel.
-        int scanLinesLength = bytesPerScanline * matrixSize * pixelsPerModule;
-#if HAS_SPAN
-        byte[] scanlines = ArrayPool<byte>.Shared.Rent(scanLinesLength);
-        Array.Clear(scanlines, 0, scanLinesLength);
-#else
-        byte[] scanlines = new byte[scanLinesLength];
-#endif
-
-        for (int y = 0; y < matrixSize; y++)
-        {
-            BitArray modules = moduleMatrix[y + quietZoneOffset];
-            int scanlineOffset = y * pixelsPerModule * bytesPerScanline;
-
-            // Draw a scanline with the modules from the QR code.
-            for (int x = 0; x < matrixSize; x++)
-            {
-                if (modules[x + quietZoneOffset])
-                {
-                    continue;
-                }
-
-                int pixelIndex = x * pixelsPerModule;
-                int endIndex = pixelIndex + pixelsPerModule;
-                for (; pixelIndex < endIndex; pixelIndex++)
-                {
-                    scanlines[scanlineOffset + 1 + pixelIndex / 8] |= (byte)(0x80 >> (pixelIndex % 8));
-                }
-            }
-
-            // Copy the scanline the required number of times.
-            for (int copyCount = 1; copyCount < pixelsPerModule; copyCount++)
-            {
-                Array.Copy(scanlines, scanlineOffset, scanlines, scanlineOffset + copyCount * bytesPerScanline, bytesPerScanline);
-            }
-        }
-
-        return new ArraySegment<byte>(scanlines, 0, scanLinesLength);
     }
 
     /// <summary>
@@ -264,10 +205,10 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
         /// <summary>
         /// Writes the IDAT chunk with the actual picture.
         /// </summary>
-        public void WriteScanlines(ArraySegment<byte> scanlines)
+        public void WriteScanlines(List<BitArray> moduleMatrix, int pixelsPerModule, bool drawQuietZones)
         {
             using var idatStream = new MemoryStream();
-            Deflate(idatStream, scanlines);
+            uint adler = CompressScanlines(idatStream, moduleMatrix, pixelsPerModule, drawQuietZones);
 
             WriteChunkStart(_idat, (int)(idatStream.Length + 6));
 
@@ -278,7 +219,6 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
             // Compressed data.
             idatStream.WriteTo(_stream);
             // Deflate checksum.
-            uint adler = Adler32(scanlines.Array!, 0, scanlines.Count);
             WriteIntBigEndian(adler);
 
             WriteChunkEnd();
@@ -314,23 +254,92 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
             _stream.WriteByte((byte)value);
         }
 
-        private static void Deflate(Stream output, ArraySegment<byte> bytes)
+        private static uint CompressScanlines(Stream output, List<BitArray> moduleMatrix, int pixelsPerModule, bool drawQuietZones)
         {
+            int quietZoneOffset = drawQuietZones ? 0 : 4;
+            int matrixSize = moduleMatrix.Count - 2 * quietZoneOffset;
+            // One filter byte followed by one bit per pixel, rounded to whole bytes.
+            int scanlineLength = (matrixSize * pixelsPerModule + 7) / 8 + 1;
             using var deflateStream = new DeflateStream(output, CompressionMode.Compress, leaveOpen: true);
-            deflateStream.Write(bytes.Array!, 0, bytes.Count);
+
+#if HAS_SPAN
+            const int MaxStackScanlineBytes = 512;
+            if (scanlineLength is >= 0 and <= MaxStackScanlineBytes)
+            {
+                return CompressScanlines(deflateStream, moduleMatrix, pixelsPerModule, quietZoneOffset, stackalloc byte[scanlineLength]);
+            }
+
+            byte[] rented = ArrayPool<byte>.Shared.Rent(scanlineLength);
+            try
+            {
+                return CompressScanlines(deflateStream, moduleMatrix, pixelsPerModule, quietZoneOffset, rented.AsSpan(0, scanlineLength));
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+#else
+            return CompressScanlines(deflateStream, moduleMatrix, pixelsPerModule, quietZoneOffset, new byte[scanlineLength]);
+#endif
         }
 
-        // Reference implementation from RFC 1950. Not optimized.
-        private static uint Adler32(byte[] data, int index, int length)
+        private static uint CompressScanlines(DeflateStream deflateStream, List<BitArray> moduleMatrix, int pixelsPerModule, int quietZoneOffset,
+#if HAS_SPAN
+            Span<byte> scanline)
+#else
+            byte[] scanline)
+#endif
         {
             const uint Base = 65521;
             uint s1 = 1, s2 = 0;
+            uint scanlineLengthModulo = (uint)scanline.Length % Base;
+            int matrixSize = moduleMatrix.Count - 2 * quietZoneOffset;
 
-            int end = index + length;
-            for (int n = index; n < end; n++)
+            for (int y = 0; y < matrixSize; y++)
             {
-                s1 = (s1 + data[n]) % Base;
-                s2 = (s2 + s1) % Base;
+#if HAS_SPAN
+                scanline.Clear();
+#else
+                Array.Clear(scanline, 0, scanline.Length);
+#endif
+                BitArray modules = moduleMatrix[y + quietZoneOffset];
+                for (int x = 0; x < matrixSize; x++)
+                {
+                    if (modules[x + quietZoneOffset])
+                    {
+                        continue;
+                    }
+
+                    int firstPixel = x * pixelsPerModule;
+                    int endPixel = firstPixel + pixelsPerModule;
+                    for (int pixel = firstPixel; pixel < endPixel; pixel++)
+                    {
+                        scanline[1 + pixel / 8] |= (byte)(0x80 >> (pixel % 8));
+                    }
+                }
+
+                // Compute the Adler-32 contribution once for this scanline, then reuse it
+                // for each vertical repeat. Appending a scanline carries the previous s1
+                // into s2 once per byte, in addition to the scanline's own sum of prefixes.
+                ulong scanlineSum = 0, scanlinePrefixSum = 0;
+                foreach (byte value in scanline)
+                {
+                    scanlineSum += value;
+                    scanlinePrefixSum += scanlineSum;
+                }
+
+                uint sum = (uint)(scanlineSum % Base);
+                uint prefixSum = (uint)(scanlinePrefixSum % Base);
+                for (int repeat = 0; repeat < pixelsPerModule; repeat++)
+                {
+#if HAS_SPAN
+                    deflateStream.Write(scanline);
+#else
+                    deflateStream.Write(scanline, 0, scanline.Length);
+#endif
+                    s2 = (s2 + prefixSum + s1 * scanlineLengthModulo) % Base;
+                    s1 = (s1 + sum) % Base;
+                }
             }
 
             return (s2 << 16) + s1;
