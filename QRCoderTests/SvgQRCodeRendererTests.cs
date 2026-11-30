@@ -129,9 +129,9 @@ public class SvgQRCodeRendererTests
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = new CultureInfo(cultureName);
 
-            using var gen = new QRCodeGenerator();
-            using QRCodeData data = gen.CreateQrCode("test", QRCodeGenerator.ECCLevel.H, requestedVersion: 1);
-            using var qrCode = new SvgQRCode(data);
+            var gen = new QRCodeGenerator();
+            QRCodeData data = gen.CreateQrCode("test", QRCodeGenerator.ECCLevel.H, requestedVersion: 1);
+            var qrCode = new SvgQRCode(data);
             var logo = new SvgQRCode.SvgLogo("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", 20, iconEmbedded: false);
 
             string svg = qrCode.GetGraphic(10, "#000000", "#ffffff", logo: logo);
@@ -143,14 +143,6 @@ public class SvgQRCodeRendererTests
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = currentCulture;
         }
-    }
-
-    [Fact]
-    public void can_instantate_parameterless()
-    {
-        var svgCode = new SvgQRCode();
-        svgCode.ShouldNotBeNull();
-        svgCode.ShouldBeOfType<SvgQRCode>();
     }
 
     [Fact]

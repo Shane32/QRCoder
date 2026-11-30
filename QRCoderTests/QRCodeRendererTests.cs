@@ -94,14 +94,6 @@ public class QRCodeRendererTests
     }
 
     [Fact]
-    public void can_instantate_qrcode_parameterless()
-    {
-        var svgCode = new BitmapQRCode();
-        svgCode.ShouldNotBeNull();
-        svgCode.ShouldBeOfType<BitmapQRCode>();
-    }
-
-    [Fact]
     public void can_render_qrcode_from_helper()
     {
         //Create QR code                   

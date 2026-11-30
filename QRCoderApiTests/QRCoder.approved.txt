@@ -2,15 +2,11 @@ namespace QRCoder
 {
     public abstract class AbstractQRCode
     {
-        protected AbstractQRCode() { }
         protected AbstractQRCode(QRCoder.QRCodeData data) { }
         protected QRCoder.QRCodeData QrCodeData { get; set; }
-        public void Dispose() { }
-        public virtual void SetQRCodeData(QRCoder.QRCodeData data) { }
     }
-    public class AsciiQRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public class AsciiQRCode : QRCoder.AbstractQRCode
     {
-        public AsciiQRCode() { }
         public AsciiQRCode(QRCoder.QRCodeData data) { }
         public string GetGraphic(int repeatPerModule, string darkColorString = "██", string whiteSpaceString = "  ", bool drawQuietZones = true, string endOfLine = "
 ") { }
@@ -25,9 +21,8 @@ namespace QRCoder
         public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorString, string whiteSpaceString, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, string endOfLine = "
 ", bool drawQuietZones = true) { }
     }
-    public class Base64QRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public class Base64QRCode : QRCoder.AbstractQRCode
     {
-        public Base64QRCode() { }
         public Base64QRCode(QRCoder.QRCodeData data) { }
         public string GetGraphic(int pixelsPerModule) { }
         public string GetGraphic(int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, bool drawQuietZones = true) { }
@@ -53,9 +48,8 @@ namespace QRCoder
             " without the imgType parameter.")]
         public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion, bool drawQuietZones, QRCoder.Base64QRCode.ImageType imgType) { }
     }
-    public class BitmapByteQRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public class BitmapByteQRCode : QRCoder.AbstractQRCode
     {
-        public BitmapByteQRCode() { }
         public BitmapByteQRCode(QRCoder.QRCodeData data) { }
         public byte[] GetGraphic(int pixelsPerModule) { }
         public byte[] GetGraphic(int pixelsPerModule, byte[] darkColorRgb, byte[] lightColorRgb) { }
@@ -820,9 +814,8 @@ namespace QRCoder
             }
         }
     }
-    public class PdfByteQRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public class PdfByteQRCode : QRCoder.AbstractQRCode
     {
-        public PdfByteQRCode() { }
         public PdfByteQRCode(QRCoder.QRCodeData data) { }
         public byte[] GetGraphic(int pixelsPerModule) { }
         public byte[] GetGraphic(int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, int dpi = 150, long jpgQuality = 85) { }
@@ -832,9 +825,8 @@ namespace QRCoder
         public static byte[] GetQRCode(string txt, QRCoder.QRCodeGenerator.ECCLevel eccLevel, int size) { }
         public static byte[] GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1) { }
     }
-    public sealed class PngByteQRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public sealed class PngByteQRCode : QRCoder.AbstractQRCode
     {
-        public PngByteQRCode() { }
         public PngByteQRCode(QRCoder.QRCodeData data) { }
         public byte[] GetGraphic(int pixelsPerModule, bool drawQuietZones = true) { }
         public byte[] GetGraphic(int pixelsPerModule, byte[] darkColorRgba, byte[] lightColorRgba, bool drawQuietZones = true) { }
@@ -845,9 +837,8 @@ namespace QRCoder
         public static byte[] GetQRCode(string txt, QRCoder.QRCodeGenerator.ECCLevel eccLevel, int size, bool drawQuietZones = true) { }
         public static byte[] GetQRCode(string plainText, int pixelsPerModule, byte[] darkColorRgba, byte[] lightColorRgba, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, bool drawQuietZones = true) { }
     }
-    public class PostscriptQRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public class PostscriptQRCode : QRCoder.AbstractQRCode
     {
-        public PostscriptQRCode() { }
         public PostscriptQRCode(QRCoder.QRCodeData data) { }
         public string GetGraphic(int pointsPerModule, bool epsFormat = false) { }
         public string GetGraphic(System.Drawing.Size viewBox, bool drawQuietZones = true, bool epsFormat = false) { }
@@ -860,7 +851,7 @@ namespace QRCoder
     {
         public static string GetQRCode(string plainText, int pointsPerModule, string darkColorHex, string lightColorHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, bool drawQuietZones = true, bool epsFormat = false) { }
     }
-    public class QRCodeData : System.IDisposable
+    public class QRCodeData
     {
         public QRCodeData(int version) { }
         public QRCodeData(byte[] rawData, QRCoder.QRCodeData.Compression compressMode) { }
@@ -868,7 +859,6 @@ namespace QRCoder
         public QRCodeData(string pathToRawData, QRCoder.QRCodeData.Compression compressMode) { }
         public System.Collections.Generic.List<System.Collections.BitArray> ModuleMatrix { get; set; }
         public int Version { get; }
-        public virtual void Dispose() { }
         public byte[] GetRawData(QRCoder.QRCodeData.Compression compressMode) { }
         public void SaveRawData(string filePath, QRCoder.QRCodeData.Compression compressMode) { }
         public enum Compression
@@ -878,14 +868,13 @@ namespace QRCoder
             GZip = 2,
         }
     }
-    public class QRCodeGenerator : System.IDisposable
+    public class QRCodeGenerator
     {
         public QRCodeGenerator() { }
         public QRCoder.QRCodeData CreateQrCode(QRCoder.PayloadGenerator.Payload payload) { }
         public QRCoder.QRCodeData CreateQrCode(QRCoder.PayloadGenerator.Payload payload, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
         public QRCoder.QRCodeData CreateQrCode(byte[] binaryData, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
         public QRCoder.QRCodeData CreateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1) { }
-        public virtual void Dispose() { }
         public static QRCoder.QRCodeData GenerateMicroQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel = -1, int requestedVersion = 0) { }
         public static QRCoder.QRCodeData GenerateQrCode(QRCoder.PayloadGenerator.Payload payload) { }
         public static QRCoder.QRCodeData GenerateQrCode(QRCoder.PayloadGenerator.Payload payload, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
@@ -907,9 +896,8 @@ namespace QRCoder
             Utf8 = 26,
         }
     }
-    public class SvgQRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public class SvgQRCode : QRCoder.AbstractQRCode
     {
-        public SvgQRCode() { }
         public SvgQRCode(QRCoder.QRCodeData data) { }
         public string GetGraphic() { }
         public string GetGraphic(int pixelsPerModule) { }

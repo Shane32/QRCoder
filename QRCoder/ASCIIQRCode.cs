@@ -5,13 +5,8 @@ namespace QRCoder;
 /// <summary>
 /// Represents an ASCII-style QR code generator that provides functionality to render QR codes as textual representations.
 /// </summary>
-public class AsciiQRCode : AbstractQRCode, IDisposable
+public class AsciiQRCode : AbstractQRCode
 {
-    /// <summary>
-    /// Constructor without params to be used in COM Objects connections
-    /// </summary>
-    public AsciiQRCode() { }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="AsciiQRCode"/> class with the specified <see cref="QRCodeData"/>.
     /// </summary>
@@ -173,9 +168,8 @@ public static class AsciiQRCodeHelper
     /// <returns>ASCII representation of the QR code.</returns>
     public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorString, string whiteSpaceString, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, string endOfLine = "\n", bool drawQuietZones = true)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-        using var qrCode = new AsciiQRCode(qrCodeData);
+        var qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new AsciiQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorString, whiteSpaceString, drawQuietZones, endOfLine);
     }
 
@@ -194,9 +188,8 @@ public static class AsciiQRCodeHelper
     /// <returns>Minified ASCII representation of the QR code.</returns>
     public static string GetQRCode(string plainText, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, string endOfLine = "\n", bool drawQuietZones = true, bool invert = true)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-        using var qrCode = new AsciiQRCode(qrCodeData);
+        var qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new AsciiQRCode(qrCodeData);
         return qrCode.GetGraphicSmall(drawQuietZones, invert, endOfLine);
     }
 }

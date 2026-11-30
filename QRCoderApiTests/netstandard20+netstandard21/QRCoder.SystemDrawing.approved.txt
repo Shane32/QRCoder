@@ -1,8 +1,7 @@
 namespace QRCoder.SystemDrawing
 {
-    public class ArtQRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public class ArtQRCode : QRCoder.AbstractQRCode
     {
-        public ArtQRCode() { }
         public ArtQRCode(QRCoder.QRCodeData data) { }
         public System.Drawing.Bitmap GetGraphic(System.Drawing.Bitmap? backgroundImage = null) { }
         public System.Drawing.Bitmap GetGraphic(int pixelsPerModule) { }
@@ -38,9 +37,8 @@ namespace QRCoder.SystemDrawing
                     QRCoder.SystemDrawing.ArtQRCode.BackgroundImageStyle backgroundImageStyle = 1,
                     System.Drawing.Bitmap? finderPatternImage = null) { }
     }
-    public class BitmapQRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public class BitmapQRCode : QRCoder.AbstractQRCode
     {
-        public BitmapQRCode() { }
         public BitmapQRCode(QRCoder.QRCodeData data) { }
         public System.Drawing.Bitmap GetGraphic(int pixelsPerModule) { }
         public System.Drawing.Bitmap GetGraphic(int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, bool drawQuietZones = true) { }

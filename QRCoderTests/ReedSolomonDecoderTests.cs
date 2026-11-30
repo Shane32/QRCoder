@@ -13,7 +13,7 @@ public class ReedSolomonDecoderTests
     public void zero_filled_payload_matches_reference_symbol(int byteCount, int version)
     {
         var payload = new byte[byteCount];
-        using var qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
+        var qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
         qr.Version.ShouldBe(version);
 
         var matrix = GetSymbol(qr);
@@ -36,7 +36,7 @@ public class ReedSolomonDecoderTests
     public void zero_filled_payload_recovers_two_damaged_data_codewords()
     {
         var payload = new byte[1250];
-        using var qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
+        var qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
         qr.Version.ShouldBe(40);
 
         var matrix = GetSymbol(qr);
@@ -53,7 +53,7 @@ public class ReedSolomonDecoderTests
         for (int i = 88; i < payload.Length; i++)
             payload[i] = (byte)'A';
 
-        using var qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.L);
+        var qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.L);
         qr.Version.ShouldBe(6);
         AssertDecodes(GetSymbol(qr), payload, 0);
     }

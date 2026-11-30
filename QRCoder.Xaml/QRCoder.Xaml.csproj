@@ -10,10 +10,8 @@
     <Description>QRCoder.Xaml is the XamlQRCode-extension for the popular QRCoder .NET library.</Description>
     <PackageTags>c# csharp qr QRCoder.Xaml qrcode qr-generator qr-code-generator</PackageTags>
 
-    <!-- Set strong name and COM properties -->
+    <!-- Set strong name -->
     <AssemblyOriginatorKeyFile>QRCoder.XamlStrongName.snk</AssemblyOriginatorKeyFile>
-    <ComVisible>true</ComVisible>
-    <Guid>f9ec6466-b807-40ae-bc05-db9f88967c0c</Guid>
   </PropertyGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' == 'net462' ">

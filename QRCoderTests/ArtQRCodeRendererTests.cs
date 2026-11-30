@@ -56,14 +56,6 @@ public class ArtQRCodeRendererTests
     }
 
     [Fact]
-    public void can_instantate_parameterless()
-    {
-        var artCode = new ArtQRCode();
-        artCode.ShouldNotBeNull();
-        artCode.ShouldBeOfType<ArtQRCode>();
-    }
-
-    [Fact]
     public void can_render_artqrcode_from_helper()
     {
         //Create QR code

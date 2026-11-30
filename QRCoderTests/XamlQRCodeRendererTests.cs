@@ -17,15 +17,6 @@ public class XamlQRCodeRendererTests
         bmp.ShouldMatchApproved();
     }
 
-
-    [Fact]
-    public void can_instantate_qrcode_parameterless()
-    {
-        var svgCode = new XamlQRCode();
-        svgCode.ShouldNotBeNull();
-        svgCode.ShouldBeOfType<XamlQRCode>();
-    }
-
     /*
     [Fact]
     public void can_render_qrcode_from_helper()

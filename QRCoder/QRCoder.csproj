@@ -10,10 +10,8 @@
     <PackageTags>c# csharp qr qrcoder qrcode qr-generator qr-code-generator</PackageTags>
     <Description>QRCoder is a simple library, written in C#.NET, which enables you to create QR codes.</Description>
 
-    <!-- Set strong name and COM properties -->
+    <!-- Set strong name -->
     <AssemblyOriginatorKeyFile>QRCoderStrongName.snk</AssemblyOriginatorKeyFile>
-    <ComVisible>true</ComVisible>
-    <Guid>e668b98b-83bb-4e60-b33c-4fd5ed9c0156</Guid>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(Configuration)' == 'Release'">

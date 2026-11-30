@@ -619,7 +619,7 @@ public class QRGeneratorTests
     public void can_generate_from_bytes_with_all_zero_blocks()
     {
         // The version 39-H symbol's data and parity were verified against ZXing.Net.
-        using QRCodeData data = QRCodeGenerator.GenerateQrCode(new byte[1200], ECCLevel.H);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode(new byte[1200], ECCLevel.H);
         using var sha256 = System.Security.Cryptography.SHA256.Create();
         byte[] hash = sha256.ComputeHash(data.GetRawData(QRCodeData.Compression.Uncompressed));
 

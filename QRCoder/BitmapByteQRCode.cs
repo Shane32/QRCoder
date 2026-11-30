@@ -10,7 +10,7 @@ namespace QRCoder;
 /// Represents a QR code generator that outputs QR codes as bitmap byte arrays.
 /// </summary>
 // ReSharper disable once InconsistentNaming
-public class BitmapByteQRCode : AbstractQRCode, IDisposable
+public class BitmapByteQRCode : AbstractQRCode
 {
     // First 32 bytes of a bitmap file header (for 24-bit bitmaps)
     private static ReadOnlySpan<byte> _bitmapHeader =>
@@ -18,12 +18,6 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
         0x42, 0x4D, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x36, 0x00, 0x00, 0x00, 0x28, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x18, 0x00, 0x00, 0x00
     ];
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="BitmapByteQRCode"/> class.
-    /// Constructor without parameters to be used in COM objects connections.
-    /// </summary>
-    public BitmapByteQRCode() { }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BitmapByteQRCode"/> class with the specified <see cref="QRCodeData"/>.
@@ -178,10 +172,9 @@ public static class BitmapByteQRCodeHelper
         string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false,
         EciMode eciMode = EciMode.Default, int requestedVersion = -1)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
+        var qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
                 requestedVersion);
-        using var qrCode = new BitmapByteQRCode(qrCodeData);
+        var qrCode = new BitmapByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHtmlHex, lightColorHtmlHex);
     }
 
@@ -194,9 +187,8 @@ public static class BitmapByteQRCodeHelper
     /// <returns>Returns the QR code graphic as a bitmap byte array.</returns>
     public static byte[] GetQRCode(string txt, QRCodeGenerator.ECCLevel eccLevel, int size)
     {
-        using var qrGen = new QRCodeGenerator();
-        using QRCodeData qrCode = qrGen.CreateQrCode(txt, eccLevel);
-        using var qrBmp = new BitmapByteQRCode(qrCode);
+        var qrCode = QRCodeGenerator.GenerateQrCode(txt, eccLevel);
+        var qrBmp = new BitmapByteQRCode(qrCode);
         return qrBmp.GetGraphic(size);
 
     }

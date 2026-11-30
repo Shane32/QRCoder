@@ -42,8 +42,8 @@ using QRCoder;
 byte[] qrCodeImage = PngByteQRCodeHelper.GetQRCode("Hello World", QRCodeGenerator.ECCLevel.Q, 20);
 
 // Generate a scalable black and white SVG QR code
-using var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
-using var svgRenderer = new SvgQRCode(qrCodeData);
+var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
+var svgRenderer = new SvgQRCode(qrCodeData);
 string svg = svgRenderer.GetGraphic();
 ```
 
@@ -62,13 +62,13 @@ using QRCoder;
 var bookmarkPayload = new PayloadGenerator.Bookmark("https://github.com/Shane32/QRCoder", "QRCoder Repository");
 
 // Generate the QR code data from the payload
-using var qrCodeData = QRCodeGenerator.GenerateQrCode(bookmarkPayload);
+var qrCodeData = QRCodeGenerator.GenerateQrCode(bookmarkPayload);
 
 // Or override the ECC level
-using var qrCodeData2 = QRCodeGenerator.GenerateQrCode(bookmarkPayload, QRCodeGenerator.ECCLevel.H);
+var qrCodeData2 = QRCodeGenerator.GenerateQrCode(bookmarkPayload, QRCodeGenerator.ECCLevel.H);
 
 // Render the QR code
-using var pngRenderer = new PngByteQRCode(qrCodeData);
+var pngRenderer = new PngByteQRCode(qrCodeData);
 byte[] qrCodeImage = pngRenderer.GetGraphic(20);
 ```
 
@@ -140,8 +140,8 @@ QRCoder supports Micro QR codes, which are smaller versions of standard QR codes
 using QRCoder;
 
 // Generate a Micro QR code (versions M1-M4, represented as -1 to -4)
-using var qrCodeData = QRCodeGenerator.GenerateMicroQrCode("Hello", QRCodeGenerator.ECCLevel.L, requestedVersion: -2);
-using var qrCode = new PngByteQRCode(qrCodeData);
+var qrCodeData = QRCodeGenerator.GenerateMicroQrCode("Hello", QRCodeGenerator.ECCLevel.L, requestedVersion: -2);
+var qrCode = new PngByteQRCode(qrCodeData);
 byte[] qrCodeImage = qrCode.GetGraphic(20);
 ```
 
@@ -157,7 +157,7 @@ You can access the `ModuleMatrix` directly to read or manipulate the QR code dat
 using QRCoder;
 
 // Generate QR code data
-using var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
+var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
 
 // Access the module matrix
 var moduleMatrix = qrCodeData.ModuleMatrix;

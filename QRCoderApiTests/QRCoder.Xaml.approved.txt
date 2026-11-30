@@ -1,8 +1,7 @@
 namespace QRCoder.Xaml
 {
-    public class XamlQRCode : QRCoder.AbstractQRCode, System.IDisposable
+    public class XamlQRCode : QRCoder.AbstractQRCode
     {
-        public XamlQRCode() { }
         public XamlQRCode(QRCoder.QRCodeData data) { }
         public System.Windows.Media.DrawingImage GetGraphic(int pixelsPerModule) { }
         public System.Windows.Media.DrawingImage GetGraphic(int pixelsPerModule, bool drawQuietZones) { }

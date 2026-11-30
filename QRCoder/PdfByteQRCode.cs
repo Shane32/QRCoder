@@ -7,15 +7,9 @@ namespace QRCoder;
 /// <summary>
 /// Represents a QR code generator that outputs QR codes as PDF byte arrays.
 /// </summary>
-public class PdfByteQRCode : AbstractQRCode, IDisposable
+public class PdfByteQRCode : AbstractQRCode
 {
     private static readonly byte[] _pdfBinaryComment = [0x25, 0xe2, 0xe3, 0xcf, 0xd3];
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PdfByteQRCode"/> class.
-    /// Constructor without parameters to be used in COM objects connections.
-    /// </summary>
-    public PdfByteQRCode() { }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PdfByteQRCode"/> class with the specified <see cref="QRCodeData"/>.
@@ -247,10 +241,9 @@ public static class PdfByteQRCodeHelper
         string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false,
         EciMode eciMode = EciMode.Default, int requestedVersion = -1)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
+        var qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
                 requestedVersion);
-        using var qrCode = new PdfByteQRCode(qrCodeData);
+        var qrCode = new PdfByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHtmlHex, lightColorHtmlHex);
     }
 
@@ -263,9 +256,8 @@ public static class PdfByteQRCodeHelper
     /// <returns>Returns the QR code graphic as a PDF byte array.</returns>
     public static byte[] GetQRCode(string txt, ECCLevel eccLevel, int size)
     {
-        using var qrGen = new QRCodeGenerator();
-        using QRCodeData qrCode = qrGen.CreateQrCode(txt, eccLevel);
-        using var qrBmp = new PdfByteQRCode(qrCode);
+        var qrCode = QRCodeGenerator.GenerateQrCode(txt, eccLevel);
+        var qrBmp = new PdfByteQRCode(qrCode);
         return qrBmp.GetGraphic(size);
     }
 }

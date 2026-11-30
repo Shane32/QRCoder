@@ -8,14 +8,8 @@ namespace QRCoder.SystemDrawing;
 /// Represents a QR code generator that outputs QR codes as bitmap images.
 /// </summary>
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-public class BitmapQRCode : AbstractQRCode, IDisposable
+public class BitmapQRCode : AbstractQRCode
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="BitmapQRCode"/> class.
-    /// Constructor without parameters to be used in COM objects connections.
-    /// </summary>
-    public BitmapQRCode() { }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="BitmapQRCode"/> class with the specified <see cref="QRCodeData"/>.
     /// </summary>
@@ -212,9 +206,8 @@ public static class BitmapQRCodeHelper
     /// <returns>Returns the QR code graphic as a bitmap.</returns>
     public static Bitmap GetQRCode(string plainText, int pixelsPerModule, Color darkColor, Color lightColor, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, Bitmap? icon = null, int iconSizePercent = 15, int iconBorderWidth = 0, bool drawQuietZones = true)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-        using var qrCode = new BitmapQRCode(qrCodeData);
+        QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new BitmapQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColor, lightColor, icon, iconSizePercent, iconBorderWidth, drawQuietZones);
     }
 }

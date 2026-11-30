@@ -19,6 +19,14 @@ public class Base64QRCodeRendererTests
     }
 
     [Fact]
+    public void can_render_base64_qrcode_twice()
+    {
+        var renderer = new Base64QRCode(_data);
+        string firstImage = renderer.GetGraphic(5);
+        renderer.GetGraphic(5).ShouldBe(firstImage);
+    }
+
+    [Fact]
     public void can_render_base64_qrcode_noquietzones()
     {
         byte[] pngCodeGfx = new PngByteQRCode(_data).GetGraphic(5, false);

@@ -34,9 +34,9 @@ public class BitmapByteQRCodeRendererTests
     [InlineData(3, "#12345678", "#E7F0FA90")]
     public void equivalent_hex_and_rgb_colors_render_identical_bitmap_bytes(int pixelsPerModule, string darkColor, string lightColor)
     {
-        using var gen = new QRCodeGenerator();
-        using QRCodeData data = gen.CreateQrCode("Equivalent bitmap colors", QRCodeGenerator.ECCLevel.L);
-        using var bitmapCode = new BitmapByteQRCode(data);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("Equivalent bitmap colors", QRCodeGenerator.ECCLevel.L);
+        var bitmapCode = new BitmapByteQRCode(data);
 
         byte[] expected = bitmapCode.GetGraphic(pixelsPerModule, new byte[] { 0x12, 0x34, 0x56 }, new byte[] { 0xE7, 0xF0, 0xFA });
 
@@ -48,9 +48,9 @@ public class BitmapByteQRCodeRendererTests
     [InlineData(3)]
     public void default_colors_render_identical_bitmap_bytes_to_explicit_rgb_colors(int pixelsPerModule)
     {
-        using var gen = new QRCodeGenerator();
-        using QRCodeData data = gen.CreateQrCode("Default bitmap colors", QRCodeGenerator.ECCLevel.L);
-        using var bitmapCode = new BitmapByteQRCode(data);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("Default bitmap colors", QRCodeGenerator.ECCLevel.L);
+        var bitmapCode = new BitmapByteQRCode(data);
 
         byte[] expected = bitmapCode.GetGraphic(pixelsPerModule, new byte[] { 0, 0, 0 }, new byte[] { 255, 255, 255 });
 
@@ -62,9 +62,9 @@ public class BitmapByteQRCodeRendererTests
     [InlineData("#123456", "#E7F0FAGG")]
     public void rejects_invalid_hex_digits_in_extra_color_bytes(string darkColor, string lightColor)
     {
-        using var gen = new QRCodeGenerator();
-        using QRCodeData data = gen.CreateQrCode("Invalid extra bitmap color bytes", QRCodeGenerator.ECCLevel.L);
-        using var bitmapCode = new BitmapByteQRCode(data);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("Invalid extra bitmap color bytes", QRCodeGenerator.ECCLevel.L);
+        var bitmapCode = new BitmapByteQRCode(data);
 
         Should.Throw<FormatException>(() => bitmapCode.GetGraphic(1, darkColor, lightColor));
     }

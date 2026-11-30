@@ -6,7 +6,7 @@ namespace QRCoder;
 /// <summary>
 /// Represents the data structure of a QR code.
 /// </summary>
-public class QRCodeData : IDisposable
+public class QRCodeData
 {
     /// <summary>
     /// Gets or sets the module matrix of the QR code.
@@ -242,16 +242,6 @@ public class QRCodeData : IDisposable
         => version > 0
             ? 21 + (version - 1) * 4
             : 11 + (-version - 1) * 2;
-
-    /// <summary>
-    /// Releases all resources used by the <see cref="QRCodeData"/>.
-    /// </summary>
-    public virtual void Dispose()
-    {
-        ModuleMatrix = null!;
-        Version = 0;
-        GC.SuppressFinalize(this);
-    }
 
     /// <summary>
     /// Specifies the compression mode used for the raw data.

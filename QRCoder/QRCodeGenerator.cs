@@ -5,7 +5,7 @@ namespace QRCoder;
 /// <summary>
 /// Provides functionality to generate QR code data that can be used to create QR code images.
 /// </summary>
-public partial class QRCodeGenerator : IDisposable
+public partial class QRCodeGenerator
 {
     /// <summary>
     /// Initializes the QR code generator
@@ -847,12 +847,5 @@ public partial class QRCodeGenerator : IDisposable
                 bitArray[(int)((uint)i * 8) + j + offset] = (byteVal & (1 << (7 - j))) != 0;
             }
         }
-    }
-
-    /// <inheritdoc cref="IDisposable.Dispose"/>
-    public virtual void Dispose()
-    {
-        // left for back-compat
-        GC.SuppressFinalize(this);
     }
 }
