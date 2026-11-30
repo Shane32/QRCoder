@@ -9,6 +9,8 @@ public partial class QRCodeGenerator
     /// </summary>
     private readonly struct ECCInfo
     {
+        private const int MAX_PARITY_CODEWORDS = 30;
+
         /// <summary>
         /// Initializes a new instance of the ECCInfo struct with specified properties.
         /// </summary>
@@ -23,7 +25,7 @@ public partial class QRCodeGenerator
         public ECCInfo(int version, ECCLevel errorCorrectionLevel, int totalDataCodewords, int eccPerBlock, int blocksInGroup1,
             int codewordsInGroup1, int blocksInGroup2, int codewordsInGroup2)
         {
-            Debug.Assert(eccPerBlock is > 0 and < 32);
+            Debug.Assert(eccPerBlock is > 0 and <= MAX_PARITY_CODEWORDS);
             Version = version;
             ErrorCorrectionLevel = errorCorrectionLevel;
             TotalDataCodewords = totalDataCodewords;
@@ -45,7 +47,7 @@ public partial class QRCodeGenerator
         /// <param name="eccPerBlock">The number of error correction codewords per block.</param>
         public ECCInfo(int version, ECCLevel errorCorrectionLevel, int totalDataCodewords, int totalDataBits, int eccPerBlock)
         {
-            Debug.Assert(eccPerBlock is > 0 and < 32);
+            Debug.Assert(eccPerBlock is > 0 and <= MAX_PARITY_CODEWORDS);
             Version = version;
             ErrorCorrectionLevel = errorCorrectionLevel;
             TotalDataCodewords = totalDataCodewords;
