@@ -1,5 +1,3 @@
-using System.Buffers;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace QRCoder;
@@ -108,7 +106,7 @@ public partial class QRCodeGenerator : IDisposable
     {
         eccLevel = ValidateECCLevel(eccLevel);
         // Create data segment from plain text
-        var segment = CreateDataSegment(plainText, forceUtf8, utf8BOM, eciMode);
+        DataSegment segment = CreateDataSegment(plainText, forceUtf8, utf8BOM, eciMode);
         // Determine the appropriate version based on segment bit length
         int version = DetermineVersion(segment, eccLevel, requestedVersion);
         // Build the complete bit array for the determined version
@@ -125,7 +123,7 @@ public partial class QRCodeGenerator : IDisposable
         if (!forceUtf8 && !utf8BOM && eciMode == EciMode.Default && OptimizedLatin1DataSegment.CanEncode(plainText))
             return new OptimizedLatin1DataSegment(plainText);
 
-        var encoding = GetEncodingFromPlaintext(plainText, forceUtf8);
+        EncodingMode encoding = GetEncodingFromPlaintext(plainText, forceUtf8);
 
         // Use specialized segment classes based on encoding mode
         return encoding switch
@@ -143,7 +141,7 @@ public partial class QRCodeGenerator : IDisposable
     /// </summary>
     private static int DetermineVersion(DataSegment segment, ECCLevel eccLevel, int version)
     {
-        if (!CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out var minVersion))
+        if (!CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out int minVersion))
         {
             return Throw(eccLevel, segment.EncodingMode, version == -1 ? 40 : version);
         }
@@ -164,7 +162,7 @@ public partial class QRCodeGenerator : IDisposable
 
         static int Throw(ECCLevel eccLevel, EncodingMode encoding, int version)
         {
-            var maxSizeByte = CapacityTables.GetVersionInfo(version).Details.First(x => x.ErrorCorrectionLevel == eccLevel).CapacityDict[encoding];
+            int maxSizeByte = CapacityTables.GetVersionInfo(version).Details.First(x => x.ErrorCorrectionLevel == eccLevel).CapacityDict[encoding];
             throw new Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
         }
     }
@@ -193,9 +191,9 @@ public partial class QRCodeGenerator : IDisposable
         if (plainText == null)
             throw new ArgumentNullException(nameof(plainText));
 
-        var encoding = GetEncodingFromPlaintext(plainText, false);
-        var codedText = PlainTextToBinary(plainText, encoding, EciMode.Default, false, false);
-        var dataInputLength = GetDataLength(encoding, plainText, codedText, false);
+        EncodingMode encoding = GetEncodingFromPlaintext(plainText, false);
+        BitArray codedText = PlainTextToBinary(plainText, encoding, EciMode.Default, false, false);
+        int dataInputLength = GetDataLength(encoding, plainText, codedText, false);
         int version = requestedVersion;
         int minVersion = CapacityTables.CalculateMinimumMicroVersion(dataInputLength, encoding, eccLevel);
 
@@ -208,9 +206,9 @@ public partial class QRCodeGenerator : IDisposable
             //Version was passed as fixed version via parameter. Thus let's check if chosen version is valid.
             if (minVersion < version)
             {
-                var matchedEncoding = CapacityTables.GetVersionInfo(version).Details
+                bool matchedEncoding = CapacityTables.GetVersionInfo(version).Details
                     .First(x => (x.ErrorCorrectionLevel == eccLevel || (eccLevel == ECCLevel.Default && x.ErrorCorrectionLevel == ECCLevel.L)))
-                    .CapacityDict.TryGetValue(encoding, out var maxSizeByte);
+                    .CapacityDict.TryGetValue(encoding, out int maxSizeByte);
                 if (!matchedEncoding)
                     throw new InvalidOperationException("Required encoding is not supported for this version.");
                 throw new QRCoder.Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
@@ -219,17 +217,17 @@ public partial class QRCodeGenerator : IDisposable
         if (version < -1 && eccLevel == ECCLevel.Default)
             eccLevel = ECCLevel.L;
 
-        var modeIndicatorLength = -version - 1; // 0 for M1, 1 for M2, 2 for M3, 3 for M4
-        var countIndicatorLength = GetCountIndicatorLength(version, encoding);
-        var completeBitArrayLength = modeIndicatorLength + countIndicatorLength + codedText.Length;
+        int modeIndicatorLength = -version - 1; // 0 for M1, 1 for M2, 2 for M3, 3 for M4
+        int countIndicatorLength = GetCountIndicatorLength(version, encoding);
+        int completeBitArrayLength = modeIndicatorLength + countIndicatorLength + codedText.Length;
 
         var completeBitArray = new BitArray(completeBitArrayLength);
 
         // write mode indicator
-        var completeBitArrayIndex = 0;
+        int completeBitArrayIndex = 0;
         if (version < 0)
         {
-            var encodingValue =
+            int encodingValue =
                 encoding == EncodingMode.Numeric ? 0 :
                 encoding == EncodingMode.Alphanumeric ? 1 :
                 encoding == EncodingMode.Byte ? 2 : 3;
@@ -264,9 +262,9 @@ public partial class QRCodeGenerator : IDisposable
 
         int countIndicatorLen = GetCountIndicatorLength(version, EncodingMode.Byte);
         // Convert byte array to bit array, with prefix padding for mode indicator and count indicator
-        var bitArray = ToBitArray(binaryData, prefixZeros: 4 + countIndicatorLen);
+        BitArray bitArray = ToBitArray(binaryData, prefixZeros: 4 + countIndicatorLen);
         // Add mode indicator and count indicator
-        var index = DecToBin((int)EncodingMode.Byte, 4, bitArray, 0);
+        int index = DecToBin((int)EncodingMode.Byte, 4, bitArray, 0);
         DecToBin(binaryData.Length, countIndicatorLen, bitArray, index);
 
         return GenerateQrCode(bitArray, eccLevel, version);
@@ -300,36 +298,26 @@ public partial class QRCodeGenerator : IDisposable
     /// <returns>A QRCodeData structure containing the full QR code matrix, which can be used for rendering or analysis.</returns>
     private static QRCodeData GenerateQrCode(BitArray bitArray, ECCLevel eccLevel, int version)
     {
-        var eccInfo = CapacityTables.GetEccInfo(version, eccLevel);
+        ECCInfo eccInfo = CapacityTables.GetEccInfo(version, eccLevel);
 
         // Fill up data code word
         PadData();
 
-        // Calculate error correction blocks
-        var codeWordWithECC = CalculateECCBlocks();
-
-        // Calculate interleaved code word lengths
-        var interleavedLength = CalculateInterleavedLength();
-
-        // Interleave code words
-        var interleavedData = InterleaveData();
+        // Interleave data and error correction codewords
+        BitArray interleavedData = InterleaveData();
 
         // Place interleaved data on module matrix
-        var qrData = PlaceModules();
-
-        CodewordBlock.ReturnList(codeWordWithECC);
-
-        return qrData;
+        return PlaceModules();
 
         // fills the bit array with a repeating pattern to reach the required length
         void PadData()
         {
-            var dataLength = eccInfo.TotalDataBits;
-            var lengthDiff = dataLength - bitArray.Length;
+            int dataLength = eccInfo.TotalDataBits;
+            int lengthDiff = dataLength - bitArray.Length;
             if (lengthDiff > 0)
             {
                 // set 'write index' to end of existing bit array
-                var index = bitArray.Length;
+                int index = bitArray.Length;
                 // extend bit array to required length
                 bitArray.Length = dataLength;
                 // compute padding length
@@ -350,7 +338,7 @@ public partial class QRCodeGenerator : IDisposable
                 if (version == -1 || version == -3)
                     dataLength -= 4;
                 // pad with repeating pattern
-                var repeatingPatternIndex = 0;
+                int repeatingPatternIndex = 0;
                 while (index < dataLength)
                 {
                     bitArray[index++] = _repeatingPattern[repeatingPatternIndex++];
@@ -360,85 +348,56 @@ public partial class QRCodeGenerator : IDisposable
             }
         }
 
-        List<CodewordBlock> CalculateECCBlocks()
-        {
-            List<CodewordBlock> codewordBlocks;
-            // Generate the generator polynomial using the number of ECC words.
-            using (var generatorPolynom = CalculateGeneratorPolynom(eccInfo.ECCPerBlock))
-            {
-                //Calculate error correction words
-                codewordBlocks = CodewordBlock.GetList(eccInfo.BlocksInGroup1 + eccInfo.BlocksInGroup2);
-                AddCodeWordBlocks(1, eccInfo.BlocksInGroup1, eccInfo.CodewordsInGroup1, 0, bitArray.Length, generatorPolynom);
-                int offset = eccInfo.BlocksInGroup1 * eccInfo.CodewordsInGroup1 * 8;
-                AddCodeWordBlocks(2, eccInfo.BlocksInGroup2, eccInfo.CodewordsInGroup2, offset, bitArray.Length - offset, generatorPolynom);
-                return codewordBlocks;
-            }
-
-            void AddCodeWordBlocks(int blockNum, int blocksInGroup, int codewordsInGroup, int offset2, int count, Polynom generatorPolynom)
-            {
-                _ = blockNum;
-                var groupLength = codewordsInGroup * 8;
-                groupLength = groupLength > count ? count : groupLength;
-                for (var i = 0; i < blocksInGroup; i++)
-                {
-                    var eccWordList = CalculateECCWords(bitArray, offset2, groupLength, eccInfo, generatorPolynom);
-                    codewordBlocks.Add(new CodewordBlock(offset2, groupLength, eccWordList));
-                    offset2 += groupLength;
-                }
-            }
-        }
-
-        // Calculate the length of the interleaved data
-        int CalculateInterleavedLength()
-        {
-            var length = 0;
-            var codewords = Math.Max(eccInfo.CodewordsInGroup1, eccInfo.CodewordsInGroup2);
-            if (version == -1 || version == -3)
-            {
-                codewords--;
-                length += 4;
-            }
-            for (var i = 0; i < codewords; i++)
-            {
-                foreach (var codeBlock in codeWordWithECC)
-                    if ((uint)codeBlock.CodeWordsLength / 8 > i)
-                        length += 8;
-            }
-            for (var i = 0; i < eccInfo.ECCPerBlock; i++)
-            {
-                foreach (var codeBlock in codeWordWithECC)
-                    if (codeBlock.ECCWords.Count > i)
-                        length += 8;
-            }
-            length += CapacityTables.GetRemainderBits(version);
-            return length;
-        }
-
-        // Interleave the data
         BitArray InterleaveData()
         {
+            int dataBitCount = eccInfo.TotalDataBits;
+            int shortBlockCount = eccInfo.BlocksInGroup1;
+            int longBlockCount = eccInfo.BlocksInGroup2;
+            int blockCount = shortBlockCount + longBlockCount;
+            int shortBlockLength = Math.Min(eccInfo.CodewordsInGroup1 * 8, dataBitCount);
+            int longBlockLength = eccInfo.CodewordsInGroup2 * 8;
+            int longBlockStart = shortBlockCount * shortBlockLength;
+            int interleavedLength = dataBitCount + blockCount * eccInfo.ECCPerBlock * 8 + CapacityTables.GetRemainderBits(version);
             var data = new BitArray(interleavedLength);
-            int pos = 0;
-            int codewords = Math.Max(eccInfo.CodewordsInGroup1, eccInfo.CodewordsInGroup2);
-            if (version == -1 || version == -3)
-                codewords--;
-            for (var i = 0; i < Math.Max(eccInfo.CodewordsInGroup1, eccInfo.CodewordsInGroup2); i++)
+
+            if (blockCount == 1)
             {
-                foreach (var codeBlock in codeWordWithECC)
+                // This also preserves the final four-bit codeword in Micro QR M1 and M3.
+                bitArray.CopyTo(data, 0, 0, dataBitCount);
+            }
+            else
+            {
+                int position = 0;
+                for (int wordOffset = 0; wordOffset < shortBlockLength; wordOffset += 8)
                 {
-                    if ((uint)codeBlock.CodeWordsLength / 8 > i)
-                        pos = bitArray.CopyTo(data, (int)((uint)i * 8) + codeBlock.CodeWordsOffset, pos, 8);
+                    for (int block = 0; block < shortBlockCount; block++)
+                        position = bitArray.CopyTo(data, block * shortBlockLength + wordOffset, position, 8);
+                    for (int block = 0; block < longBlockCount; block++)
+                        position = bitArray.CopyTo(data, longBlockStart + block * longBlockLength + wordOffset, position, 8);
                 }
+
+                // The long blocks have one extra data codeword after the words common to both groups.
+                for (int block = 0; block < longBlockCount; block++)
+                    position = bitArray.CopyTo(data, longBlockStart + block * longBlockLength + shortBlockLength, position, 8);
             }
-            if (version == -1 || version == -3)
+
+            // CalculateECCWords slices the scratch buffer to the block's parity length.
+            Span<byte> remainder = stackalloc byte[32];
+            int blockOffset = 0;
+            int parityStride = blockCount * 8;
+            for (int block = 0; block < blockCount; block++)
             {
-                pos = bitArray.CopyTo(data, (int)((uint)codewords * 8) + codeWordWithECC[0].CodeWordsOffset, pos, 4);
-            }
-            for (var i = 0; i < eccInfo.ECCPerBlock; i++)
-            {
-                foreach (var codeBlock in codeWordWithECC)
-                    if (codeBlock.ECCWords.Count > i)
-                        pos = DecToBin(codeBlock.ECCWords.Array![i], 8, data, pos);
+                int blockLength = block < shortBlockCount ? shortBlockLength : longBlockLength;
+                CalculateECCWords(bitArray, blockOffset, blockLength, eccInfo.ECCPerBlock, remainder);
+                blockOffset += blockLength;
+
+                // Each parity word occupies the same slot in the next column of blocks.
+                int position = dataBitCount + block * 8;
+                for (int word = 0; word < eccInfo.ECCPerBlock; word++)
+                {
+                    DecToBin(remainder[word], 8, data, position);
+                    position += parityStride;
+                }
             }
 
             return data;
@@ -448,20 +407,20 @@ public partial class QRCodeGenerator : IDisposable
         QRCodeData PlaceModules()
         {
             var qr = new QRCodeData(version, true);
-            var size = qr.ModuleMatrix.Count - 8;
+            int size = qr.ModuleMatrix.Count - 8;
             var tempBitArray = new BitArray(18); //version string requires 18 bits
-            using (var blockedModules = new ModulePlacer.BlockedModules(size))
+            using (var blockedModules = new ModuleMatrix(size))
             {
                 ModulePlacer.PlaceFinderPatterns(qr, blockedModules);
-                ModulePlacer.ReserveSeperatorAreas(version, size, blockedModules);
-                ModulePlacer.PlaceAlignmentPatterns(qr, AlignmentPatterns.FromVersion(version).PatternPositions, blockedModules);
+                ModulePlacer.ReserveSeparatorAreas(version, size, blockedModules);
+                ModulePlacer.PlaceAlignmentPatterns(qr, AlignmentPatterns.FromVersion(version), blockedModules);
                 ModulePlacer.PlaceTimingPatterns(qr, blockedModules);
                 ModulePlacer.PlaceDarkModule(qr, version, blockedModules);
                 ModulePlacer.ReserveVersionAreas(size, version, blockedModules);
                 ModulePlacer.PlaceDataWords(qr, interleavedData, blockedModules);
-                var maskVersion = ModulePlacer.MaskCode(qr, version, blockedModules, eccLevel);
+                int maskVersion = ModulePlacer.MaskCode(qr, version, blockedModules, eccLevel);
                 GetFormatString(tempBitArray, version, eccLevel, maskVersion);
-                ModulePlacer.PlaceFormat(qr, tempBitArray, true);
+                ModulePlacer.PlaceFormat(qr, tempBitArray);
             }
 
             if (version >= 7)
@@ -502,7 +461,7 @@ public partial class QRCodeGenerator : IDisposable
         TrimLeadingZeros(fStrEcc, ref index, ref count);
         while (count > 10)
         {
-            for (var i = 0; i < _getFormatGenerator.Length; i++)
+            for (int i = 0; i < _getFormatGenerator.Length; i++)
                 fStrEcc[index + i] ^= _getFormatGenerator[i];
             TrimLeadingZeros(fStrEcc, ref index, ref count);
         }
@@ -612,14 +571,14 @@ public partial class QRCodeGenerator : IDisposable
         vStr.SetAll(false);
         DecToBin(version, 6, vStr, 0); // Convert the version number to a 6-bit binary representation.
 
-        var count = vStr.Length;
-        var index = 0;
+        int count = vStr.Length;
+        int index = 0;
         TrimLeadingZeros(vStr, ref index, ref count); // Trim leading zeros to normalize the version bit sequence.
 
         // Perform error correction encoding using a polynomial generator (specified by _getVersionGenerator).
         while (count > 12) // The target length of the version information error correction information is 12 bits.
         {
-            for (var i = 0; i < _getVersionGenerator.Length; i++)
+            for (int i = 0; i < _getVersionGenerator.Length; i++)
                 vStr[index + i] ^= _getVersionGenerator[i]; // XOR the current bits with the generator sequence.
 
             TrimLeadingZeros(vStr, ref index, ref count); // Trim leading zeros after each XOR operation to maintain the proper sequence.
@@ -634,80 +593,34 @@ public partial class QRCodeGenerator : IDisposable
     }
 
     /// <summary>
-    /// Calculates the Error Correction Codewords (ECC) for a segment of data using the provided ECC information.
-    /// This method applies polynomial division, using the message polynomial and a generator polynomial,
-    /// to compute the remainder which forms the ECC codewords.
+    /// Calculates a block's error correction codewords using in-place polynomial division.
     /// </summary>
-    private static ArraySegment<byte> CalculateECCWords(BitArray bitArray, int offset, int count, ECCInfo eccInfo, Polynom generatorPolynomBase)
+    internal static void CalculateECCWords(BitArray bitArray, int offset, int bitCount, int eccWords, Span<byte> remainder)
     {
-        var eccWords = eccInfo.ECCPerBlock;
-        // Calculate the message polynomial from the bit array data.
-        var messagePolynom = CalculateMessagePolynom(bitArray, offset, count);
-        var generatorPolynom = generatorPolynomBase.Clone();
-
-        // Adjust the exponents in the message polynomial to account for ECC length.
-        for (var i = 0; i < messagePolynom.Count; i++)
-            messagePolynom[i] = new PolynomItem(messagePolynom[i].Coefficient,
-                messagePolynom[i].Exponent + eccWords);
-
-        // Adjust the generator polynomial exponents based on the message polynomial.
-        for (var i = 0; i < generatorPolynom.Count; i++)
-            generatorPolynom[i] = new PolynomItem(generatorPolynom[i].Coefficient,
-                generatorPolynom[i].Exponent + (messagePolynom.Count - 1));
-
-        // Divide the message polynomial by the generator polynomial to find the remainder.
-        var leadTermSource = messagePolynom;
-        for (var i = 0; (leadTermSource.Count > 0 && leadTermSource[leadTermSource.Count - 1].Exponent > 0); i++)
+        // The table stores each degree's non-leading coefficients in ascending order.
+        // Start at the last coefficient of this degree and read backwards for division.
+        int lastCoefficientIndex = eccWords * (eccWords + 1) / 2 - 1;
+        ReadOnlySpan<byte> coefficients = _generatorPolynomialCoefficients;
+        remainder = remainder.Slice(0, eccWords);
+        remainder.Clear();
+        Span<byte> shiftedRemainder = remainder.Slice(1);
+        // Each data codeword advances the remainder by one degree, including zero codewords.
+        for (int bitOffset = 0; bitOffset < bitCount; bitOffset += 8)
         {
-            if (leadTermSource[0].Coefficient == 0)  // Simplify the polynomial if the leading coefficient is zero.
+            // The last codeword in Micro QR M1 and M3 has four data bits followed by four zero bits.
+            byte codeword = BinToDec(bitArray, offset + bitOffset, Math.Min(8, bitCount - bitOffset));
+            byte leadingCoefficient = (byte)(codeword ^ remainder[0]);
+            shiftedRemainder.CopyTo(remainder);
+            remainder[eccWords - 1] = 0;
+            if (leadingCoefficient == 0)
+                continue;
+
+            int leadingLog = GaloisField.GetAlphaExpFromIntVal(leadingCoefficient);
+            for (int i = 0; i < eccWords; i++)
             {
-                leadTermSource.RemoveAt(0);
-                leadTermSource.Add(new PolynomItem(0, leadTermSource[leadTermSource.Count - 1].Exponent - 1));
+                int exponent = (coefficients[lastCoefficientIndex - i] + leadingLog) % 255;
+                remainder[i] ^= GaloisField.GetIntValFromAlphaExp((byte)exponent);
             }
-            else  // Otherwise, perform polynomial reduction using XOR and multiplication with the generator polynomial.
-            {
-                // Convert the first coefficient to its corresponding alpha exponent unless it's zero.
-                // Coefficients that are zero remain zero because log(0) is undefined.
-                var index0Coefficient = leadTermSource[0].Coefficient;
-                index0Coefficient = index0Coefficient == 0 ? 0 : GaloisField.GetAlphaExpFromIntVal(index0Coefficient);
-                var alphaNotation = new PolynomItem(index0Coefficient, leadTermSource[0].Exponent);
-                var resPoly = MultiplyGeneratorPolynomByLeadterm(generatorPolynom, alphaNotation, i);
-                ConvertToDecNotationInPlace(resPoly);
-                var newPoly = XORPolynoms(leadTermSource, resPoly);
-                // Free memory used by the previous polynomials.
-                resPoly.Dispose();
-                leadTermSource.Dispose();
-                // Update the message polynomial with the new remainder.
-                leadTermSource = newPoly;
-            }
-        }
-
-        // Free memory used by the generator polynomial.
-        generatorPolynom.Dispose();
-
-        // Convert the resulting polynomial into a byte array representing the ECC codewords.
-        var array = ArrayPool<byte>.Shared.Rent(leadTermSource.Count);
-        var ret = new ArraySegment<byte>(array, 0, leadTermSource.Count);
-
-        for (var i = 0; i < leadTermSource.Count; i++)
-            array[i] = (byte)leadTermSource[i].Coefficient;
-
-        // Free memory used by the message polynomial.
-        leadTermSource.Dispose();
-
-        return ret;
-    }
-
-    /// <summary>
-    /// Converts all polynomial item coefficients from their alpha exponent notation to decimal representation in place.
-    /// This conversion facilitates operations that require polynomial coefficients in their integer forms.
-    /// </summary>
-    private static void ConvertToDecNotationInPlace(Polynom poly)
-    {
-        for (var i = 0; i < poly.Count; i++)
-        {
-            // Convert the alpha exponent of the coefficient to its decimal value and create a new polynomial item with the updated coefficient.
-            poly[i] = new PolynomItem(GaloisField.GetIntValFromAlphaExp(poly[i].Coefficient), poly[i].Exponent);
         }
     }
 
@@ -719,7 +632,7 @@ public partial class QRCodeGenerator : IDisposable
     {
         if (forceUtf8)
             return EncodingMode.Byte;
-        var result = EncodingMode.Numeric; // assume numeric
+        EncodingMode result = EncodingMode.Numeric; // assume numeric
         foreach (char c in plainText)
         {
             if (IsInRange(c, '0', '9'))
@@ -739,97 +652,17 @@ public partial class QRCodeGenerator : IDisposable
         => (uint)(c - min) <= (uint)(max - min);
 
     /// <summary>
-    /// Converts a segment of a BitArray representing QR code data into a polynomial,
-    /// padding the final byte if necessary (for Micro QR variants like M1 or M3).
-    /// </summary>
-    /// <param name="bitArray">The full bit array representing encoded QR code data.</param>
-    /// <param name="offset">Starting position in the bit array.</param>
-    /// <param name="bitCount">Total number of bits to convert into codewords.</param>
-    /// <returns>A polynomial representing the message codewords.</returns>
-    private static Polynom CalculateMessagePolynom(BitArray bitArray, int offset, int bitCount)
-    {
-        // Calculate how many full 8-bit codewords are present
-        var fullBytes = bitCount / 8;
-
-        // Determine if there is a remaining partial byte (e.g., 4 bits for Micro QR M1 and M3 versions)
-        var remainingBits = bitCount % 8;
-
-        if (remainingBits > 0)
-        {
-            // Pad the last byte with zero bits to make it a full 8-bit codeword
-            var addlBits = 8 - remainingBits;
-            var minBitArrayLength = offset + bitCount + addlBits;
-
-            // Extend BitArray length if needed to fit the padded bits
-            if (bitArray.Length < minBitArrayLength)
-                bitArray.Length = minBitArrayLength;
-
-            // Pad the remaining bits with false (0) values
-            for (int i = 0; i < addlBits; i++)
-                bitArray[offset + bitCount + i] = false;
-        }
-
-        // Total number of codewords (includes extra for partial byte if present)
-        var polynomLength = fullBytes + (remainingBits > 0 ? 1 : 0);
-
-        // Initialize the polynomial
-        var messagePol = new Polynom(polynomLength);
-
-        // Exponent for polynomial terms starts from highest degree
-        int exponent = polynomLength - 1;
-
-        // Convert each 8-bit segment into a decimal value and add it to the polynomial
-        for (int i = 0; i < polynomLength; i++)
-        {
-            messagePol.Add(new PolynomItem(BinToDec(bitArray, offset, 8), exponent--));
-            offset += 8;
-        }
-
-        return messagePol;
-    }
-
-    /// <summary>
-    /// Calculates the generator polynomial used for creating error correction codewords.
-    /// </summary>
-    /// <param name="numEccWords">The number of error correction codewords to generate.</param>
-    /// <returns>A polynomial that can be used to generate ECC codewords.</returns>
-    private static Polynom CalculateGeneratorPolynom(int numEccWords)
-    {
-        var generatorPolynom = new Polynom(2); // Start with the simplest form of the polynomial
-        generatorPolynom.Add(new PolynomItem(0, 1));
-        generatorPolynom.Add(new PolynomItem(0, 0));
-
-        using (var multiplierPolynom = new Polynom(numEccWords * 2)) // Used for polynomial multiplication
-        {
-            for (var i = 1; i <= numEccWords - 1; i++)
-            {
-                // Clear and set up the multiplier polynomial for the current multiplication
-                multiplierPolynom.Clear();
-                multiplierPolynom.Add(new PolynomItem(0, 1));
-                multiplierPolynom.Add(new PolynomItem(i, 0));
-
-                // Multiply the generator polynomial by the current multiplier polynomial
-                var newGeneratorPolynom = MultiplyAlphaPolynoms(generatorPolynom, multiplierPolynom);
-                generatorPolynom.Dispose();
-                generatorPolynom = newGeneratorPolynom;
-            }
-        }
-
-        return generatorPolynom; // Return the completed generator polynomial
-    }
-
-    /// <summary>
     /// Converts a segment of a BitArray into its decimal (integer) equivalent.
     /// </summary>
     /// <returns>The integer value that represents the specified binary data.</returns>
-    private static int BinToDec(BitArray bitArray, int offset, int count)
+    private static byte BinToDec(BitArray bitArray, int offset, int bitCount)
     {
-        var ret = 0;
-        for (int i = 0; i < count; i++)
+        int ret = 0;
+        for (int i = 0; i < bitCount; i++)
         {
-            ret ^= bitArray[offset + i] ? 1 << (count - i - 1) : 0;
+            ret ^= bitArray[offset + i] ? 1 << (7 - i) : 0;
         }
-        return ret;
+        return (byte)ret;
     }
 
     /// <summary>
@@ -1004,223 +837,16 @@ public partial class QRCodeGenerator : IDisposable
         BitArray bitArray,
         int offset)
     {
-        for (var i = 0; i < byteArray.Length; i++)
+        for (int i = 0; i < byteArray.Length; i++)
         {
-            var byteVal = byteArray[i];
-            for (var j = 0; j < 8; j++)
+            byte byteVal = byteArray[i];
+            for (int j = 0; j < 8; j++)
             {
                 // Set each bit in the BitArray based on the corresponding bit in the byte array.
                 // It shifts bits within the byte to align with the MSB-to-LSB order.
                 bitArray[(int)((uint)i * 8) + j + offset] = (byteVal & (1 << (7 - j))) != 0;
             }
         }
-    }
-
-    /// <summary>
-    /// Performs a bitwise XOR operation between two polynomials, commonly used in QR code error correction coding.
-    /// </summary>
-    /// <returns>The resultant polynomial after performing the XOR operation.</returns>
-    private static Polynom XORPolynoms(Polynom messagePolynom, Polynom resPolynom)
-    {
-        // Determine the larger of the two polynomials to guide the XOR operation.
-        var resultPolynom = new Polynom(Math.Max(messagePolynom.Count, resPolynom.Count) - 1);
-        Polynom longPoly, shortPoly;
-        if (messagePolynom.Count >= resPolynom.Count)
-        {
-            longPoly = messagePolynom;
-            shortPoly = resPolynom;
-        }
-        else
-        {
-            longPoly = resPolynom;
-            shortPoly = messagePolynom;
-        }
-
-        // XOR the coefficients of the two polynomials.
-        for (var i = 1; i < longPoly.Count; i++)
-        {
-            var polItemRes = new PolynomItem(
-                longPoly[i].Coefficient ^
-                (shortPoly.Count > i ? shortPoly[i].Coefficient : 0),
-                messagePolynom[0].Exponent - i
-            );
-            resultPolynom.Add(polItemRes);
-        }
-
-        return resultPolynom;
-    }
-
-    /// <summary>
-    /// Multiplies a generator polynomial by a leading term polynomial, reducing the result by a specified lower exponent,
-    /// used in constructing QR code error correction codewords.
-    /// </summary>
-    private static Polynom MultiplyGeneratorPolynomByLeadterm(Polynom genPolynom, PolynomItem leadTerm, int lowerExponentBy)
-    {
-        var resultPolynom = new Polynom(genPolynom.Count);
-        foreach (var polItemBase in genPolynom)
-        {
-            var polItemRes = new PolynomItem(
-
-                (polItemBase.Coefficient + leadTerm.Coefficient) % 255,
-                polItemBase.Exponent - lowerExponentBy
-            );
-            resultPolynom.Add(polItemRes);
-        }
-        return resultPolynom;
-    }
-
-    /// <summary>
-    /// Multiplies two polynomials, treating coefficients as exponents of a primitive element (alpha), which is common in error correction algorithms such as Reed-Solomon.
-    /// </summary>
-    /// <param name="polynomBase">The first polynomial to multiply.</param>
-    /// <param name="polynomMultiplier">The second polynomial to multiply.</param>
-    /// <returns>A new polynomial which is the result of the multiplication of the two input polynomials.</returns>
-    private static Polynom MultiplyAlphaPolynoms(Polynom polynomBase, Polynom polynomMultiplier)
-    {
-        // Initialize a new polynomial with a size based on the product of the sizes of the two input polynomials.
-        var resultPolynom = new Polynom(polynomMultiplier.Count * polynomBase.Count);
-
-        // Multiply each term of the first polynomial by each term of the second polynomial.
-        foreach (var polItemBase in polynomMultiplier)
-        {
-            foreach (var polItemMulti in polynomBase)
-            {
-                // Create a new polynomial term with the coefficients added (as exponents) and exponents summed.
-                var polItemRes = new PolynomItem
-                (
-                    GaloisField.ShrinkAlphaExp(polItemBase.Coefficient + polItemMulti.Coefficient),
-                    (polItemBase.Exponent + polItemMulti.Exponent)
-                );
-                resultPolynom.Add(polItemRes);
-            }
-        }
-
-        // Identify and merge terms with the same exponent.
-#if NET5_0_OR_GREATER
-        var toGlue = GetNotUniqueExponents(resultPolynom, resultPolynom.Count <= 128 ? stackalloc int[128].Slice(0, resultPolynom.Count) : new int[resultPolynom.Count]);
-        var gluedPolynoms = toGlue.Length <= 128
-            ? stackalloc PolynomItem[128].Slice(0, toGlue.Length)
-            : new PolynomItem[toGlue.Length];
-#else
-        var toGlue = GetNotUniqueExponents(resultPolynom);
-        var gluedPolynoms = new PolynomItem[toGlue.Length];
-#endif
-        var gluedPolynomsIndex = 0;
-        foreach (var exponent in toGlue)
-        {
-            var coefficient = 0;
-            foreach (var polynomOld in resultPolynom)
-            {
-                if (polynomOld.Exponent == exponent)
-                    coefficient ^= GaloisField.GetIntValFromAlphaExp(polynomOld.Coefficient);
-            }
-
-            // Fix the polynomial terms by recalculating the coefficients based on XORed results.
-            var polynomFixed = new PolynomItem(GaloisField.GetAlphaExpFromIntVal(coefficient), exponent);
-            gluedPolynoms[gluedPolynomsIndex++] = polynomFixed;
-        }
-
-        // Remove duplicated exponents and add the corrected ones back.
-        for (int i = resultPolynom.Count - 1; i >= 0; i--)
-#if NET5_0_OR_GREATER
-            if (toGlue.Contains(resultPolynom[i].Exponent))
-#else
-            if (Array.IndexOf(toGlue, resultPolynom[i].Exponent) >= 0)
-#endif
-                resultPolynom.RemoveAt(i);
-        foreach (var polynom in gluedPolynoms)
-            resultPolynom.Add(polynom);
-
-        // Sort the polynomial terms by exponent in descending order.
-        resultPolynom.Sort((x, y) => -x.Exponent.CompareTo(y.Exponent));
-        return resultPolynom;
-
-        // Auxiliary function to identify exponents that appear more than once in the polynomial.
-#if NET5_0_OR_GREATER
-        static ReadOnlySpan<int> GetNotUniqueExponents(Polynom list, Span<int> buffer)
-        {
-            // It works as follows:
-            // 1. a scratch buffer of the same size as the list is passed in
-            // 2. exponents are written / copied to that scratch buffer
-            // 3. scratch buffer is sorted, thus the exponents are in order
-            // 4. for each item in the scratch buffer (= ordered exponents) it's compared w/ the previous one
-            //   * if equal, then increment a counter
-            //   * else check if the counter is $>0$ and if so write the exponent to the result
-            // 
-            // For writing the result the same scratch buffer is used, as by definition the index to write the result 
-            // is `<=` the iteration index, so no overlap, etc. can occur.
-
-            Debug.Assert(list.Count == buffer.Length);
-
-            int idx = 0;
-            foreach (var row in list)
-            {
-                buffer[idx++] = row.Exponent;
-            }
-
-            buffer.Sort();
-
-            idx = 0;
-            int expCount = 0;
-            int last = buffer[0];
-
-            for (int i = 1; i < buffer.Length; ++i)
-            {
-                if (buffer[i] == last)
-                {
-                    expCount++;
-                }
-                else
-                {
-                    if (expCount > 0)
-                    {
-                        Debug.Assert(idx <= i - 1);
-
-                        buffer[idx++] = last;
-                        expCount = 0;
-                    }
-                }
-
-                last = buffer[i];
-            }
-
-            return buffer.Slice(0, idx);
-        }
-#else
-        static int[] GetNotUniqueExponents(Polynom list)
-        {
-            var dic = new Dictionary<int, bool>(list.Count);
-            foreach (var row in list)
-            {
-#if !NETSTANDARD2_0
-                if (!dic.TryAdd(row.Exponent, false))
-#else
-                if (!dic.ContainsKey(row.Exponent))
-                    dic.Add(row.Exponent, false);
-                else
-#endif
-                    dic[row.Exponent] = true;
-            }
-
-            // Collect all exponents that appeared more than once.
-            int count = 0;
-            foreach (var row in dic)
-            {
-                if (row.Value)
-                    count++;
-            }
-
-            var result = new int[count];
-            int i = 0;
-            foreach (var row in dic)
-            {
-                if (row.Value)
-                    result[i++] = row.Key;
-            }
-
-            return result;
-        }
-#endif
     }
 
     /// <inheritdoc cref="IDisposable.Dispose"/>

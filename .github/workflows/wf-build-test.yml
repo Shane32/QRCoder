@@ -21,14 +21,14 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Install .NET SDK ${{ matrix.dotnet-framework.sdk }}
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: |
           ${{ matrix.dotnet-framework.sdk }}
-          8.0.x
+          10.0.x
 
     - name: Run tests for ${{ matrix.dotnet-framework.name }}
       working-directory: QRCoderTests
@@ -38,12 +38,14 @@ jobs:
     runs-on: windows-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7
 
     - name: Install .NET SDK
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 8.0.x
+        dotnet-version: |
+          8.0.x
+          10.0.x
 
     - name: Run trim analysis
       working-directory: QRCoderTrimAnalysis

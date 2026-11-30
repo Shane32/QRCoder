@@ -58,8 +58,8 @@ public static partial class PayloadGenerator
         /// <returns>The payload as a string.</returns>
         public override string ToString()
         {
-            var cp = _characterSet.ToString().Replace("_", "-");
-            var bytes = ToBytes();
+            string cp = _characterSet.ToString().Replace("_", "-");
+            byte[] bytes = ToBytes();
 
             return Encoding.GetEncoding(cp).GetString(bytes, 0, bytes.Length);
         }
@@ -74,18 +74,19 @@ public static partial class PayloadGenerator
         {
             //Setup byte encoder
             //Encode return string as byte[] with correct CharacterSet
-            var cp = _characterSet.ToString().Replace("_", "-");
+            string cp = _characterSet.ToString().Replace("_", "-");
 
             //Calculate the seperator
             _separator = DetermineSeparator();
 
             //Create the payload string
-            string ret = $"ST0001" + ((int)_characterSet).ToString(CultureInfo.InvariantCulture) + //(separator != "|" ? separator : "") +
-                $"{_separator}Name={_mFields.Name}" +
-                $"{_separator}PersonalAcc={_mFields.PersonalAcc}" +
-                $"{_separator}BankName={_mFields.BankName}" +
-                $"{_separator}BIC={_mFields.BIC}" +
-                $"{_separator}CorrespAcc={_mFields.CorrespAcc}";
+            var retBuilder = new StringBuilder($"ST0001{(int)_characterSet}");
+            retBuilder.AppendInvariant($"{_separator}Name={_mFields.Name}");
+            retBuilder.AppendInvariant($"{_separator}PersonalAcc={_mFields.PersonalAcc}");
+            retBuilder.AppendInvariant($"{_separator}BankName={_mFields.BankName}");
+            retBuilder.AppendInvariant($"{_separator}BIC={_mFields.BIC}");
+            retBuilder.AppendInvariant($"{_separator}CorrespAcc={_mFields.CorrespAcc}");
+            string ret = retBuilder.ToString();
 
             //Check length of mandatory field block (-8 => Removing service data block bytes from ret length)
             int bytesMandatoryLen = Encoding.Convert(Encoding.UTF8, Encoding.GetEncoding(cp), Encoding.UTF8.GetBytes(ret)).Length - 8;
@@ -94,7 +95,7 @@ public static partial class PayloadGenerator
 
 
             //Add optional fields, if filled
-            var optionalFieldsList = GetOptionalFieldsAsList();
+            List<string> optionalFieldsList = GetOptionalFieldsAsList();
             if (optionalFieldsList.Count > 0)
                 ret += $"|{string.Join("|", optionalFieldsList.ToArray())}";
             ret += _separator;
@@ -111,12 +112,12 @@ public static partial class PayloadGenerator
         {
             // See chapter 5.2.1 of Standard (https://sbqr.ru/standard/files/standart.pdf)
 
-            var mandatoryValues = GetMandatoryFieldsAsList();
-            var optionalValues = GetOptionalFieldsAsList();
+            List<string> mandatoryValues = GetMandatoryFieldsAsList();
+            List<string> optionalValues = GetOptionalFieldsAsList();
 
             // Possible candidates for field separation
-            var separatorCandidates = new string[] { "|", "#", ";", ":", "^", "_", "~", "{", "}", "!", "#", "$", "%", "&", "(", ")", "*", "+", ",", "/", "@" };
-            foreach (var sepCandidate in separatorCandidates)
+            string[] separatorCandidates = new string[] { "|", "#", ";", ":", "^", "_", "~", "{", "}", "!", "#", "$", "%", "&", "(", ")", "*", "+", ",", "/", "@" };
+            foreach (string sepCandidate in separatorCandidates)
             {
                 if (!mandatoryValues.Any(x => x.Contains(sepCandidate)) && !optionalValues.Any(x => x.Contains(sepCandidate)))
                     return sepCandidate;
@@ -134,8 +135,8 @@ public static partial class PayloadGenerator
                     .Where(field => field.GetValue(_oFields, null) != null)
                     .Select(field =>
                     {
-                        var objValue = field.GetValue(_oFields, null);
-                        var value = field.PropertyType.Equals(typeof(DateTime?)) ? ((DateTime)objValue!).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : objValue!.ToString();
+                        object? objValue = field.GetValue(_oFields, null);
+                        string? value = field.PropertyType.Equals(typeof(DateTime?)) ? ((DateTime)objValue!).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : objValue!.ToString();
                         return $"{field.Name}={value}";
                     })
                     .ToList();
@@ -152,8 +153,8 @@ public static partial class PayloadGenerator
                     .Where(field => field.GetValue(_mFields) != null)
                     .Select(field =>
                     {
-                        var objValue = field.GetValue(_mFields);
-                        var value = field.FieldType.Equals(typeof(DateTime?)) ? ((DateTime)objValue!).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : objValue!.ToString();
+                        object? objValue = field.GetValue(_mFields);
+                        string? value = field.FieldType.Equals(typeof(DateTime?)) ? ((DateTime)objValue!).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : objValue!.ToString();
                         return $"{field.Name}={value}";
                     })
                     .ToList();
@@ -182,7 +183,7 @@ public static partial class PayloadGenerator
         {
             if (input == null)
                 throw new RussiaPaymentOrderException($"The input for '{fieldname}' must not be null.");
-            foreach (var pattern in patterns)
+            foreach (string pattern in patterns)
             {
                 if (!Regex.IsMatch(input, pattern))
                     throw new RussiaPaymentOrderException(errorText ?? $"The input for '{fieldname}' ({input}) doesn't match the pattern {pattern}");
@@ -542,7 +543,7 @@ public static partial class PayloadGenerator
         }
 
 #pragma warning disable CA1707 // Underscore in identifier
-        /// <summary>            
+        /// <summary>
         /// (List of values of the technical code of the payment)
         /// <para>Перечень значений технического кода платежа</para>
         /// </summary>

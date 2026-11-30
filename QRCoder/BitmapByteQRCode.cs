@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
+
 using static QRCoder.QRCodeGenerator;
 
 namespace QRCoder;
@@ -9,9 +12,12 @@ namespace QRCoder;
 // ReSharper disable once InconsistentNaming
 public class BitmapByteQRCode : AbstractQRCode, IDisposable
 {
-    private static readonly byte[] _bitmapHeaderPart1 = new byte[] { 0x42, 0x4D };
-    private static readonly byte[] _bitmapHeaderPart2 = new byte[] { 0x00, 0x00, 0x00, 0x00, 0x36, 0x00, 0x00, 0x00, 0x28, 0x00, 0x00, 0x00 };
-    private static readonly byte[] _bitmapHeaderPartEnd = new byte[] { 0x01, 0x00, 0x18, 0x00 };
+    // First 32 bytes of a bitmap file header (for 24-bit bitmaps)
+    private static ReadOnlySpan<byte> _bitmapHeader =>
+    [
+        0x42, 0x4D, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x36, 0x00, 0x00, 0x00, 0x28, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x18, 0x00, 0x00, 0x00
+    ];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BitmapByteQRCode"/> class.
@@ -31,7 +37,7 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
     /// <param name="pixelsPerModule">The number of pixels each dark/light module of the QR code will occupy in the final QR code image.</param>
     /// <returns>Returns the QR code graphic as a bitmap byte array.</returns>
     public byte[] GetGraphic(int pixelsPerModule)
-        => GetGraphic(pixelsPerModule, new byte[] { 0x00, 0x00, 0x00 }, new byte[] { 0xFF, 0xFF, 0xFF });
+        => GetGraphicCore(pixelsPerModule, [0x00, 0x00, 0x00], [0xFF, 0xFF, 0xFF]);
 
     /// <summary>
     /// Returns the QR code graphic as a bitmap byte array.
@@ -41,7 +47,14 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
     /// <param name="lightColorHtmlHex">The color of the light modules in HTML hex format.</param>
     /// <returns>Returns the QR code graphic as a bitmap byte array.</returns>
     public byte[] GetGraphic(int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex)
-        => GetGraphic(pixelsPerModule, darkColorHtmlHex.HexColorToByteArray(), lightColorHtmlHex.HexColorToByteArray());
+    {
+        Span<byte> scratch = stackalloc byte[8];
+        Span<byte> darkColor = scratch.Slice(0, 3);
+        Span<byte> lightColor = scratch.Slice(3, 3);
+        darkColorHtmlHex.HexColorToBytes(darkColor, allowExtraBytes: true);
+        lightColorHtmlHex.HexColorToBytes(lightColor, allowExtraBytes: true);
+        return GetGraphicCore(pixelsPerModule, darkColor, lightColor);
+    }
 
     /// <summary>
     /// Returns the QR code graphic as a bitmap byte array.
@@ -51,13 +64,16 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
     /// <param name="lightColorRgb">The color of the light modules as an RGB byte array.</param>
     /// <returns>Returns the QR code graphic as a bitmap byte array.</returns>
     public byte[] GetGraphic(int pixelsPerModule, byte[] darkColorRgb, byte[] lightColorRgb)
-    {
-        var sideLength = QrCodeData.ModuleMatrix.Count * pixelsPerModule;
+        => GetGraphicCore(pixelsPerModule, darkColorRgb, lightColorRgb);
 
+    private byte[] GetGraphicCore(int pixelsPerModule, ReadOnlySpan<byte> darkColorRgb, ReadOnlySpan<byte> lightColorRgb)
+    {
         // Pre-calculate color/module bytes
-        byte[] moduleDark = new byte[pixelsPerModule * 3];
-        byte[] moduleLight = new byte[pixelsPerModule * 3];
-        for (int i = 0; i < pixelsPerModule * 3; i += 3)
+        int bytesPerModule = pixelsPerModule * 3;
+        byte[] moduleDark = new byte[bytesPerModule];
+        byte[] moduleLight = new byte[bytesPerModule];
+
+        for (int i = 0; i < bytesPerModule; i += 3)
         {
             moduleDark[i] = darkColorRgb[2];
             moduleDark[i + 1] = darkColorRgb[1];
@@ -67,66 +83,61 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
             moduleLight[i + 2] = lightColorRgb[0];
         }
 
+        List<BitArray> moduleMatrix = QrCodeData.ModuleMatrix;
+        int sideLength = moduleMatrix.Count * pixelsPerModule;
+
+        // The size of each row must be rounded up to a multiple of 4 bytes by padding.
         // Pre-calculate padding bytes
-        var paddingLen = sideLength % 4;
+        int rowByteLength = sideLength * 3;
+        int paddingLen = -rowByteLength & 3;
+        Debug.Assert(paddingLen >= 0 && paddingLen < 4 && (rowByteLength + paddingLen) % 4 == 0);
 
         // Calculate filesize (header + pixel data + padding)
-        var fileSize = 54 + (3 * (sideLength * sideLength)) + (sideLength * paddingLen);
+        int fileSize = 54 + (rowByteLength + paddingLen) * sideLength;
 
         // Bitmap container
         byte[] bmp = new byte[fileSize];
-        int ix = 0;
 
-        // Header part 1
-        Array.Copy(_bitmapHeaderPart1, 0, bmp, ix, _bitmapHeaderPart1.Length);
-        ix += _bitmapHeaderPart1.Length;
+        // Header
+        _bitmapHeader.CopyTo(bmp);
 
-        // Filesize
-        CopyIntAs4ByteToArray(fileSize, ix, bmp);
-        ix += 4;
-
-        // Header part 2
-        Array.Copy(_bitmapHeaderPart2, 0, bmp, ix, _bitmapHeaderPart2.Length);
-        ix += _bitmapHeaderPart2.Length;
-
+        // File size
+        CopyIntAs4ByteToArray(fileSize, 2, bmp);
         // Width
-        CopyIntAs4ByteToArray(sideLength, ix, bmp);
-        ix += 4;
+        CopyIntAs4ByteToArray(sideLength, 18, bmp);
         // Height
-        CopyIntAs4ByteToArray(sideLength, ix, bmp);
-        ix += 4;
+        CopyIntAs4ByteToArray(sideLength, 22, bmp);
 
-        // Header end
-        Array.Copy(_bitmapHeaderPartEnd, 0, bmp, ix, _bitmapHeaderPartEnd.Length);
-        ix += _bitmapHeaderPartEnd.Length;
+        // Header is 54 bytes in total, remaining bytes are zero.
+        Debug.Assert(bmp[10] == 54);
+        if (sideLength == 0)
+            return bmp;
 
-        // Add header null-bytes
-        ix += 24;
-
+        int ix = 54;
 
         // Draw qr code
-        for (var x = sideLength - 1; x >= 0; x -= pixelsPerModule)
+        for (int y = moduleMatrix.Count - 1; y >= 0; y--)
         {
-            var modMatrixX = (x + pixelsPerModule) / pixelsPerModule - 1;
+            BitArray modules = moduleMatrix[y];
 
-            // Write data for first pixel of pixelsPerModule
-            int posStartFirstPx = ix;
-            for (var y = 0; y < sideLength; y += pixelsPerModule)
+            // Write data for first line of pixelsPerModule lines
+            int lineStart = ix;
+            for (int x = 0; x < moduleMatrix.Count; x++)
             {
-                var module = QrCodeData.ModuleMatrix[modMatrixX][(y + pixelsPerModule) / pixelsPerModule - 1];
-                Array.Copy(module ? moduleDark : moduleLight, 0, bmp, ix, moduleDark.Length);
-                ix += moduleDark.Length;
+                byte[] module = modules[x] ? moduleDark : moduleLight;
+                Array.Copy(module, 0, bmp, ix, module.Length);
+                ix += module.Length;
             }
             // Add padding (to make line length a multiple of 4)
             ix += paddingLen;
-            int lenFirstPx = ix - posStartFirstPx;
+            int lineLength = ix - lineStart;
 
-            // Re-write (copy) first pixel (pixelsPerModule - 1) times
-            for (int pm = 0; pm < (pixelsPerModule - 1); pm++)
+            // Re-write (copy) first line (pixelsPerModule - 1) times
+            for (int pm = pixelsPerModule - 1; pm > 0; pm--)
             {
                 // Draw pixels
-                Array.Copy(bmp, posStartFirstPx, bmp, ix, lenFirstPx);
-                ix += lenFirstPx;
+                Array.Copy(bmp, lineStart, bmp, ix, lineLength);
+                ix += lineLength;
             }
         }
 
@@ -141,15 +152,7 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
     /// <param name="destinationIndex">Index of destinationArray where the converted bytes are written to</param>
     /// <param name="destinationArray">Destination byte array that receives the bytes</param>
     private static void CopyIntAs4ByteToArray(int inp, int destinationIndex, byte[] destinationArray)
-    {
-        unchecked
-        {
-            destinationArray[destinationIndex + 3] = (byte)(inp >> 24);
-            destinationArray[destinationIndex + 2] = (byte)(inp >> 16);
-            destinationArray[destinationIndex + 1] = (byte)(inp >> 8);
-            destinationArray[destinationIndex + 0] = (byte)(inp);
-        }
-    }
+        => BinaryPrimitives.WriteInt32LittleEndian(destinationArray.AsSpan(destinationIndex), inp);
 }
 
 
@@ -176,7 +179,7 @@ public static class BitmapByteQRCodeHelper
         EciMode eciMode = EciMode.Default, int requestedVersion = -1)
     {
         using var qrGenerator = new QRCodeGenerator();
-        using var qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
+        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
                 requestedVersion);
         using var qrCode = new BitmapByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHtmlHex, lightColorHtmlHex);
@@ -192,7 +195,7 @@ public static class BitmapByteQRCodeHelper
     public static byte[] GetQRCode(string txt, QRCodeGenerator.ECCLevel eccLevel, int size)
     {
         using var qrGen = new QRCodeGenerator();
-        using var qrCode = qrGen.CreateQrCode(txt, eccLevel);
+        using QRCodeData qrCode = qrGen.CreateQrCode(txt, eccLevel);
         using var qrBmp = new BitmapByteQRCode(qrCode);
         return qrBmp.GetGraphic(size);
 
