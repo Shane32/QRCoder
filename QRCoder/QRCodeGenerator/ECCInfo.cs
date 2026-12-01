@@ -28,7 +28,6 @@ public partial class QRCodeGenerator
             Debug.Assert(eccPerBlock is > 0 and <= MAX_PARITY_CODEWORDS);
             Version = version;
             ErrorCorrectionLevel = errorCorrectionLevel;
-            TotalDataCodewords = totalDataCodewords;
             TotalDataBits = totalDataCodewords * 8;
             ECCPerBlock = eccPerBlock;
             BlocksInGroup1 = blocksInGroup1;
@@ -50,7 +49,6 @@ public partial class QRCodeGenerator
             Debug.Assert(eccPerBlock is > 0 and <= MAX_PARITY_CODEWORDS);
             Version = version;
             ErrorCorrectionLevel = errorCorrectionLevel;
-            TotalDataCodewords = totalDataCodewords;
             TotalDataBits = totalDataBits;
             ECCPerBlock = eccPerBlock;
             BlocksInGroup1 = 1;
@@ -70,12 +68,7 @@ public partial class QRCodeGenerator
         public ECCLevel ErrorCorrectionLevel { get; }
 
         /// <summary>
-        /// Gets the total number of data codewords for this version and error correction level.
-        /// </summary>
-        public int TotalDataCodewords { get; }
-
-        /// <summary>
-        /// Gets the total number of data codewords for this version and error correction level.
+        /// Gets the number of bits available for data, including any partial Micro QR codeword.
         /// </summary>
         public int TotalDataBits { get; }
 
