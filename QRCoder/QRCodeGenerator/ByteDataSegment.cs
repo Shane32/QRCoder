@@ -11,25 +11,12 @@ public partial class QRCodeGenerator
     /// </summary>
     private sealed class ByteDataSegment : DataSegment
     {
-        /// <summary>
-        /// Whether to force UTF-8 encoding
-        /// </summary>
-        public bool ForceUtf8 { get; }
+        private readonly Encoding _encoding;
+        private readonly EciMode _eciMode;
+        private readonly bool _includeUtf8BOM;
+        private readonly int _byteCount;
 
-        /// <summary>
-        /// Whether to include UTF-8 BOM
-        /// </summary>
-        public bool Utf8BOM { get; }
-
-        /// <summary>
-        /// The ECI mode to use
-        /// </summary>
-        public EciMode EciMode { get; }
-
-        /// <summary>
-        /// Whether this segment includes an ECI mode indicator
-        /// </summary>
-        public bool HasEciMode => EciMode != EciMode.Default;
+        public override int CharacterCount => _byteCount + (_includeUtf8BOM ? 3 : 0);
 
         /// <summary>
         /// Gets the encoding mode (always Byte)
@@ -46,9 +33,9 @@ public partial class QRCodeGenerator
         public ByteDataSegment(string text, bool forceUtf8, bool utf8BOM, EciMode eciMode)
             : base(text)
         {
-            ForceUtf8 = forceUtf8;
-            Utf8BOM = utf8BOM;
-            EciMode = eciMode;
+            _eciMode = eciMode;
+            _encoding = GetTargetEncoding(text, eciMode, utf8BOM, forceUtf8, out _includeUtf8BOM);
+            _byteCount = _encoding.GetByteCount(text);
         }
 
         /// <summary>
@@ -58,12 +45,8 @@ public partial class QRCodeGenerator
         /// <returns>The total number of bits required for this segment</returns>
         public override int GetBitLength(int version)
         {
-            int modeIndicatorLength = HasEciMode ? 16 : 4;
-            int countIndicatorLength = GetCountIndicatorLength(version, EncodingMode.Byte);
-            int dataBitLength = GetPlainTextToBinaryByteBitLength(Text, EciMode, Utf8BOM, ForceUtf8);
-            int length = modeIndicatorLength + countIndicatorLength + dataBitLength;
-
-            return length;
+            int eciBits = _eciMode == EciMode.Default ? 0 : 12;
+            return eciBits + GetSegmentHeaderLength(version, EncodingMode.Byte) + CharacterCount * 8;
         }
 
         /// <summary>
@@ -78,25 +61,35 @@ public partial class QRCodeGenerator
             int index = startIndex;
 
             // write eci mode if present
-            if (HasEciMode)
+            if (_eciMode != EciMode.Default)
             {
                 index = DecToBin((int)EncodingMode.ECI, 4, bitArray, index);
-                index = DecToBin((int)EciMode, 8, bitArray, index);
+                index = DecToBin((int)_eciMode, 8, bitArray, index);
             }
 
-            // write mode indicator
-            index = DecToBin((int)EncodingMode.Byte, 4, bitArray, index);
+            index = WriteSegmentHeader(EncodingMode.Byte, CharacterCount, version, bitArray, index);
+            if (_includeUtf8BOM)
+                index = DecToBin(0xEFBBBF, 24, bitArray, index);
 
-            // write count indicator
-            int dataBitLength = GetPlainTextToBinaryByteBitLength(Text, EciMode, Utf8BOM, ForceUtf8);
-            int characterCount = dataBitLength / 8;
-            int countIndicatorLength = GetCountIndicatorLength(version, EncodingMode.Byte);
-            index = DecToBin(characterCount, countIndicatorLength, bitArray, index);
-
-            // write data directly to the bit array
-            index = PlainTextToBinaryByte(Text, EciMode, Utf8BOM, ForceUtf8, bitArray, index);
-
-            return index;
+#if HAS_SPAN
+            const int maxStackBytes = 512;
+            byte[]? rented = null;
+            Span<byte> bytes = _byteCount <= maxStackBytes
+                ? stackalloc byte[_byteCount]
+                : (rented = ArrayPool<byte>.Shared.Rent(_byteCount)).AsSpan(0, _byteCount);
+            try
+            {
+                _encoding.GetBytes(Text, bytes);
+                return CopyToBitArray(bytes, bitArray, index);
+            }
+            finally
+            {
+                if (rented != null)
+                    ArrayPool<byte>.Shared.Return(rented);
+            }
+#else
+            return CopyToBitArray(_encoding.GetBytes(Text), bitArray, index);
+#endif
         }
     }
 
@@ -158,95 +151,5 @@ public partial class QRCodeGenerator
         }
 
         return targetEncoding;
-    }
-
-    /// <summary>
-    /// Calculates the bit length required to encode plain text using byte mode encoding.
-    /// </summary>
-    /// <param name="plainText">The text to be encoded.</param>
-    /// <param name="eciMode">The ECI mode that specifies the character encoding to use.</param>
-    /// <param name="utf8BOM">Specifies whether to include a Byte Order Mark (BOM) for UTF-8 encoding.</param>
-    /// <param name="forceUtf8">Forces UTF-8 encoding regardless of the text content's compatibility with ISO-8859-1.</param>
-    /// <returns>The number of bits required to encode the text.</returns>
-    private static int GetPlainTextToBinaryByteBitLength(string plainText, EciMode eciMode, bool utf8BOM, bool forceUtf8)
-    {
-        Encoding targetEncoding = GetTargetEncoding(plainText, eciMode, utf8BOM, forceUtf8, out bool includeUtf8BOM);
-        int byteCount = targetEncoding.GetByteCount(plainText);
-        return (byteCount * 8) + (includeUtf8BOM ? 24 : 0);
-    }
-
-    /// <summary>
-    /// Converts plain text into a binary format using byte mode encoding, which supports various character encodings through ECI (Extended Channel Interpretations).
-    /// </summary>
-    /// <param name="plainText">The text to be encoded.</param>
-    /// <param name="eciMode">The ECI mode that specifies the character encoding to use.</param>
-    /// <param name="utf8BOM">Specifies whether to include a Byte Order Mark (BOM) for UTF-8 encoding.</param>
-    /// <param name="forceUtf8">Forces UTF-8 encoding regardless of the text content's compatibility with ISO-8859-1.</param>
-    /// <returns>A BitArray representing the binary data of the encoded text.</returns>
-    /// <remarks>
-    /// The returned text is always encoded as ISO-8859-1 unless either the text contains a non-ISO-8859-1 character or
-    /// UTF-8 encoding is forced. This does not meet the QR Code standard, which requires the use of ECI to specify the encoding
-    /// when not ISO-8859-1.
-    /// </remarks>
-    private static BitArray PlainTextToBinaryByte(string plainText, EciMode eciMode, bool utf8BOM, bool forceUtf8)
-    {
-        int bitLength = GetPlainTextToBinaryByteBitLength(plainText, eciMode, utf8BOM, forceUtf8);
-        var bitArray = new BitArray(bitLength);
-        PlainTextToBinaryByte(plainText, eciMode, utf8BOM, forceUtf8, bitArray, 0);
-        return bitArray;
-    }
-
-    /// <summary>
-    /// Converts plain text into a binary format using byte mode encoding, writing directly to an existing BitArray at the specified offset.
-    /// </summary>
-    /// <param name="plainText">The text to be encoded.</param>
-    /// <param name="eciMode">The ECI mode that specifies the character encoding to use.</param>
-    /// <param name="utf8BOM">Specifies whether to include a Byte Order Mark (BOM) for UTF-8 encoding.</param>
-    /// <param name="forceUtf8">Forces UTF-8 encoding regardless of the text content's compatibility with ISO-8859-1.</param>
-    /// <param name="bitArray">The target BitArray to write to. Must be large enough to hold the encoded data.</param>
-    /// <param name="offset">The starting offset in the BitArray where bits will be written.</param>
-    /// <returns>The next offset in the BitArray after the last bit written.</returns>
-    /// <remarks>
-    /// The returned text is always encoded as ISO-8859-1 unless either the text contains a non-ISO-8859-1 character or
-    /// UTF-8 encoding is forced. This does not meet the QR Code standard, which requires the use of ECI to specify the encoding
-    /// when not ISO-8859-1.
-    /// </remarks>
-    private static int PlainTextToBinaryByte(string plainText, EciMode eciMode, bool utf8BOM, bool forceUtf8, BitArray bitArray, int offset)
-    {
-        Encoding targetEncoding = GetTargetEncoding(plainText, eciMode, utf8BOM, forceUtf8, out bool includeUtf8BOM);
-
-#if HAS_SPAN
-        // We can use stackalloc for small arrays to prevent heap allocations
-        const int MAX_STACK_SIZE_IN_BYTES = 512;
-
-        int count = targetEncoding.GetByteCount(plainText);
-        byte[]? bufferFromPool = null;
-        Span<byte> codeBytes = (count <= MAX_STACK_SIZE_IN_BYTES)
-            ? (stackalloc byte[MAX_STACK_SIZE_IN_BYTES])
-            : (bufferFromPool = ArrayPool<byte>.Shared.Rent(count));
-        codeBytes = codeBytes.Slice(0, count);
-        targetEncoding.GetBytes(plainText, codeBytes);
-#else
-        byte[] codeBytes = targetEncoding.GetBytes(plainText);
-#endif
-
-        // Write the data to the BitArray
-        if (includeUtf8BOM)
-        {
-            // write UTF8 preamble (EF BB BF) to the BitArray
-            DecToBin(0xEF, 8, bitArray, offset);
-            DecToBin(0xBB, 8, bitArray, offset + 8);
-            DecToBin(0xBF, 8, bitArray, offset + 16);
-            offset += 24;
-        }
-        CopyToBitArray(codeBytes, bitArray, offset);
-        offset += (int)((uint)codeBytes.Length * 8);
-
-#if HAS_SPAN
-        if (bufferFromPool != null)
-            ArrayPool<byte>.Shared.Return(bufferFromPool);
-#endif
-
-        return offset;
     }
 }
