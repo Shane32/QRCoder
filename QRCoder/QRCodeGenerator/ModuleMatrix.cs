@@ -250,90 +250,39 @@ public partial class QRCodeGenerator
         {
             Debug.Assert(columnState.Length >= Size);
 
-            // Finder-like patterns 1011101 0000 and 0000 1011101, as 11-bit windows with the oldest module in the highest bit.
-            const int PATTERN_LEFT = 0x5D0;
-            const int PATTERN_RIGHT = 0x05D;
-            const int WINDOW_MASK = 0x7FF;
-            const int RUN_SHIFT = 11;
-
             int score = 0;
             int blackModules = 0;
-
             int size = Size;
             int stride = Stride;
             byte[] bytes = Bytes;
+            byte[] linePenalties = _linePenalties;
 
-            // Each column keeps its current run length in the upper bits and its last 11 modules in the lower bits.
-#if HAS_SPAN
-            columnState.Slice(0, size).Clear();
-#else
-            Array.Clear(columnState, 0, size);
-#endif
+            for (int x = 0; x < size; x++)
+                columnState[x] = 1;
 
-            // All penalties are computed in a single row-major pass over the matrix.
             for (int y = 0; y < size; y++)
             {
                 int rowStart = y * stride;
-                int rowRun = 0;
-                int rowWindow = 0;
-                int previousColumnBits = 0;
+                int rowWindow = 1;
+                int previousColumnBits = 1; // A mixed pair cannot form a uniform square at the left edge.
+                int columnPrefix = y >= 10 ? FULL_WINDOW : 0;
 
                 for (int x = 0; x < size; x++)
                 {
                     int current = (bytes[rowStart + (x >> 3)] >> (x & 7)) & 1;
-
                     blackModules += current;
 
-                    // Penalty 1: Penalty for groups of five or more same-color modules in a row
-                    if (current == (rowWindow & 1))
-                    {
-                        rowRun++;
-                        if (rowRun == 5)
-                            score += 3;
-                        else if (rowRun > 5)
-                            score++;
-                    }
-                    else
-                    {
-                        rowRun = 1;
-                    }
+                    rowWindow = ((rowWindow << 1) | current) & (FULL_WINDOW - 1);
+                    int columnWindow = ((columnState[x] << 1) | current) & (FULL_WINDOW - 1);
+                    columnState[x] = columnWindow;
 
-                    // Penalty 3: Penalty for specific patterns within the row
-                    rowWindow = ((rowWindow << 1) | current) & WINDOW_MASK;
-                    if (x >= 10 && (rowWindow == PATTERN_LEFT || rowWindow == PATTERN_RIGHT))
-                        score += 40;
+                    score += linePenalties[rowWindow | (x >= 10 ? FULL_WINDOW : 0)];
+                    score += linePenalties[columnWindow | columnPrefix];
 
-                    int state = columnState[x];
-                    int columnWindow = state & WINDOW_MASK;
-                    int columnRun = state >> RUN_SHIFT;
-
-                    // Penalty 1: Penalty for groups of five or more same-color modules in a column
-                    if (current == (columnWindow & 1))
-                    {
-                        columnRun++;
-                        if (columnRun == 5)
-                            score += 3;
-                        else if (columnRun > 5)
-                            score++;
-                    }
-                    else
-                    {
-                        columnRun = 1;
-                    }
-
-                    // Penalty 3: Penalty for specific patterns within the column
-                    columnWindow = ((columnWindow << 1) | current) & WINDOW_MASK;
-                    if (y >= 10 && (columnWindow == PATTERN_LEFT || columnWindow == PATTERN_RIGHT))
-                        score += 40;
-
-                    columnState[x] = (columnRun << RUN_SHIFT) | columnWindow;
-
-                    // Penalty 2: Penalty for square blocks of four modules in the same color.
-                    // The two lowest bits of the column window are the modules in this row and the row above.
+                    // Rule 2 charges 3 for a uniform 2x2 square ending at this module.
                     int columnBits = columnWindow & 3;
-                    if (y > 0 && x > 0 && columnBits == previousColumnBits && (columnBits == 0 || columnBits == 3))
+                    if (y > 0 && columnBits == previousColumnBits && (columnBits == 0 || columnBits == 3))
                         score += 3;
-
                     previousColumnBits = columnBits;
                 }
             }
@@ -345,6 +294,32 @@ public partial class QRCodeGenerator
             score += Math.Min(prevMultipleOf5, nextMultipleOf5) * 10;
 
             return score;
+        }
+
+        // Each lookup covers the last eleven modules in one row or column. A leading 1
+        // marks the start of shorter windows so missing modules never count towards a penalty.
+        private const int FULL_WINDOW = 1 << 11;
+        private static readonly byte[] _linePenalties = BuildLinePenalties();
+
+        private static byte[] BuildLinePenalties()
+        {
+            var penalties = new byte[FULL_WINDOW * 2];
+            for (int window = 1; window < penalties.Length; window++)
+            {
+                // Rule 1 charges 3 when a run reaches five modules and 1 for each additional module.
+                int lastFive = window & 0b11111;
+                if (window >= 1 << 5 && (lastFive == 0 || lastFive == 0b11111))
+                {
+                    int lastSix = window & 0b111111;
+                    bool extendsRun = window >= 1 << 6 && (lastSix == 0 || lastSix == 0b111111);
+                    penalties[window] = (byte)(extendsRun ? 1 : 3);
+                }
+            }
+
+            // Rule 3 charges 40 for each finder-like pattern, including overlapping occurrences.
+            penalties[FULL_WINDOW | 0b10111010000] += 40;
+            penalties[FULL_WINDOW | 0b00001011101] += 40;
+            return penalties;
         }
 
         public void Dispose()
