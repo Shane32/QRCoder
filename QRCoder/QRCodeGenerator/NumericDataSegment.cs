@@ -116,33 +116,18 @@ public partial class QRCodeGenerator
     /// <returns>The next index in the BitArray after the last bit written.</returns>
     private static int PlainTextToBinaryNumeric(string plainText, int offset, int length, BitArray bitArray, int bitIndex)
     {
-        int endIndex = offset + length;
-
-        // Process each group of three digits.
-        for (int i = offset; i < endIndex - 2; i += 3)
+        while (length >= 3)
         {
-            // Parse the next three characters as a decimal integer.
-#if HAS_SPAN
-            int dec = int.Parse(plainText.AsSpan(i, 3), NumberStyles.None, CultureInfo.InvariantCulture);
-#else
-            int dec = int.Parse(plainText.Substring(i, 3), NumberStyles.None, CultureInfo.InvariantCulture);
-#endif
-            // Convert the decimal to binary and store it in the BitArray.
-            bitIndex = DecToBin(dec, 10, bitArray, bitIndex);
+            int value = (plainText[offset] - '0') * 100 + (plainText[offset + 1] - '0') * 10 + (plainText[offset + 2] - '0');
+            bitIndex = DecToBin(value, 10, bitArray, bitIndex);
             offset += 3;
             length -= 3;
         }
 
-        // Handle any remaining digits if the total number is not a multiple of three.
-        if (length > 0)  // Two remaining digits are encoded in 7 bits; one remaining digit is encoded in 4 bits.
-        {
-#if HAS_SPAN
-            int dec = int.Parse(plainText.AsSpan(offset, length), NumberStyles.None, CultureInfo.InvariantCulture);
-#else
-            int dec = int.Parse(plainText.Substring(offset, length), NumberStyles.None, CultureInfo.InvariantCulture);
-#endif
-            bitIndex = DecToBin(dec, length == 2 ? 7 : 4, bitArray, bitIndex);
-        }
+        if (length == 2)
+            return DecToBin((plainText[offset] - '0') * 10 + (plainText[offset + 1] - '0'), 7, bitArray, bitIndex);
+        if (length == 1)
+            return DecToBin(plainText[offset] - '0', 4, bitArray, bitIndex);
 
         return bitIndex;
     }
