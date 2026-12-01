@@ -160,16 +160,7 @@ public partial class QRCodeGenerator
             }
         }
 
-        /// <summary>
-        /// Applies the most effective mask pattern to the QR code based on minimizing the penalty score,
-        /// which evaluates how well the pattern will work for QR scanners.
-        /// </summary>
-        /// <param name="qrCode">The QR code data structure where the mask will be applied.</param>
-        /// <param name="version">The version of the QR code, which determines the size and complexity.</param>
-        /// <param name="blockedModules">List of rectangles representing areas that must not be overwritten.</param>
-        /// <param name="eccLevel">The error correction level of the QR code, which affects format string values.</param>
-        /// <returns>The index of the selected mask pattern.</returns>
-        public static int MaskCode(QRCodeData qrCode, int version, ModuleMatrix blockedModules, ECCLevel eccLevel)
+        private static int SelectMask(QRCodeData qrCode, int version, ModuleMatrix blockedModules, ECCLevel eccLevel)
         {
             int selectedPattern = -1;        // no pattern selected yet
             int patternScore = int.MaxValue; // lower score is better
@@ -188,17 +179,14 @@ public partial class QRCodeGenerator
 
 #if HAS_SPAN
             Debug.Assert(size <= 177, "Standard QR codes have at most 177 columns.");
-            Span<int> columnState = version < 0 ? default : ((Span<int>)stackalloc int[256]).Slice(0, size);
+            Span<int> columnState = stackalloc int[177];
 #else
-            int[]? columnState = version < 0 ? null : new int[size];
+            var columnState = new int[size];
 #endif
 
             var formatStr = new BitArray(15);
             for (int maskPattern = 0; maskPattern < 8; maskPattern++)
             {
-                if (version < 0 && (maskPattern == 0 || maskPattern == 2 || maskPattern == 3 || maskPattern == 5))
-                    continue; // Micro QR codes only support certain mask patterns.
-
                 // Reset the temporary QR code to the current state of the actual QR code.
                 copy.CopyFrom(qrCode);
 
@@ -216,7 +204,7 @@ public partial class QRCodeGenerator
                 MaskPattern pattern = MaskPattern.Patterns[maskPattern];
                 pattern.Apply(copy, blockedModules);
 
-                int score = version < 0 ? copy.ScoreMicro() : copy.Score(columnState!);
+                int score = copy.Score(columnState);
 
                 // Select the pattern with the lowest score, indicating better QR code readability.
                 if (patternScore > score)
@@ -225,6 +213,23 @@ public partial class QRCodeGenerator
                     patternScore = score;
                 }
             }
+
+            return selectedPattern;
+        }
+
+        /// <summary>
+        /// Applies the most effective mask pattern to the QR code based on minimizing the penalty score,
+        /// which evaluates how well the pattern will work for QR scanners.
+        /// </summary>
+        /// <param name="qrCode">The QR code data structure where the mask will be applied.</param>
+        /// <param name="version">The version of the QR code, which determines the size and complexity.</param>
+        /// <param name="blockedModules">List of rectangles representing areas that must not be overwritten.</param>
+        /// <param name="eccLevel">The error correction level of the QR code, which affects format string values.</param>
+        /// <returns>The index of the selected mask pattern.</returns>
+        public static int MaskCode(QRCodeData qrCode, int version, ModuleMatrix blockedModules, ECCLevel eccLevel)
+        {
+            int selectedPattern = version < 0 ? SelectMicroMask(qrCode) : SelectMask(qrCode, version, blockedModules, eccLevel);
+            int size = blockedModules.Size;
 
             // Apply the best mask pattern to the actual QR code.
             Func<int, int, bool> selectedPatternFunc = MaskPattern.Patterns[selectedPattern].Generator;
@@ -247,6 +252,38 @@ public partial class QRCodeGenerator
             }
 
             return selectedPattern;
+        }
+
+        private static readonly int[] _microMasks = [1, 4, 6, 7];
+
+        private static int SelectMicroMask(QRCodeData qrCode)
+        {
+            // Only the bottom row and right column count. Outside the timing patterns at
+            // coordinate zero, every module on these two edges is eligible for masking.
+            int edge = qrCode.ModuleMatrix.Count - 8 - 1;
+            BitArray bottomRow = qrCode.ModuleMatrix[edge + 4];
+            int bestMask = 0;
+            int bestScore = -1;
+            foreach (int mask in _microMasks)
+            {
+                var pattern = MaskPattern.Patterns[mask].Generator;
+                int bottom = 0;
+                int right = 0;
+                for (int i = 1; i <= edge; i++)
+                {
+                    if (bottomRow[i + 4] ^ pattern(i, edge))
+                        bottom++;
+                    if (qrCode.ModuleMatrix[i + 4][edge + 4] ^ pattern(edge, i))
+                        right++;
+                }
+                int score = Math.Min(bottom, right) * 16 + Math.Max(bottom, right);
+                if (score > bestScore)
+                {
+                    bestMask = mask;
+                    bestScore = score;
+                }
+            }
+            return bestMask;
         }
 
         /// <summary>
