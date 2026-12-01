@@ -40,43 +40,7 @@ public partial class QRCodeGenerator
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
         /// <returns>The total number of bits required for this segment</returns>
         public override int GetBitLength(int version)
-        {
-            if (string.IsNullOrEmpty(Text))
-                return 0;
-
-            int totalBits = 0;
-            EncodingMode mode = SelectInitialMode(Text, 0, version);
-            int startPos = 0;
-
-            do
-            {
-                // Find the extent of the current mode
-                EncodingMode nextMode;
-                int segmentEnd = mode switch
-                {
-                    EncodingMode.Byte => ProcessByteMode(Text, startPos, version, out nextMode),
-                    EncodingMode.Alphanumeric => ProcessAlphanumericMode(Text, startPos, version, out nextMode),
-                    EncodingMode.Numeric => ProcessNumericMode(Text, startPos, version, out nextMode),
-                    _ => throw new InvalidOperationException("Unsupported encoding mode")
-                };
-
-                int segmentLength = segmentEnd - startPos;
-                totalBits += mode switch
-                {
-                    EncodingMode.Numeric => NumericDataSegment.GetBitLength(segmentLength, version),
-                    EncodingMode.Alphanumeric => AlphanumericDataSegment.GetBitLength(segmentLength, version),
-                    EncodingMode.Byte => GetByteBitLength(segmentLength, version),
-                    _ => throw new InvalidOperationException("Unsupported encoding mode")
-                };
-
-                // Move to the next segment
-                startPos = segmentEnd;
-                mode = nextMode;
-            }
-            while (startPos < Text.Length);
-
-            return totalBits;
-        }
+            => EncodeSegments(null, 0, version);
 
         /// <summary>
         /// Calculates the bit length for a byte mode segment.
@@ -97,11 +61,14 @@ public partial class QRCodeGenerator
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
         /// <returns>The next index in the BitArray after the last bit written</returns>
         public override int WriteTo(BitArray bitArray, int startIndex, int version)
-        {
-            if (string.IsNullOrEmpty(Text))
-                return startIndex;
+            => EncodeSegments(bitArray, startIndex, version);
 
-            int bitIndex = startIndex;
+        // Measure the same segments that will be emitted once the version is known.
+        private int EncodeSegments(BitArray? bitArray, int bitIndex, int version)
+        {
+            if (Text.Length == 0)
+                return bitIndex;
+
             EncodingMode mode = SelectInitialMode(Text, 0, version);
             int startPos = 0;
 
@@ -118,13 +85,26 @@ public partial class QRCodeGenerator
                 };
 
                 int segmentLength = segmentEnd - startPos;
-                bitIndex = mode switch
+                if (bitArray == null)
                 {
-                    EncodingMode.Numeric => NumericDataSegment.WriteTo(Text, startPos, segmentLength, bitArray, bitIndex, version),
-                    EncodingMode.Alphanumeric => AlphanumericDataSegment.WriteTo(Text, startPos, segmentLength, bitArray, bitIndex, version),
-                    EncodingMode.Byte => WriteByteSegment(Text, startPos, segmentLength, bitArray, bitIndex, version),
-                    _ => throw new InvalidOperationException("Unsupported encoding mode")
-                };
+                    bitIndex += mode switch
+                    {
+                        EncodingMode.Numeric => NumericDataSegment.GetBitLength(segmentLength, version),
+                        EncodingMode.Alphanumeric => AlphanumericDataSegment.GetBitLength(segmentLength, version),
+                        EncodingMode.Byte => GetByteBitLength(segmentLength, version),
+                        _ => throw new InvalidOperationException("Unsupported encoding mode")
+                    };
+                }
+                else
+                {
+                    bitIndex = mode switch
+                    {
+                        EncodingMode.Numeric => NumericDataSegment.WriteTo(Text, startPos, segmentLength, bitArray, bitIndex, version),
+                        EncodingMode.Alphanumeric => AlphanumericDataSegment.WriteTo(Text, startPos, segmentLength, bitArray, bitIndex, version),
+                        EncodingMode.Byte => WriteByteSegment(Text, startPos, segmentLength, bitArray, bitIndex, version),
+                        _ => throw new InvalidOperationException("Unsupported encoding mode")
+                    };
+                }
 
                 // Move to the next segment
                 startPos = segmentEnd;
@@ -170,7 +150,8 @@ public partial class QRCodeGenerator
             // exclusive subset of the Byte character set, THEN select Byte mode
             if (IsNumeric(c))
             {
-                int numericCount = CountConsecutive(text, startPos, IsNumeric);
+                int numericToAlphaThreshold = GetBreakpoint(version, 7, 8, 9);
+                int numericCount = CountConsecutive(text, startPos, IsNumeric, numericToAlphaThreshold);
                 int threshold = GetBreakpoint(version, 4, 4, 5);
                 if (numericCount < threshold)
                 {
@@ -180,8 +161,7 @@ public partial class QRCodeGenerator
                 }
                 // ELSE IF there are less than [7-9] characters followed by data from the exclusive subset of the Alphanumeric character set
                 // THEN select Alphanumeric mode ELSE select Numeric mode
-                threshold = GetBreakpoint(version, 7, 8, 9);
-                if (numericCount < threshold)
+                if (numericCount < numericToAlphaThreshold)
                 {
                     int nextPos = startPos + numericCount;
                     if (nextPos < text.Length && IsAlphanumeric(text[nextPos]))
@@ -192,8 +172,8 @@ public partial class QRCodeGenerator
 
             // Rule a.3: If initial input data is in the exclusive subset of the Alphanumeric character set AND if there are
             // less than [6-8] characters followed by data from the remainder of the Byte character set, THEN select Byte mode
-            int alphanumericCount = CountConsecutive(text, startPos, IsAlphanumeric);
             int alphaThreshold = GetBreakpoint(version, 6, 7, 8);
+            int alphanumericCount = CountConsecutive(text, startPos, IsAlphanumeric, alphaThreshold);
             if (alphanumericCount < alphaThreshold)
             {
                 int nextPos = startPos + alphanumericCount;
@@ -214,9 +194,14 @@ public partial class QRCodeGenerator
             while (pos < text.Length)
             {
                 char c = text[pos];
+                if (!IsAlphanumeric(c))
+                {
+                    pos++;
+                    continue;
+                }
 
                 // Rule b.3: If a sequence of at least [6,8,9] Numeric characters occurs before more data from the exclusive subset of the Byte character set, switch to Numeric mode
-                int numericCount = CountConsecutive(text, pos, IsNumeric);
+                int numericCount = CountConsecutive(text, pos, IsNumeric, numericThreshold);
                 if (numericCount >= numericThreshold)
                 {
                     nextMode = EncodingMode.Numeric;
@@ -224,7 +209,7 @@ public partial class QRCodeGenerator
                 }
 
                 // Rule b.2: If a sequence of at least [11,15,16] character from the exclusive subset of the Alphanumeric character set occurs before more data from the exclusive subset of the Byte character set, switch to Alphanumeric mode
-                int alphanumericCount = CountConsecutive(text, pos, IsAlphanumeric);
+                int alphanumericCount = CountConsecutive(text, pos, IsAlphanumeric, alphaThreshold);
                 if (alphanumericCount >= alphaThreshold)
                 {
                     nextMode = EncodingMode.Alphanumeric;
@@ -258,7 +243,7 @@ public partial class QRCodeGenerator
                 }
 
                 // Rule c.3: If a sequence of at least [13,15,17] Numeric characters occurs before more data from the exclusive subset of the Alphanumeric character set, switch to Numeric mode
-                int numericCount = CountConsecutive(text, pos, IsNumeric);
+                int numericCount = CountConsecutive(text, pos, IsNumeric, threshold);
                 if (numericCount >= threshold)
                 {
                     nextMode = EncodingMode.Numeric;
@@ -316,11 +301,11 @@ public partial class QRCodeGenerator
                 return v27_40;
         }
 
-        // Counts consecutive characters matching a predicate starting from a position.
-        private static int CountConsecutive(string text, int startPos, Func<char, bool> predicate)
+        // Mode decisions need only enough lookahead to reach their breakpoint.
+        private static int CountConsecutive(string text, int startPos, Func<char, bool> predicate, int limit)
         {
             int count = 0;
-            for (int i = startPos; i < text.Length && predicate(text[i]); i++)
+            while (count < limit && startPos + count < text.Length && predicate(text[startPos + count]))
                 count++;
             return count;
         }
