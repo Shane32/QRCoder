@@ -96,5 +96,15 @@ public partial class QRCodeGenerator
         /// Gets the number of codewords in each block of group 2, if any.
         /// </summary>
         public int CodewordsInGroup2 { get; }
+
+        /// <summary>
+        /// Gets the total number of Reed-Solomon blocks.
+        /// </summary>
+        public int BlockCount => BlocksInGroup1 + BlocksInGroup2;
+
+        /// <summary>
+        /// Gets the final symbol data length, including parity and remainder bits.
+        /// </summary>
+        public int InterleavedBitCount => TotalDataBits + BlockCount * ECCPerBlock * 8 + CapacityTables.GetRemainderBits(Version);
     }
 }
