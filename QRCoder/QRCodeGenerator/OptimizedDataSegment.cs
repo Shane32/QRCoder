@@ -46,12 +46,7 @@ public partial class QRCodeGenerator
         /// Calculates the bit length for a byte mode segment.
         /// </summary>
         private static int GetByteBitLength(int textLength, int version)
-        {
-            int modeIndicatorLength = 4;
-            int countIndicatorLength = GetCountIndicatorLength(version, EncodingMode.Byte);
-            int dataLength = textLength * 8; // ISO-8859-1 encoding
-            return modeIndicatorLength + countIndicatorLength + dataLength;
-        }
+            => GetSegmentHeaderLength(version, EncodingMode.Byte) + textLength * 8;
 
         /// <summary>
         /// Writes this data segment to an existing BitArray at the specified index.
@@ -120,12 +115,7 @@ public partial class QRCodeGenerator
         /// </summary>
         private static int WriteByteSegment(string text, int offset, int length, BitArray bitArray, int bitIndex, int version)
         {
-            // write mode indicator
-            bitIndex = DecToBin((int)EncodingMode.Byte, 4, bitArray, bitIndex);
-
-            // write count indicator
-            int countIndicatorLength = GetCountIndicatorLength(version, EncodingMode.Byte);
-            bitIndex = DecToBin(length, countIndicatorLength, bitArray, bitIndex);
+            bitIndex = WriteSegmentHeader(EncodingMode.Byte, length, version, bitArray, bitIndex);
 
             // write data - encode as ISO-8859-1
             for (int i = 0; i < length; i++)
