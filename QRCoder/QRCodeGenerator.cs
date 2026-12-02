@@ -109,6 +109,7 @@ public partial class QRCodeGenerator : IDisposable
         DataSegment segment = CreateDataSegment(plainText, forceUtf8, utf8BOM, eciMode);
         // Determine the appropriate version based on segment bit length
         int version = DetermineVersion(segment, eccLevel, requestedVersion);
+        // Use the selected version's data capacity and error correction blocks to build the symbol.
         return GenerateQrCode(segment, CapacityTables.GetEccInfo(version, eccLevel));
     }
 
@@ -259,12 +260,23 @@ public partial class QRCodeGenerator : IDisposable
     private static readonly BitArray _repeatingPattern = new BitArray(
         new[] { true, true, true, false, true, true, false, false, false, false, false, true, false, false, false, true });
 
+    /// <summary>
+    /// Encodes the segment for the selected version and passes its bit length to the padding step.
+    /// </summary>
+    /// <param name="segment">The data segment to encode.</param>
+    /// <param name="eccInfo">The version and error correction parameters of the symbol.</param>
+    /// <returns>A <see cref="QRCodeData"/> containing the completed module matrix.</returns>
     private static QRCodeData GenerateQrCode(DataSegment segment, ECCInfo eccInfo)
     {
         BitArray bitArray = segment.ToBitArray(eccInfo.Version);
         return GenerateQrCode(bitArray, bitArray.Length, eccInfo);
     }
 
+    /// <summary>
+    /// Allocates the buffer for the encoded payload, terminator, and padding.
+    /// </summary>
+    /// <param name="eccInfo">The error correction parameters that determine the symbol's data capacity.</param>
+    /// <returns>A zero-initialized buffer with room for all <see cref="ECCInfo.TotalDataBits"/> data bits.</returns>
     private static BitArray CreateDataBuffer(ECCInfo eccInfo)
         => new BitArray(eccInfo.TotalDataBits);
 
