@@ -122,9 +122,12 @@ public partial class QRCodeGenerator : IDisposable
         if (!forceUtf8 && !utf8BOM && eciMode == EciMode.Default && OptimizedLatin1DataSegment.CanEncode(plainText))
             return new OptimizedLatin1DataSegment(plainText);
 
-        EncodingMode encoding = GetEncodingFromPlaintext(plainText, forceUtf8);
+        return CreateSingleModeSegment(plainText, forceUtf8, utf8BOM, eciMode);
+    }
 
-        // Use specialized segment classes based on encoding mode
+    private static DataSegment CreateSingleModeSegment(string plainText, bool forceUtf8, bool utf8BOM, EciMode eciMode)
+    {
+        EncodingMode encoding = GetEncodingFromPlaintext(plainText, forceUtf8);
         return encoding switch
         {
             EncodingMode.Numeric => new NumericDataSegment(plainText),
@@ -190,11 +193,10 @@ public partial class QRCodeGenerator : IDisposable
         if (plainText == null)
             throw new ArgumentNullException(nameof(plainText));
 
-        EncodingMode encoding = GetEncodingFromPlaintext(plainText, false);
-        BitArray codedText = PlainTextToBinary(plainText, encoding, EciMode.Default, false, false);
-        int dataInputLength = GetDataLength(encoding, plainText, codedText, false);
+        DataSegment segment = CreateSingleModeSegment(plainText, false, false, EciMode.Default);
+        EncodingMode encoding = segment.EncodingMode;
         int version = requestedVersion;
-        int minVersion = CapacityTables.CalculateMinimumMicroVersion(dataInputLength, encoding, eccLevel);
+        int minVersion = CapacityTables.CalculateMinimumMicroVersion(segment.CharacterCount, encoding, eccLevel);
 
         if (version == 0)
         {
@@ -216,11 +218,7 @@ public partial class QRCodeGenerator : IDisposable
         if (version < -1 && eccLevel == ECCLevel.Default)
             eccLevel = ECCLevel.L;
 
-        ECCInfo eccInfo = CapacityTables.GetEccInfo(version, eccLevel);
-        BitArray bitArray = CreateDataBuffer(eccInfo);
-        int index = WriteSegmentHeader(encoding, dataInputLength, version, bitArray, 0);
-        int dataEnd = codedText.CopyTo(bitArray, 0, index, codedText.Length);
-        return GenerateQrCode(bitArray, dataEnd, eccInfo);
+        return GenerateQrCode(segment, CapacityTables.GetEccInfo(version, eccLevel));
     }
 
     /// <summary>
@@ -793,22 +791,6 @@ public partial class QRCodeGenerator : IDisposable
     }
 
     /// <summary>
-    /// Calculates the data length based on the encoding mode, text content, and whether UTF-8 is forced.
-    /// </summary>
-    /// <param name="encoding">The encoding mode used for the QR code data.</param>
-    /// <param name="plainText">The plain text input to be encoded.</param>
-    /// <param name="codedText">A BitArray representing the binary data of the encoded text.</param>
-    /// <param name="forceUtf8">Flag to determine if UTF-8 encoding should be enforced.</param>
-    /// <returns>The length of data in units appropriate to the encoding (bytes or characters).</returns>
-    private static int GetDataLength(EncodingMode encoding, string plainText, BitArray codedText, bool forceUtf8)
-    {
-        // If UTF-8 is forced or the text is detected as UTF-8, return the number of bytes, otherwise return the character count.
-        return forceUtf8 || IsUtf8() ? (int)((uint)codedText.Length / 8) : plainText.Length;
-
-        bool IsUtf8() => (encoding == EncodingMode.Byte && (forceUtf8 || !IsValidISO(plainText)));
-    }
-
-    /// <summary>
     /// Checks if the given string can be accurately represented and retrieved in ISO-8859-1 encoding.
     /// </summary>
     private static bool IsValidISO(string input)
@@ -824,28 +806,6 @@ public partial class QRCodeGenerator : IDisposable
         }
         return true;
     }
-
-    /// <summary>
-    /// Converts plain text to a binary format suitable for QR code generation, based on the specified encoding mode.
-    /// </summary>
-    /// <param name="plainText">The text to be encoded.</param>
-    /// <param name="encMode">The encoding mode.</param>
-    /// <param name="eciMode">The ECI mode specifying the character encoding to use.</param>
-    /// <param name="utf8BOM">Flag indicating whether to prepend a UTF-8 Byte Order Mark.</param>
-    /// <param name="forceUtf8">Flag indicating whether UTF-8 encoding is forced.</param>
-    /// <returns>A BitArray containing the binary representation of the encoded data.</returns>
-    private static BitArray PlainTextToBinary(string plainText, EncodingMode encMode, EciMode eciMode, bool utf8BOM, bool forceUtf8)
-    {
-        return encMode switch
-        {
-            EncodingMode.Alphanumeric => AlphanumericEncoder.GetBitArray(plainText),
-            EncodingMode.Numeric => PlainTextToBinaryNumeric(plainText),
-            EncodingMode.Byte => PlainTextToBinaryByte(plainText, eciMode, utf8BOM, forceUtf8),
-            _ => _emptyBitArray,
-        };
-    }
-
-    private static readonly BitArray _emptyBitArray = new BitArray(0);
 
     /// <summary>
     /// Converts an array of bytes into a BitArray at a specified offset, considering the proper bit order within each byte.

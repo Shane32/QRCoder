@@ -13,6 +13,11 @@ public partial class QRCodeGenerator
         public string Text { get; }
 
         /// <summary>
+        /// The number of characters (bytes for byte mode) written in the count indicator.
+        /// </summary>
+        public virtual int CharacterCount => Text.Length;
+
+        /// <summary>
         /// Gets the encoding mode for this segment (Numeric, Alphanumeric, Byte, etc.)
         /// </summary>
         public abstract EncodingMode EncodingMode { get; }
@@ -55,6 +60,18 @@ public partial class QRCodeGenerator
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
         /// <returns>The total number of bits required for this segment including mode indicator, count indicator, and data</returns>
         public abstract int GetBitLength(int version);
+    }
+
+    /// <summary>
+    /// Calculates the length of a segment header for the selected QR version and mode.
+    /// </summary>
+    /// <param name="version">The symbol version, 1 to 40 for standard QR or -1 to -4 for Micro QR.</param>
+    /// <param name="mode">The encoding mode of the segment.</param>
+    /// <returns>The total number of bits used by the mode and character count indicators.</returns>
+    private static int GetSegmentHeaderLength(int version, EncodingMode mode)
+    {
+        int modeBits = version > 0 ? 4 : -version - 1;
+        return modeBits + GetCountIndicatorLength(version, mode);
     }
 
     /// <summary>

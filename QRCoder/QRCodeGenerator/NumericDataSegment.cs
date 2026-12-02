@@ -40,12 +40,8 @@ public partial class QRCodeGenerator
         /// <returns>The total number of bits required</returns>
         public static int GetBitLength(int textLength, int version)
         {
-            int modeIndicatorLength = 4;
-            int countIndicatorLength = GetCountIndicatorLength(version, EncodingMode.Numeric);
             int dataLength = textLength / 3 * 10 + (textLength % 3 == 1 ? 4 : textLength % 3 == 2 ? 7 : 0);
-            int length = modeIndicatorLength + countIndicatorLength + dataLength;
-
-            return length;
+            return GetSegmentHeaderLength(version, EncodingMode.Numeric) + dataLength;
         }
 
         /// <summary>
@@ -73,35 +69,9 @@ public partial class QRCodeGenerator
         /// <returns>The next index in the BitArray after the last bit written</returns>
         public static int WriteTo(string text, int startIndex, int length, BitArray bitArray, int bitIndex, int version)
         {
-            int index = bitIndex;
-
-            // write mode indicator
-            index = DecToBin((int)EncodingMode.Numeric, 4, bitArray, index);
-
-            // write count indicator
-            int countIndicatorLength = GetCountIndicatorLength(version, EncodingMode.Numeric);
-            index = DecToBin(length, countIndicatorLength, bitArray, index);
-
-            // write data - encode numeric text
-            index = PlainTextToBinaryNumeric(text, startIndex, length, bitArray, index);
-
-            return index;
+            bitIndex = WriteSegmentHeader(EncodingMode.Numeric, length, version, bitArray, bitIndex);
+            return PlainTextToBinaryNumeric(text, startIndex, length, bitArray, bitIndex);
         }
-    }
-
-    /// <summary>
-    /// Converts numeric plain text into a binary format specifically optimized for QR codes.
-    /// Numeric compression groups up to 3 digits into 10 bits, less for remaining digits if they do not complete a group of three.
-    /// </summary>
-    /// <param name="plainText">The numeric text to be encoded, which should only contain digit characters.</param>
-    /// <returns>A BitArray representing the binary data of the encoded numeric text.</returns>
-    private static BitArray PlainTextToBinaryNumeric(string plainText)
-    {
-        // Calculate the length of the BitArray needed to encode the text.
-        // Groups of three digits are encoded in 10 bits, remaining groups of two or one digits take 7 or 4 bits respectively.
-        var bitArray = new BitArray(plainText.Length / 3 * 10 + (plainText.Length % 3 == 1 ? 4 : plainText.Length % 3 == 2 ? 7 : 0));
-        PlainTextToBinaryNumeric(plainText, 0, plainText.Length, bitArray, 0);
-        return bitArray;
     }
 
     /// <summary>
