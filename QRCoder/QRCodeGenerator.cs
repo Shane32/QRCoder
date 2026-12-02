@@ -399,6 +399,9 @@ public partial class QRCodeGenerator : IDisposable
                 ModulePlacer.PlaceDarkModule(qr, version, blockedModules);
                 ModulePlacer.ReserveVersionAreas(size, version, blockedModules);
                 ModulePlacer.PlaceDataWords(qr, interleavedData, blockedModules);
+
+                // Place the version bits once so every mask candidate includes them when scored.
+                // The reserved modules keep the data mask from changing these bits.
                 if (version >= 7)
                     ModulePlacer.PlaceVersion(qr, GetBchCodeword(version, dataBits: 6, parityBits: 12, generator: 0x1F25));
 
@@ -410,13 +413,20 @@ public partial class QRCodeGenerator : IDisposable
         }
     }
 
+    /// <summary>
+    /// Builds the 15-bit format codeword for a standard or Micro QR code.
+    /// </summary>
+    /// <param name="version">The symbol version, 1 through 40 for standard QR or -1 through -4 for Micro QR.</param>
+    /// <param name="level">The error correction level of the symbol.</param>
+    /// <param name="maskPattern">The selected data mask index in the encoder's shared mask table.</param>
+    /// <returns>The five format data bits followed by ten BCH parity bits, XORed with the fixed format mask.</returns>
     private static int GetFormatBits(int version, ECCLevel level, int maskPattern)
     {
-        // Standard and Micro QR use the same BCH generator with different format masks.
         int data;
         int formatMask;
         if (version > 0)
         {
+            // The two error correction level bits precede the three data mask bits.
             int levelBits = level switch { ECCLevel.L => 1, ECCLevel.H => 2, ECCLevel.Q => 3, _ => 0 };
             data = (levelBits << 3) | maskPattern;
             formatMask = 0x5412;
@@ -431,23 +441,38 @@ public partial class QRCodeGenerator : IDisposable
                 -3 => level == ECCLevel.L ? 3 : 4,
                 _ => level switch { ECCLevel.L => 5, ECCLevel.M => 6, _ => 7 }
             };
+            // Convert the shared mask index to the two-bit mask number that follows the symbol number.
             int microMask = maskPattern switch { 1 => 0, 4 => 1, 6 => 2, _ => 3 };
             data = (symbolNumber << 2) | microMask;
             formatMask = 0x4445;
         }
+
+        // Both QR variants use the same BCH generator, then apply their fixed format mask to all 15 bits.
         return GetBchCodeword(data, dataBits: 5, parityBits: 10, generator: 0x537) ^ formatMask;
     }
 
-    // Append the BCH remainder to the data bits by polynomial long division over GF(2).
+    /// <summary>
+    /// Encodes data with BCH parity using polynomial long division over GF(2).
+    /// </summary>
+    /// <param name="data">The data to encode, starting at the least significant bit.</param>
+    /// <param name="dataBits">The bit width of the data.</param>
+    /// <param name="parityBits">The bit width of the remainder, equal to the degree of the generator polynomial.</param>
+    /// <param name="generator">The generator polynomial as bits, with the coefficient of x^k in bit k.</param>
+    /// <returns>The original data bits followed by the BCH remainder in the low bits.</returns>
     private static int GetBchCodeword(int data, int dataBits, int parityBits, int generator)
     {
+        // Shift the data up to leave the low bits open for the remainder.
         int shiftedData = data << parityBits;
         int remainder = shiftedData;
         for (int i = dataBits - 1; i >= 0; i--)
         {
+            // Shifting the generator by i aligns its leading term with bit i + parityBits.
+            // Over GF(2), XOR subtracts the aligned generator and clears that bit when set.
             if ((remainder & (1 << (i + parityBits))) != 0)
                 remainder ^= generator << i;
         }
+
+        // The division leaves only the low parityBits bits, so they fit beneath the original data.
         return shiftedData | remainder;
     }
 

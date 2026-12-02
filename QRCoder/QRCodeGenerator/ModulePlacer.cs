@@ -14,8 +14,12 @@ public partial class QRCodeGenerator
         /// <param name="versionBits">The 18-bit version codeword.</param>
         public static void PlaceVersion(QRCodeData qrCode, int versionBits)
         {
-            const int offset = 4;
+            const int offset = 4; // The standard QR quiet zone is four modules wide.
             int size = qrCode.ModuleMatrix.Count - 2 * offset;
+
+            // The three-module strip starts at size - 11, just before the eight modules for the finder pattern and separator.
+            // Read from the least significant bit, three bits per column in the bottom-left strip.
+            // Swap row and column for the top-right copy.
             for (int x = 0; x < 6; x++)
             {
                 for (int y = 0; y < 3; y++)
@@ -36,6 +40,7 @@ public partial class QRCodeGenerator
         {
             const int offsetValue = 4;
 
+            // In both tables, i counts from the least significant bit and coordinates exclude the quiet zone.
             // Standard QR Code Format Positions:
             //
             //    { x1, y1, x2, y2 }          i
@@ -95,9 +100,10 @@ public partial class QRCodeGenerator
 
                 for (int i = 0; i < 15; i++)
                 {
-                    // Standard QR format positions
+                    // The copy by the top-left finder pattern skips row and column 6 for the timing patterns.
                     int x1 = i < 8 ? 8 : i == 8 ? 7 : 14 - i;
                     int y1 = i < 6 ? i : i < 7 ? i + 1 : 8;
+                    // The second copy runs along row 8 on the right, then down column 8 at the bottom.
                     int x2 = i < 8 ? size - 1 - i : 8;
                     int y2 = i < 8 ? 8 : size - (15 - i);
 
@@ -107,9 +113,15 @@ public partial class QRCodeGenerator
             }
         }
 
+        /// <summary>
+        /// Places the format information in the matrix used to score a candidate mask pattern.
+        /// </summary>
+        /// <param name="qrCode">The candidate matrix, whose coordinates exclude the quiet zone.</param>
+        /// <param name="version">The QR code version (1 to 40, or -1 to -4 for Micro QR codes).</param>
+        /// <param name="formatBits">The 15-bit format codeword.</param>
         public static void PlaceFormat(ModuleMatrix qrCode, int version, int formatBits)
         {
-            // Negative versions indicate Micro QR codes.
+            // Use the same least-significant-bit-first layout as the QRCodeData overload.
             if (version < 0)
             {
                 for (int i = 0; i < 15; i++)
