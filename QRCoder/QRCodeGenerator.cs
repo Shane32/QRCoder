@@ -276,17 +276,20 @@ public partial class QRCodeGenerator : IDisposable
     /// <returns>A <see cref="QRCodeData"/> containing the completed module matrix.</returns>
     private static QRCodeData GenerateQrCode(DataSegment segment, ECCInfo eccInfo)
     {
-        BitArray bitArray = segment.ToBitArray(eccInfo.Version);
-        return GenerateQrCode(bitArray, bitArray.Length, eccInfo);
+        // Reserve room for the terminator and pad bits before writing the payload.
+        BitArray bitArray = CreateDataBuffer(eccInfo);
+        int dataEnd = segment.WriteTo(bitArray, 0, eccInfo.Version);
+        return GenerateQrCode(bitArray, dataEnd, eccInfo);
     }
 
     /// <summary>
     /// Allocates the buffer for the encoded payload, terminator, and padding.
     /// </summary>
     /// <param name="eccInfo">The error correction parameters that determine the symbol's data capacity.</param>
+    /// <remarks>Single-block symbols also reserve space for parity and remainder bits.</remarks>
     /// <returns>A zero-initialized buffer with room for all <see cref="ECCInfo.TotalDataBits"/> data bits.</returns>
     private static BitArray CreateDataBuffer(ECCInfo eccInfo)
-        => new BitArray(eccInfo.TotalDataBits);
+        => new BitArray(eccInfo.BlockCount == 1 ? eccInfo.InterleavedBitCount : eccInfo.TotalDataBits);
 
     /// <summary>
     /// Generates a QR code data structure using the provided BitArray, error correction level, and version.
@@ -300,10 +303,6 @@ public partial class QRCodeGenerator : IDisposable
     {
         int version = eccInfo.Version;
         ECCLevel eccLevel = eccInfo.ErrorCorrectionLevel;
-
-        // A buffer sized to the payload needs room for the terminator and pad bits.
-        if (bitArray.Length < eccInfo.TotalDataBits)
-            bitArray.Length = eccInfo.TotalDataBits;
 
         // Fill up data code word
         PadData();
@@ -356,19 +355,13 @@ public partial class QRCodeGenerator : IDisposable
             int dataBitCount = eccInfo.TotalDataBits;
             int shortBlockCount = eccInfo.BlocksInGroup1;
             int longBlockCount = eccInfo.BlocksInGroup2;
-            int blockCount = shortBlockCount + longBlockCount;
+            int blockCount = eccInfo.BlockCount;
             int shortBlockLength = Math.Min(eccInfo.CodewordsInGroup1 * 8, dataBitCount);
             int longBlockLength = eccInfo.CodewordsInGroup2 * 8;
             int longBlockStart = shortBlockCount * shortBlockLength;
-            int interleavedLength = dataBitCount + blockCount * eccInfo.ECCPerBlock * 8 + CapacityTables.GetRemainderBits(version);
-            var data = new BitArray(interleavedLength);
-
-            if (blockCount == 1)
-            {
-                // This also preserves the final four-bit codeword in Micro QR M1 and M3.
-                bitArray.CopyTo(data, 0, 0, dataBitCount);
-            }
-            else
+            // A single block is already in order and has room for parity after its data bits.
+            var data = blockCount == 1 ? bitArray : new BitArray(eccInfo.InterleavedBitCount);
+            if (blockCount > 1)
             {
                 int position = 0;
                 for (int wordOffset = 0; wordOffset < shortBlockLength; wordOffset += 8)
