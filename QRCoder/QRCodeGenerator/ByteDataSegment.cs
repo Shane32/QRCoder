@@ -74,19 +74,18 @@ public partial class QRCodeGenerator
 #if HAS_SPAN
             const int maxStackBytes = 512;
             byte[]? rented = null;
-            Span<byte> bytes = _byteCount <= maxStackBytes
-                ? stackalloc byte[_byteCount]
-                : (rented = ArrayPool<byte>.Shared.Rent(_byteCount)).AsSpan(0, _byteCount);
-            try
-            {
-                _encoding.GetBytes(Text, bytes);
-                return CopyToBitArray(bytes, bitArray, index);
-            }
-            finally
-            {
-                if (rented != null)
-                    ArrayPool<byte>.Shared.Return(rented);
-            }
+            Span<byte> bytes = (_byteCount <= maxStackBytes
+                ? stackalloc byte[maxStackBytes]
+                : rented = ArrayPool<byte>.Shared.Rent(_byteCount)
+            ).Slice(0, _byteCount);
+
+            _encoding.GetBytes(Text, bytes);
+            index = CopyToBitArray(bytes, bitArray, index);
+
+            if (rented != null)
+                ArrayPool<byte>.Shared.Return(rented);
+
+            return index;
 #else
             return CopyToBitArray(_encoding.GetBytes(Text), bitArray, index);
 #endif
