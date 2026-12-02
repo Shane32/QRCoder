@@ -278,6 +278,26 @@ public partial class QRCodeGenerator : IDisposable
         => new BitArray(eccInfo.TotalDataBits);
 
     /// <summary>
+    /// Encodes the segment for the selected version and passes its bit length to the padding step.
+    /// </summary>
+    /// <param name="segment">The data segment to encode.</param>
+    /// <param name="eccInfo">The version and error correction parameters of the symbol.</param>
+    /// <returns>A <see cref="QRCodeData"/> containing the completed module matrix.</returns>
+    private static QRCodeData GenerateQrCode(DataSegment segment, ECCInfo eccInfo)
+    {
+        BitArray bitArray = segment.ToBitArray(eccInfo.Version);
+        return GenerateQrCode(bitArray, bitArray.Length, eccInfo);
+    }
+
+    /// <summary>
+    /// Allocates the buffer for the encoded payload, terminator, and padding.
+    /// </summary>
+    /// <param name="eccInfo">The error correction parameters that determine the symbol's data capacity.</param>
+    /// <returns>A zero-initialized buffer with room for all <see cref="ECCInfo.TotalDataBits"/> data bits.</returns>
+    private static BitArray CreateDataBuffer(ECCInfo eccInfo)
+        => new BitArray(eccInfo.TotalDataBits);
+
+    /// <summary>
     /// Generates a QR code data structure using the provided BitArray, error correction level, and version.
     /// The BitArray provided is assumed to already include the count, encoding mode, and/or ECI mode information.
     /// </summary>
