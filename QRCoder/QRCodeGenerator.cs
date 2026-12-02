@@ -201,6 +201,8 @@ public partial class QRCodeGenerator : IDisposable
         if (plainText == null)
             throw new ArgumentNullException(nameof(plainText));
 
+        // Micro QR version selection uses one mode and one count for the entire payload,
+        // so skip the mixed-mode optimization used by standard QR.
         DataSegment segment = CreateSingleModeSegment(plainText, false, false, EciMode.Default);
         EncodingMode encoding = segment.EncodingMode;
         int version = requestedVersion;
