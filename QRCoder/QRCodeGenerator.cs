@@ -293,6 +293,7 @@ public partial class QRCodeGenerator : IDisposable
         int version = eccInfo.Version;
         ECCLevel eccLevel = eccInfo.ErrorCorrectionLevel;
 
+        // A buffer sized to the payload needs room for the terminator and pad bits.
         if (bitArray.Length < eccInfo.TotalDataBits)
             bitArray.Length = eccInfo.TotalDataBits;
 
@@ -312,6 +313,7 @@ public partial class QRCodeGenerator : IDisposable
             int lengthDiff = dataLength - dataEnd;
             if (lengthDiff > 0)
             {
+                // The buffer already includes space for padding, so start at the first bit after the payload.
                 int index = dataEnd;
                 // compute padding length
                 int padLength = version switch
