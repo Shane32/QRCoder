@@ -321,6 +321,7 @@ public partial class QRCodeGenerator : IDisposable
             int fullDataBytes = eccInfo.TotalDataBits / 8;
             for (int i = firstPadByte; i < fullDataBytes; i++)
             {
+                // QR padding repeats the two codewords 11101100 (0xEC) and 00010001 (0x11), in that order.
                 int padByte = (i - firstPadByte) % 2 == 0 ? 0xEC : 0x11;
                 DecToBin(padByte, 8, bitArray, i * 8);
             }
