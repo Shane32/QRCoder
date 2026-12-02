@@ -125,6 +125,14 @@ public partial class QRCodeGenerator : IDisposable
         return CreateSingleModeSegment(plainText, forceUtf8, utf8BOM, eciMode);
     }
 
+    /// <summary>
+    /// Selects numeric, alphanumeric, or byte mode for the entire text and creates a single segment in that mode.
+    /// </summary>
+    /// <param name="plainText">The text to encode.</param>
+    /// <param name="forceUtf8">Whether to force byte mode and use UTF-8 when the ECI mode is the default.</param>
+    /// <param name="utf8BOM">Whether to prepend a byte order mark when encoding the segment as UTF-8.</param>
+    /// <param name="eciMode">The Extended Channel Interpretation to use for a byte segment.</param>
+    /// <returns>A data segment containing the entire input.</returns>
     private static DataSegment CreateSingleModeSegment(string plainText, bool forceUtf8, bool utf8BOM, EciMode eciMode)
     {
         EncodingMode encoding = GetEncodingFromPlaintext(plainText, forceUtf8);
