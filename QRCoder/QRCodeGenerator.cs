@@ -257,9 +257,6 @@ public partial class QRCodeGenerator : IDisposable
         };
     }
 
-    private static readonly BitArray _repeatingPattern = new BitArray(
-        new[] { true, true, true, false, true, true, false, false, false, false, false, true, false, false, false, true });
-
     /// <summary>
     /// Encodes the segment for the selected version and passes its bit length to the padding step.
     /// </summary>
@@ -308,37 +305,24 @@ public partial class QRCodeGenerator : IDisposable
         // fills the bit array with a repeating pattern to reach the required length
         void PadData()
         {
-            int dataLength = eccInfo.TotalDataBits;
-            int lengthDiff = dataLength - dataEnd;
-            if (lengthDiff > 0)
+            // The terminator and alignment bits are already zero in the new buffer.
+            int terminatorLength = version switch
             {
-                // The buffer already includes space for padding, so start at the first bit after the payload.
-                int index = dataEnd;
-                // compute padding length
-                int padLength = version switch
-                {
-                    > 0 => 4,
-                    -1 => 3,
-                    -2 => 5,
-                    -3 => 7,
-                    _ => 9
-                };
-                // pad with zeros (or less if not enough room)
-                index += padLength;
-                // pad to nearest 8 bit boundary
-                if ((uint)index % 8 != 0)
-                    index += 8 - (int)((uint)index % 8);
-                // for m1 and m3 sizes don't fill last 4 bits with repeating pattern
-                if (version == -1 || version == -3)
-                    dataLength -= 4;
-                // pad with repeating pattern
-                int repeatingPatternIndex = 0;
-                while (index < dataLength)
-                {
-                    bitArray[index++] = _repeatingPattern[repeatingPatternIndex++];
-                    if (repeatingPatternIndex >= _repeatingPattern.Length)
-                        repeatingPatternIndex = 0;
-                }
+                > 0 => 4,
+                -1 => 3,
+                -2 => 5,
+                -3 => 7,
+                _ => 9
+            };
+            // Skip the terminator after the payload and align the first pad codeword to a byte boundary.
+            int firstPadByte = (dataEnd + terminatorLength + 7) / 8;
+            // Integer division leaves the last four bits of Micro QR M1 and M3 untouched.
+            int fullDataBytes = eccInfo.TotalDataBits / 8;
+            for (int i = firstPadByte; i < fullDataBytes; i++)
+            {
+                // QR padding repeats the two codewords 11101100 (0xEC) and 00010001 (0x11), in that order.
+                int padByte = (i - firstPadByte) % 2 == 0 ? 0xEC : 0x11;
+                DecToBin(padByte, 8, bitArray, i * 8);
             }
         }
 
