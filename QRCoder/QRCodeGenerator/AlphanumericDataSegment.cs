@@ -40,12 +40,7 @@ public partial class QRCodeGenerator
         /// <returns>The total number of bits required</returns>
         public static int GetBitLength(int textLength, int version)
         {
-            int modeIndicatorLength = 4;
-            int countIndicatorLength = GetCountIndicatorLength(version, EncodingMode.Alphanumeric);
-            int dataLength = AlphanumericEncoder.GetBitLength(textLength);
-            int length = modeIndicatorLength + countIndicatorLength + dataLength;
-
-            return length;
+            return GetSegmentHeaderLength(version, EncodingMode.Alphanumeric) + AlphanumericEncoder.GetBitLength(textLength);
         }
 
         /// <summary>
@@ -73,17 +68,8 @@ public partial class QRCodeGenerator
         /// <returns>The next index in the BitArray after the last bit written</returns>
         public static int WriteTo(string text, int offset, int length, BitArray bitArray, int bitIndex, int version)
         {
-            // write mode indicator
-            bitIndex = DecToBin((int)EncodingMode.Alphanumeric, 4, bitArray, bitIndex);
-
-            // write count indicator
-            int countIndicatorLength = GetCountIndicatorLength(version, EncodingMode.Alphanumeric);
-            bitIndex = DecToBin(length, countIndicatorLength, bitArray, bitIndex);
-
-            // write data - encode alphanumeric text
-            bitIndex = AlphanumericEncoder.WriteToBitArray(text, offset, length, bitArray, bitIndex);
-
-            return bitIndex;
+            bitIndex = WriteSegmentHeader(EncodingMode.Alphanumeric, length, version, bitArray, bitIndex);
+            return AlphanumericEncoder.WriteToBitArray(text, offset, length, bitArray, bitIndex);
         }
     }
 }
