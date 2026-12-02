@@ -109,9 +109,8 @@ public partial class QRCodeGenerator : IDisposable
         DataSegment segment = CreateDataSegment(plainText, forceUtf8, utf8BOM, eciMode);
         // Determine the appropriate version based on segment bit length
         int version = DetermineVersion(segment, eccLevel, requestedVersion);
-        // Build the complete bit array for the determined version
-        var completeBitArray = segment.ToBitArray(version);
-        return GenerateQrCode(completeBitArray, eccLevel, version);
+        // Use the selected version's data capacity and error correction blocks to build the symbol.
+        return GenerateQrCode(segment, CapacityTables.GetEccInfo(version, eccLevel));
     }
 
     /// <summary>
@@ -217,35 +216,11 @@ public partial class QRCodeGenerator : IDisposable
         if (version < -1 && eccLevel == ECCLevel.Default)
             eccLevel = ECCLevel.L;
 
-        int modeIndicatorLength = -version - 1; // 0 for M1, 1 for M2, 2 for M3, 3 for M4
-        int countIndicatorLength = GetCountIndicatorLength(version, encoding);
-        int completeBitArrayLength = modeIndicatorLength + countIndicatorLength + codedText.Length;
-
-        var completeBitArray = new BitArray(completeBitArrayLength);
-
-        // write mode indicator
-        int completeBitArrayIndex = 0;
-        if (version < 0)
-        {
-            int encodingValue =
-                encoding == EncodingMode.Numeric ? 0 :
-                encoding == EncodingMode.Alphanumeric ? 1 :
-                encoding == EncodingMode.Byte ? 2 : 3;
-            completeBitArrayIndex = DecToBin(encodingValue, modeIndicatorLength, completeBitArray, completeBitArrayIndex);
-        }
-        else
-        {
-            completeBitArrayIndex = DecToBin((int)encoding, 4, completeBitArray, completeBitArrayIndex);
-        }
-        // write count indicator
-        completeBitArrayIndex = DecToBin(dataInputLength, countIndicatorLength, completeBitArray, completeBitArrayIndex);
-        // write data
-        for (int i = 0; i < codedText.Length; i++)
-        {
-            completeBitArray[completeBitArrayIndex++] = codedText[i];
-        }
-
-        return GenerateQrCode(completeBitArray, eccLevel, version);
+        ECCInfo eccInfo = CapacityTables.GetEccInfo(version, eccLevel);
+        BitArray bitArray = CreateDataBuffer(eccInfo);
+        int index = WriteSegmentHeader(encoding, dataInputLength, version, bitArray, 0);
+        int dataEnd = codedText.CopyTo(bitArray, 0, index, codedText.Length);
+        return GenerateQrCode(bitArray, dataEnd, eccInfo);
     }
 
     /// <summary>
@@ -260,14 +235,11 @@ public partial class QRCodeGenerator : IDisposable
         eccLevel = ValidateECCLevel(eccLevel);
         int version = CapacityTables.CalculateMinimumVersion(binaryData.Length, EncodingMode.Byte, eccLevel);
 
-        int countIndicatorLen = GetCountIndicatorLength(version, EncodingMode.Byte);
-        // Convert byte array to bit array, with prefix padding for mode indicator and count indicator
-        BitArray bitArray = ToBitArray(binaryData, prefixZeros: 4 + countIndicatorLen);
-        // Add mode indicator and count indicator
-        int index = DecToBin((int)EncodingMode.Byte, 4, bitArray, 0);
-        DecToBin(binaryData.Length, countIndicatorLen, bitArray, index);
-
-        return GenerateQrCode(bitArray, eccLevel, version);
+        ECCInfo eccInfo = CapacityTables.GetEccInfo(version, eccLevel);
+        BitArray bitArray = CreateDataBuffer(eccInfo);
+        int index = WriteSegmentHeader(EncodingMode.Byte, binaryData.Length, version, bitArray, 0);
+        int dataEnd = CopyToBitArray(binaryData, bitArray, index);
+        return GenerateQrCode(bitArray, dataEnd, eccInfo);
     }
 
     /// <summary>
@@ -289,16 +261,41 @@ public partial class QRCodeGenerator : IDisposable
         new[] { true, true, true, false, true, true, false, false, false, false, false, true, false, false, false, true });
 
     /// <summary>
+    /// Encodes the segment for the selected version and passes its bit length to the padding step.
+    /// </summary>
+    /// <param name="segment">The data segment to encode.</param>
+    /// <param name="eccInfo">The version and error correction parameters of the symbol.</param>
+    /// <returns>A <see cref="QRCodeData"/> containing the completed module matrix.</returns>
+    private static QRCodeData GenerateQrCode(DataSegment segment, ECCInfo eccInfo)
+    {
+        BitArray bitArray = segment.ToBitArray(eccInfo.Version);
+        return GenerateQrCode(bitArray, bitArray.Length, eccInfo);
+    }
+
+    /// <summary>
+    /// Allocates the buffer for the encoded payload, terminator, and padding.
+    /// </summary>
+    /// <param name="eccInfo">The error correction parameters that determine the symbol's data capacity.</param>
+    /// <returns>A zero-initialized buffer with room for all <see cref="ECCInfo.TotalDataBits"/> data bits.</returns>
+    private static BitArray CreateDataBuffer(ECCInfo eccInfo)
+        => new BitArray(eccInfo.TotalDataBits);
+
+    /// <summary>
     /// Generates a QR code data structure using the provided BitArray, error correction level, and version.
     /// The BitArray provided is assumed to already include the count, encoding mode, and/or ECI mode information.
     /// </summary>
     /// <param name="bitArray">The BitArray containing the binary-encoded data to be included in the QR code. It should already contain the count, encoding mode, and/or ECI mode information.</param>
-    /// <param name="eccLevel">The desired error correction level for the QR code. This impacts how much data can be recovered if damaged.</param>
-    /// <param name="version">The version of the QR code, determining the size and complexity of the QR code data matrix.</param>
+    /// <param name="dataEnd">The index after the last bit written by the segment encoder.</param>
+    /// <param name="eccInfo">The version and error correction parameters of the symbol.</param>
     /// <returns>A QRCodeData structure containing the full QR code matrix, which can be used for rendering or analysis.</returns>
-    private static QRCodeData GenerateQrCode(BitArray bitArray, ECCLevel eccLevel, int version)
+    private static QRCodeData GenerateQrCode(BitArray bitArray, int dataEnd, ECCInfo eccInfo)
     {
-        ECCInfo eccInfo = CapacityTables.GetEccInfo(version, eccLevel);
+        int version = eccInfo.Version;
+        ECCLevel eccLevel = eccInfo.ErrorCorrectionLevel;
+
+        // A buffer sized to the payload needs room for the terminator and pad bits.
+        if (bitArray.Length < eccInfo.TotalDataBits)
+            bitArray.Length = eccInfo.TotalDataBits;
 
         // Fill up data code word
         PadData();
@@ -313,13 +310,11 @@ public partial class QRCodeGenerator : IDisposable
         void PadData()
         {
             int dataLength = eccInfo.TotalDataBits;
-            int lengthDiff = dataLength - bitArray.Length;
+            int lengthDiff = dataLength - dataEnd;
             if (lengthDiff > 0)
             {
-                // set 'write index' to end of existing bit array
-                int index = bitArray.Length;
-                // extend bit array to required length
-                bitArray.Length = dataLength;
+                // The buffer already includes space for padding, so start at the first bit after the payload.
+                int index = dataEnd;
                 // compute padding length
                 int padLength = version switch
                 {
@@ -853,34 +848,14 @@ public partial class QRCodeGenerator : IDisposable
     private static readonly BitArray _emptyBitArray = new BitArray(0);
 
     /// <summary>
-    /// Converts an array of bytes into a BitArray, considering the proper bit order within each byte.
-    /// Unlike the constructor of BitArray, this function preserves the MSB-to-LSB order within each byte.
-    /// </summary>
-    /// <param name="byteArray">The byte array to convert into a BitArray.</param>
-    /// <param name="prefixZeros">The number of leading zeros to prepend to the resulting BitArray.</param>
-    /// <returns>A BitArray representing the bits of the input byteArray, with optional leading zeros.</returns>
-    private static BitArray ToBitArray(
-#if HAS_SPAN
-        ReadOnlySpan<byte> byteArray, // byte[] has an implicit cast to ReadOnlySpan<byte>
-#else
-        byte[] byteArray,
-#endif
-        int prefixZeros = 0)
-    {
-        // Calculate the total number of bits in the resulting BitArray including the prefix zeros.
-        var bitArray = new BitArray((int)((uint)byteArray.Length * 8) + prefixZeros);
-        CopyToBitArray(byteArray, bitArray, prefixZeros);
-        return bitArray;
-    }
-
-    /// <summary>
     /// Converts an array of bytes into a BitArray at a specified offset, considering the proper bit order within each byte.
     /// Unlike the constructor of BitArray, this function preserves the MSB-to-LSB order within each byte.
     /// </summary>
     /// <param name="byteArray">The byte array to convert into a BitArray.</param>
     /// <param name="bitArray">The target BitArray to write to.</param>
     /// <param name="offset">The starting offset in the BitArray where bits will be written.</param>
-    private static void CopyToBitArray(
+    /// <returns>The index after the last bit written.</returns>
+    private static int CopyToBitArray(
 #if HAS_SPAN
         ReadOnlySpan<byte> byteArray, // byte[] has an implicit cast to ReadOnlySpan<byte>
 #else
@@ -889,16 +864,9 @@ public partial class QRCodeGenerator : IDisposable
         BitArray bitArray,
         int offset)
     {
-        for (int i = 0; i < byteArray.Length; i++)
-        {
-            byte byteVal = byteArray[i];
-            for (int j = 0; j < 8; j++)
-            {
-                // Set each bit in the BitArray based on the corresponding bit in the byte array.
-                // It shifts bits within the byte to align with the MSB-to-LSB order.
-                bitArray[(int)((uint)i * 8) + j + offset] = (byteVal & (1 << (7 - j))) != 0;
-            }
-        }
+        foreach (byte value in byteArray)
+            offset = DecToBin(value, 8, bitArray, offset);
+        return offset;
     }
 
     /// <inheritdoc cref="IDisposable.Dispose"/>

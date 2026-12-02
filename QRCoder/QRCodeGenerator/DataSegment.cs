@@ -56,4 +56,34 @@ public partial class QRCodeGenerator
         /// <returns>The total number of bits required for this segment including mode indicator, count indicator, and data</returns>
         public abstract int GetBitLength(int version);
     }
+
+    /// <summary>
+    /// Writes the mode and character count indicators for a standard or Micro QR segment.
+    /// </summary>
+    /// <param name="mode">The encoding mode of the segment.</param>
+    /// <param name="count">The encoded byte count in byte mode, or the character count in other modes.</param>
+    /// <param name="version">The symbol version, 1 to 40 for standard QR or -1 to -4 for Micro QR.</param>
+    /// <param name="bits">The destination bit buffer.</param>
+    /// <param name="index">The bit offset where the header begins.</param>
+    /// <returns>The bit offset immediately after the header.</returns>
+    private static int WriteSegmentHeader(EncodingMode mode, int count, int version, BitArray bits, int index)
+    {
+        if (version > 0)
+        {
+            index = DecToBin((int)mode, 4, bits, index);
+        }
+        else
+        {
+            // Micro QR uses a 0- to 3-bit mode indicator for versions M1 through M4.
+            int microMode = mode switch
+            {
+                EncodingMode.Numeric => 0,
+                EncodingMode.Alphanumeric => 1,
+                EncodingMode.Byte => 2,
+                _ => 3
+            };
+            index = DecToBin(microMode, -version - 1, bits, index);
+        }
+        return DecToBin(count, GetCountIndicatorLength(version, mode), bits, index);
+    }
 }
