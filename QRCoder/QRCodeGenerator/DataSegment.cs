@@ -37,18 +37,6 @@ public partial class QRCodeGenerator
         public abstract int WriteTo(BitArray bitArray, int startIndex, int version);
 
         /// <summary>
-        /// Builds a complete BitArray from this data segment for a specific QR code version.
-        /// </summary>
-        /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// <returns>A BitArray containing the complete encoded segment</returns>
-        public BitArray ToBitArray(int version)
-        {
-            var bitArray = new BitArray(GetBitLength(version));
-            WriteTo(bitArray, 0, version);
-            return bitArray;
-        }
-
-        /// <summary>
         /// Calculates the total bit length for this segment when encoded for a specific QR code version.
         /// Includes the length of all chained segments.
         /// </summary>
