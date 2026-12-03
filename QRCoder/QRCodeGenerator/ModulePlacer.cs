@@ -160,6 +160,15 @@ public partial class QRCodeGenerator
             }
         }
 
+        /// <summary>
+        /// Selects the most effective mask pattern based on minimizing the penalty score,
+        /// which evaluates how well the pattern will work for QR scanners.
+        /// </summary>
+        /// <param name="qrCode">The QR code data structure to evaluate.</param>
+        /// <param name="version">The version of the QR code, which determines the size and complexity.</param>
+        /// <param name="blockedModules">List of rectangles representing areas that must not be overwritten.</param>
+        /// <param name="eccLevel">The error correction level of the QR code, which affects format string values.</param>
+        /// <returns>The index of the selected mask pattern.</returns>
         private static int SelectMask(QRCodeData qrCode, int version, ModuleMatrix blockedModules, ECCLevel eccLevel)
         {
             int selectedPattern = -1;        // no pattern selected yet
