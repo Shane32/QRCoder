@@ -238,27 +238,7 @@ public partial class QRCodeGenerator
         public static int MaskCode(QRCodeData qrCode, int version, ModuleMatrix blockedModules, ECCLevel eccLevel)
         {
             int selectedPattern = version < 0 ? SelectMicroMask(qrCode) : SelectMask(qrCode, version, blockedModules, eccLevel);
-            int size = blockedModules.Size;
-
-            // Apply the best mask pattern to the actual QR code.
-            Func<int, int, bool> selectedPatternFunc = MaskPattern.Patterns[selectedPattern].Generator;
-            for (int x = 0; x < size; x++)
-            {
-                for (int y = 0; y < x; y++)
-                {
-                    Debug.Assert(blockedModules[y, x] == blockedModules[x, y]);
-                    if (!blockedModules[x, y])
-                    {
-                        qrCode.ModuleMatrix[y + 4][x + 4] ^= selectedPatternFunc(x, y);
-                        qrCode.ModuleMatrix[x + 4][y + 4] ^= selectedPatternFunc(y, x);
-                    }
-                }
-
-                if (!blockedModules[x, x])
-                {
-                    qrCode.ModuleMatrix[x + 4][x + 4] ^= selectedPatternFunc(x, x);
-                }
-            }
+            MaskPattern.Patterns[selectedPattern].Apply(qrCode, blockedModules);
 
             return selectedPattern;
         }
