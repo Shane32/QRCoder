@@ -245,6 +245,12 @@ public partial class QRCodeGenerator
 
         private static readonly int[] _microMasks = [1, 4, 6, 7];
 
+        /// <summary>
+        /// Selects the highest-scoring Micro QR mask pattern by counting the dark modules
+        /// each candidate would produce in the bottom row and rightmost column.
+        /// </summary>
+        /// <param name="qrCode">The unmasked Micro QR code data to evaluate.</param>
+        /// <returns>The index of the selected pattern in <see cref="MaskPattern.Patterns"/>.</returns>
         private static int SelectMicroMask(QRCodeData qrCode)
         {
             // Only the bottom row and right column count. Outside the timing patterns at
