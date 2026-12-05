@@ -468,6 +468,11 @@ namespace QRCoder
                 public MoneroTransactionException(string message, System.Exception inner) { }
             }
         }
+        public class NanoAddress : QRCoder.PayloadGenerator.Payload
+        {
+            public NanoAddress(string address, string? amount = null, string? label = null, string? message = null) { }
+            public override string ToString() { }
+        }
         public class OneTimePassword : QRCoder.PayloadGenerator.Payload
         {
             public OneTimePassword() { }
