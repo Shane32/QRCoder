@@ -151,30 +151,19 @@ public partial class QRCodeGenerator : IDisposable
     /// </summary>
     private static int DetermineVersion(DataSegment segment, ECCLevel eccLevel, int version)
     {
-        if (!CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out int minVersion))
+        if (CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out int minVersion))
         {
-            return Throw(eccLevel, segment.EncodingMode, version == -1 ? 40 : version);
-        }
-        else if (version == -1)
-        {
-            return minVersion;
-        }
-        else
-        {
-            //Version was passed as fixed version via parameter. Thus let's check if chosen version is valid.
-            if (minVersion > version)
-            {
-                // Use a throw-helper to avoid allocating a closure
-                return Throw(eccLevel, segment.EncodingMode, version);
-            }
-            return version;
+            if (version == -1)
+                return minVersion;
+            if (version >= minVersion)
+                return version;
         }
 
-        static int Throw(ECCLevel eccLevel, EncodingMode encoding, int version)
-        {
-            int maxSizeByte = CapacityTables.GetVersionInfo(version).Details.First(x => x.ErrorCorrectionLevel == eccLevel).CapacityDict[encoding];
-            throw new Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
-        }
+        int maxVersion = version == -1 ? 40 : version;
+        int capacity = CapacityTables.GetCharacterCapacity(maxVersion, eccLevel, segment.EncodingMode);
+        if (capacity < 0)
+            throw new KeyNotFoundException($"Version {maxVersion} does not support {segment.EncodingMode} encoding.");
+        throw new Exceptions.DataTooLongException(eccLevel.ToString(), segment.EncodingMode.ToString(), maxVersion, capacity);
     }
 
     /// <summary>
@@ -217,10 +206,8 @@ public partial class QRCodeGenerator : IDisposable
             //Version was passed as fixed version via parameter. Thus let's check if chosen version is valid.
             if (minVersion < version)
             {
-                bool matchedEncoding = CapacityTables.GetVersionInfo(version).Details
-                    .First(x => (x.ErrorCorrectionLevel == eccLevel || (eccLevel == ECCLevel.Default && x.ErrorCorrectionLevel == ECCLevel.L)))
-                    .CapacityDict.TryGetValue(encoding, out int maxSizeByte);
-                if (!matchedEncoding)
+                int maxSizeByte = CapacityTables.GetCharacterCapacity(version, eccLevel, encoding);
+                if (maxSizeByte < 0)
                     throw new InvalidOperationException("Required encoding is not supported for this version.");
                 throw new QRCoder.Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
             }
