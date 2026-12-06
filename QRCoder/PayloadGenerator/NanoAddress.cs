@@ -39,15 +39,7 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentException">Thrown when the address is null, empty, malformed, or has an invalid checksum.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is outside the range from 0 to 2^128 - 1 raw.</exception>
         public NanoAddress(string address, BigInteger? amountRaw = null, string? label = null, string? message = null)
-            : this(
-#if NET7_0_OR_GREATER
-                address,
-#else
-                NormalizeAddress(address),
-#endif
-                amountRaw is BigInteger raw ? ValidateRawAmount(raw, nameof(amountRaw)) : null,
-                label,
-                message)
+            : this(address, amountRaw is BigInteger raw ? ValidateRawAmount(raw, nameof(amountRaw)) : null, label, message)
         {
         }
 
@@ -61,14 +53,14 @@ public static partial class PayloadGenerator
         /// <param name="message">A reference text or message.</param>
         /// <exception cref="ArgumentException">Thrown when the address is null, empty, malformed, or has an invalid checksum.</exception>
         public NanoAddress(string address, UInt128? amountRaw, string? label = null, string? message = null)
-            : this(NormalizeAddress(address), amountRaw?.ToString(CultureInfo.InvariantCulture), label, message)
+            : this(address, amountRaw?.ToString(CultureInfo.InvariantCulture), label, message)
         {
         }
 #endif
 
-        private NanoAddress(string normalizedAddress, string? amount, string? label, string? message)
+        private NanoAddress(string address, string? amount, string? label, string? message)
         {
-            _address = normalizedAddress;
+            _address = NormalizeAddress(address);
             _amount = amount;
 
             if (!string.IsNullOrEmpty(label))
@@ -108,7 +100,7 @@ public static partial class PayloadGenerator
 #else
             BigInteger amountRaw = (BigInteger)wholeXno * _rawPerXno + (BigInteger)scaledFraction * 100;
             string amount = ValidateRawAmount(amountRaw, nameof(amountXno));
-            return new NanoAddress(NormalizeAddress(address), amount, label, message);
+            return new NanoAddress(address, amount, label, message);
 #endif
         }
 
