@@ -783,7 +783,7 @@ public class SwissQrCodeTests
     [Fact]
     public void swissqrcode_generator_amount_disregards_current_culture()
     {
-        var currentCulture = Thread.CurrentThread.CurrentCulture;
+        CultureInfo currentCulture = Thread.CurrentThread.CurrentCulture;
         try
         {
             // A culture whose decimal separator is "/" (set explicitly so OS regional overrides can't hide the bug)
