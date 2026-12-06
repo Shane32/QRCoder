@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Numerics;
+
 namespace QRCoderTests.PayloadGeneratorTests;
 
 public class NanoAddressTests
@@ -6,7 +9,7 @@ public class NanoAddressTests
     public void nano_address_generator_can_generate_address()
     {
         string address = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
-        string amount = "1000000000000000000000000000000";
+        decimal amount = 1m;
         string label = "Some Label to Encode";
         string message = "Some Message to Encode";
 
@@ -30,16 +33,77 @@ public class NanoAddressTests
     }
 
     [Fact]
-    public void nano_address_generator_keeps_exact_raw_amount()
+    public void nano_address_generator_converts_fraction_to_exact_raw_amount()
     {
         string address = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
-        string amount = "1234567890123456789012345678901";
+        decimal amount = 1.2345678901234567890123456789m;
 
         var generator = new PayloadGenerator.NanoAddress(address, amount);
 
         generator
             .ToString()
-            .ShouldBe("nano:nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp?amount=1234567890123456789012345678901");
+            .ShouldBe($"nano:{address}?amount=1234567890123456789012345678900");
+    }
+
+    [Fact]
+    public void nano_address_generator_formats_amount_independent_of_current_culture()
+    {
+        string address = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+            new PayloadGenerator.NanoAddress(address, amountXno: 1.5m)
+                .ToString()
+                .ShouldBe($"nano:{address}?amount=1500000000000000000000000000000");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
+    }
+
+    [Fact]
+    public void nano_address_generator_converts_smallest_positive_decimal_to_raw_amount()
+    {
+        string address = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
+
+        var generator = new PayloadGenerator.NanoAddress(address, 1e-28m);
+
+        generator.ToString().ShouldBe($"nano:{address}?amount=100");
+    }
+
+    [Fact]
+    public void nano_address_generator_converts_largest_decimal_to_raw_amount()
+    {
+        string address = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
+
+        var generator = new PayloadGenerator.NanoAddress(address, decimal.MaxValue);
+
+        generator.ToString().ShouldBe($"nano:{address}?amount=79228162514264337593543950335000000000000000000000000000000");
+    }
+
+    [Fact]
+    public void nano_address_generator_includes_zero_amount()
+    {
+        string address = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
+
+        var generator = new PayloadGenerator.NanoAddress(address, 0m);
+
+        generator.ToString().ShouldBe($"nano:{address}?amount=0");
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("1234567890123456789012345678901")]
+    public void nano_address_generator_keeps_exact_raw_amount(string amount)
+    {
+        string address = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
+        var amountRaw = BigInteger.Parse(amount, CultureInfo.InvariantCulture);
+
+        var generator = PayloadGenerator.NanoAddress.FromRaw(address, amountRaw);
+
+        generator.ToString().ShouldBe($"nano:{address}?amount={amount}");
     }
 
     [Fact]
@@ -55,18 +119,24 @@ public class NanoAddressTests
             .ShouldBe("nano:nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp?message=Some%20Message%20to%20Encode");
     }
 
-    [Theory]
-    [InlineData("1.5")]
-    [InlineData("-1")]
-    [InlineData("1e30")]
-    [InlineData(" 1")]
-    public void nano_address_generator_should_throw_on_non_integer_amount(string amount)
+    [Fact]
+    public void nano_address_generator_should_throw_on_negative_amount()
     {
         string address = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
 
-        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address, amount));
+        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address, decimal.MinValue));
 
-        exception.ParamName.ShouldBe("amount");
+        exception.ParamName.ShouldBe("amountXno");
+    }
+
+    [Fact]
+    public void nano_address_generator_should_throw_on_negative_raw_amount()
+    {
+        string address = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
+
+        var exception = Should.Throw<ArgumentException>(() => PayloadGenerator.NanoAddress.FromRaw(address, BigInteger.MinusOne));
+
+        exception.ParamName.ShouldBe("amountRaw");
     }
 
     [Fact]
