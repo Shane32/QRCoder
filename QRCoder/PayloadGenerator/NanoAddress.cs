@@ -39,8 +39,16 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentException">Thrown when the address is null, empty, malformed, or has an invalid checksum.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is outside the range from 0 to 2^128 - 1 raw.</exception>
         public NanoAddress(string address, BigInteger? amountRaw = null, string? label = null, string? message = null)
-            : this(NormalizeAddress(address), label, message,
-                amountRaw is BigInteger raw ? ValidateRawAmount(raw, nameof(amountRaw)) : null)
+            : this(
+                NormalizeAddress(address),
+                amountRaw is BigInteger raw
+#if NET7_0_OR_GREATER
+                    ? ValidateRawAmount(raw, nameof(amountRaw)).ToString(CultureInfo.InvariantCulture)
+#else
+                    ? ValidateRawAmount(raw, nameof(amountRaw))
+#endif
+                    : null,
+                label, message)
         {
         }
 
@@ -54,23 +62,15 @@ public static partial class PayloadGenerator
         /// <param name="message">A reference text or message.</param>
         /// <exception cref="ArgumentException">Thrown when the address is null, empty, malformed, or has an invalid checksum.</exception>
         public NanoAddress(string address, UInt128? amountRaw, string? label = null, string? message = null)
-            : this(NormalizeAddress(address), label, message, amountRaw)
+            : this(NormalizeAddress(address), amountRaw?.ToString(CultureInfo.InvariantCulture), label, message)
         {
         }
 #endif
 
-#if NET7_0_OR_GREATER
-        private NanoAddress(string normalizedAddress, string? label, string? message, UInt128? amount)
-#else
-        private NanoAddress(string normalizedAddress, string? label, string? message, string? amount)
-#endif
+        private NanoAddress(string normalizedAddress, string? amount, string? label, string? message)
         {
             _address = normalizedAddress;
-#if NET7_0_OR_GREATER
-            _amount = amount?.ToString(CultureInfo.InvariantCulture);
-#else
             _amount = amount;
-#endif
 
             if (!string.IsNullOrEmpty(label))
             {
@@ -109,7 +109,7 @@ public static partial class PayloadGenerator
 #else
             BigInteger amountRaw = (BigInteger)wholeXno * _rawPerXno + (BigInteger)scaledFraction * 100;
             string amount = ValidateRawAmount(amountRaw, nameof(amountXno));
-            return new NanoAddress(NormalizeAddress(address), label, message, amount);
+            return new NanoAddress(NormalizeAddress(address), amount, label, message);
 #endif
         }
 
