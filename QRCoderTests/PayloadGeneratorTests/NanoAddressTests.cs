@@ -35,23 +35,26 @@ public class NanoAddressTests
             .ShouldBe($"nano:{address}");
     }
 
-    [Theory]
-    [InlineData("NANO_")]
-    [InlineData("XRB_")]
-    [InlineData("xrb_")]
-    public void nano_address_generator_normalizes_address_independent_of_current_culture(string prefix)
+    [Fact]
+    public void nano_address_generator_canonicalizes_legacy_prefix()
     {
-        string address = prefix + SAMPLE_ADDRESS.Substring(5).ToUpperInvariant();
-        var originalCulture = CultureInfo.CurrentCulture;
-        try
-        {
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
-            new PayloadGenerator.NanoAddress(address).ToString().ShouldBe($"nano:{SAMPLE_ADDRESS}");
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = originalCulture;
-        }
+        var generator = new PayloadGenerator.NanoAddress(SAMPLE_ADDRESS.Replace("nano_", "xrb_"));
+
+        generator.ToString().ShouldBe($"nano:{SAMPLE_ADDRESS}");
+    }
+
+    [Theory]
+    [InlineData("nano_", "NANO_")]
+    [InlineData("nano_", "XRB_")]
+    [InlineData("3wm", "3Wm")]
+    [InlineData("ufdp", "ufdP")]
+    public void nano_address_generator_should_throw_on_uppercase_address(string original, string replacement)
+    {
+        string address = SAMPLE_ADDRESS.Replace(original, replacement);
+
+        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
+
+        exception.ParamName.ShouldBe("address");
     }
 
     public static TheoryData<string> MalformedAddresses => new()

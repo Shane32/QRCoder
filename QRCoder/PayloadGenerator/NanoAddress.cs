@@ -26,7 +26,7 @@ public static partial class PayloadGenerator
         /// Initializes a new instance of the <see cref="NanoAddress"/> class.
         /// Generates a Nano payment payload (nano:address?amount=raw). QR Codes with this payload can open a Nano wallet.
         /// </summary>
-        /// <param name="address">The Nano address of the payment receiver, with a nano_ or xrb_ prefix.</param>
+        /// <param name="address">The lowercase Nano address of the payment receiver, with a nano_ or xrb_ prefix.</param>
         /// <param name="amountRaw">The amount to transfer in raw units (1 XNO = 10^30 raw). Omit this argument to let the payer choose the amount.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
@@ -56,7 +56,7 @@ public static partial class PayloadGenerator
         /// <summary>
         /// Creates a Nano payment payload with an amount specified in Nano (XNO).
         /// </summary>
-        /// <param name="address">The Nano address of the payment receiver, with a nano_ or xrb_ prefix.</param>
+        /// <param name="address">The lowercase Nano address of the payment receiver, with a nano_ or xrb_ prefix.</param>
         /// <param name="amountXno">The amount to transfer in Nano (XNO). The payload expresses it in raw units (1 XNO = 10^30 raw).</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
@@ -84,7 +84,6 @@ public static partial class PayloadGenerator
             if (string.IsNullOrEmpty(address))
                 throw new ArgumentException("The address is mandatory and has to be set.", nameof(address));
 
-            address = address.ToLowerInvariant();
             bool isLegacy = address.StartsWith(LEGACY_PREFIX, StringComparison.Ordinal);
             int prefixLength = isLegacy ? LEGACY_PREFIX.Length : NANO_PREFIX.Length;
             if (address.Length != prefixLength + ENCODED_ADDRESS_LENGTH ||
