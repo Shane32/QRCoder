@@ -303,7 +303,7 @@ public partial class QRCodeGenerator
 
         private static byte[] BuildLinePenalties()
         {
-            var penalties = new byte[FULL_WINDOW * 2];
+            byte[] penalties = new byte[FULL_WINDOW * 2];
             for (int window = 1; window < penalties.Length; window++)
             {
                 // Rule 1 charges 3 when a run reaches five modules and 1 for each additional module.
