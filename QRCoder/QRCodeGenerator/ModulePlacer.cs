@@ -176,7 +176,7 @@ public partial class QRCodeGenerator
             Debug.Assert(size <= 177, "Standard QR codes have at most 177 columns.");
             Span<int> columnState = ((Span<int>)stackalloc int[177]).Slice(0, size);
 #else
-            var columnState = new int[size];
+            int[] columnState = new int[size];
 #endif
 
             var formatStr = new BitArray(15);
@@ -247,7 +247,7 @@ public partial class QRCodeGenerator
             int bestScore = -1;
             foreach (int mask in _microMasks)
             {
-                var pattern = MaskPattern.Patterns[mask].Generator;
+                Func<int, int, bool> pattern = MaskPattern.Patterns[mask].Generator;
                 int bottom = 0;
                 int right = 0;
                 for (int i = 1; i <= edge; i++)
