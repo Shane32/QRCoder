@@ -84,11 +84,12 @@ public static partial class PayloadGenerator
             if (string.IsNullOrEmpty(address))
                 throw new ArgumentException("The address is mandatory and has to be set.", nameof(address));
 
-            bool isLegacy = address.StartsWith(LEGACY_PREFIX, StringComparison.Ordinal);
-            int prefixLength = isLegacy ? LEGACY_PREFIX.Length : NANO_PREFIX.Length;
-            if (address.Length != prefixLength + ENCODED_ADDRESS_LENGTH ||
-                (!isLegacy && !address.StartsWith(NANO_PREFIX, StringComparison.Ordinal)) ||
-                address[prefixLength] is not ('1' or '3'))
+            if (address.StartsWith(LEGACY_PREFIX, StringComparison.Ordinal))
+                address = NANO_PREFIX + address.Remove(0, LEGACY_PREFIX.Length);
+
+            if (address.Length != NANO_PREFIX.Length + ENCODED_ADDRESS_LENGTH ||
+                !address.StartsWith(NANO_PREFIX, StringComparison.Ordinal) ||
+                address[NANO_PREFIX.Length] is not ('1' or '3'))
             {
                 throw new ArgumentException("The Nano address format is invalid.", nameof(address));
             }
@@ -97,7 +98,7 @@ public static partial class PayloadGenerator
             int byteIndex = 0;
             int buffer = 0;
             int bufferedBits = -4; // Skip the four leading zero bits in the encoded public key.
-            for (int i = prefixLength; i < address.Length; i++)
+            for (int i = NANO_PREFIX.Length; i < address.Length; i++)
             {
                 int digit = ADDRESS_ALPHABET.IndexOf(address[i]);
                 if (digit < 0)
@@ -121,7 +122,7 @@ public static partial class PayloadGenerator
             if (checksum != ComputeAddressChecksum(decoded))
                 throw new ArgumentException("The Nano address checksum is invalid.", nameof(address));
 
-            return isLegacy ? address.Replace(LEGACY_PREFIX, NANO_PREFIX) : address;
+            return address;
         }
 
         /// <summary>
