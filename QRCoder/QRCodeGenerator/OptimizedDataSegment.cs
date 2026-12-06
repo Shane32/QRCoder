@@ -1,309 +1,171 @@
-#pragma warning disable IDE0018 // Inline variable declaration -- false positive
-
 namespace QRCoder;
 
 public partial class QRCodeGenerator
 {
     /// <summary>
-    /// Data segment that optimizes encoding by analyzing character patterns and switching between
-    /// encoding modes (Numeric, Alphanumeric, Byte) to minimize the total bit length.
-    /// This implements the QR Code optimization algorithm from ISO/IEC 18004:2015 Annex J.2.
-    /// It does not support Kanji mode.
+    /// Finds the shortest standard QR encoding of Latin-1 text using Numeric, Alphanumeric, and Byte modes.
     /// </summary>
     private sealed class OptimizedLatin1DataSegment : DataSegment
     {
-        /// <summary>
-        /// Checks if the given string can be encoded using optimized Latin-1 encoding.
-        /// Returns true if all characters are within the ISO-8859-1 range (0x00-0xFF).
-        /// </summary>
-        /// <param name="plainText">The text to check</param>
-        /// <returns>True if the text can be encoded as ISO-8859-1, false otherwise</returns>
+        // Version 40-L holds at most 7089 characters, even in Numeric mode.
+        private const int MAX_CHARACTER_COUNT = 7089;
+        private const int COST_UNITS_PER_BIT = 6;
+        private SegmentStart[]? _prefixSegments;
+        private int _plannedVersionGroup;
+        private int _bitLength;
+
         public static bool CanEncode(string plainText) => IsValidISO(plainText);
 
-        /// <summary>
-        /// Gets the encoding mode (used only for DataTooLongException)
-        /// </summary>
         public override EncodingMode EncodingMode => EncodingMode.Byte;
 
-        /// <summary>
-        /// Initializes a new instance of the OptimizedDataSegment class.
-        /// </summary>
-        /// <param name="plainText">The text to encode with optimized mode switching</param>
         public OptimizedLatin1DataSegment(string plainText)
             : base(plainText)
         {
         }
 
-        /// <summary>
-        /// Calculates the total bit length for this segment when encoded for a specific QR code version.
-        /// </summary>
-        /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// <returns>The total number of bits required for this segment</returns>
         public override int GetBitLength(int version)
-            => EncodeSegments(null, 0, version);
-
-        /// <summary>
-        /// Calculates the bit length for a byte mode segment.
-        /// </summary>
-        private static int GetByteBitLength(int textLength, int version)
-            => GetSegmentHeaderLength(version, EncodingMode.Byte) + textLength * 8;
-
-        /// <summary>
-        /// Writes this data segment to an existing BitArray at the specified index.
-        /// </summary>
-        /// <param name="bitArray">The target BitArray to write to</param>
-        /// <param name="startIndex">The starting index in the BitArray</param>
-        /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// <returns>The next index in the BitArray after the last bit written</returns>
-        public override int WriteTo(BitArray bitArray, int startIndex, int version)
-            => EncodeSegments(bitArray, startIndex, version);
-
-        // Measure the same segments that will be emitted once the version is known.
-        private int EncodeSegments(BitArray? bitArray, int bitIndex, int version)
         {
-            if (Text.Length == 0)
-                return bitIndex;
+            PlanSegments(version);
+            return _bitLength;
+        }
 
-            EncodingMode mode = SelectInitialMode(Text, 0, version);
-            int startPos = 0;
+        private void PlanSegments(int version)
+        {
+            // The optimal plan can change only when the character count fields change width.
+            int versionGroup = version < 10 ? 1 : version < 27 ? 10 : 27;
+            if (_plannedVersionGroup == versionGroup)
+                return;
 
-            do
+            _plannedVersionGroup = versionGroup;
+            if (Text.Length > MAX_CHARACTER_COUNT)
             {
-                // Find the extent of the current mode
-                EncodingMode nextMode;
-                int segmentEnd = mode switch
-                {
-                    EncodingMode.Byte => ProcessByteMode(Text, startPos, version, out nextMode),
-                    EncodingMode.Alphanumeric => ProcessAlphanumericMode(Text, startPos, version, out nextMode),
-                    EncodingMode.Numeric => ProcessNumericMode(Text, startPos, version, out nextMode),
-                    _ => throw new InvalidOperationException("Unsupported encoding mode")
-                };
+                _bitLength = int.MaxValue;
+                return;
+            }
 
-                int segmentLength = segmentEnd - startPos;
-                if (bitArray == null)
+            _bitLength = 0;
+            if (Text.Length == 0)
+                return;
+
+            int numericHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Numeric) * COST_UNITS_PER_BIT;
+            int alphanumericHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Alphanumeric) * COST_UNITS_PER_BIT;
+            int byteHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Byte) * COST_UNITS_PER_BIT;
+            SegmentStart[] prefixSegments = _prefixSegments ??= new SegmentStart[Text.Length];
+
+            // Even the largest symbol in each version group runs out of data bits before
+            // any segment can exceed its mode's character count field.
+            var numeric = new ActiveSegment();
+            var alphanumeric = new ActiveSegment();
+            var bytes = new ActiveSegment();
+            for (int i = 0; i < Text.Length; i++)
+            {
+                int prefixCost = _bitLength * COST_UNITS_PER_BIT;
+                char c = Text[i];
+                bytes.AddCharacter(i, prefixCost + byteHeaderCost, 8 * COST_UNITS_PER_BIT);
+                ActiveSegment best = bytes;
+                EncodingMode mode = EncodingMode.Byte;
+
+                if (AlphanumericEncoder.CanEncode(c))
                 {
-                    bitIndex += mode switch
+                    alphanumeric.AddCharacter(i, prefixCost + alphanumericHeaderCost, 11 * COST_UNITS_PER_BIT / 2);
+                    if (alphanumeric.Cost < best.Cost)
                     {
-                        EncodingMode.Numeric => NumericDataSegment.GetBitLength(segmentLength, version),
-                        EncodingMode.Alphanumeric => AlphanumericDataSegment.GetBitLength(segmentLength, version),
-                        EncodingMode.Byte => GetByteBitLength(segmentLength, version),
-                        _ => throw new InvalidOperationException("Unsupported encoding mode")
-                    };
+                        best = alphanumeric;
+                        mode = EncodingMode.Alphanumeric;
+                    }
                 }
                 else
                 {
-                    bitIndex = mode switch
+                    alphanumeric.Reset();
+                }
+
+                if (IsInRange(c, '0', '9'))
+                {
+                    numeric.AddCharacter(i, prefixCost + numericHeaderCost, 10 * COST_UNITS_PER_BIT / 3);
+                    if (numeric.Cost < best.Cost)
                     {
-                        EncodingMode.Numeric => NumericDataSegment.WriteTo(Text, startPos, segmentLength, bitArray, bitIndex, version),
-                        EncodingMode.Alphanumeric => AlphanumericDataSegment.WriteTo(Text, startPos, segmentLength, bitArray, bitIndex, version),
-                        EncodingMode.Byte => WriteByteSegment(Text, startPos, segmentLength, bitArray, bitIndex, version),
-                        _ => throw new InvalidOperationException("Unsupported encoding mode")
-                    };
+                        best = numeric;
+                        mode = EncodingMode.Numeric;
+                    }
+                }
+                else
+                {
+                    numeric.Reset();
                 }
 
-                // Move to the next segment
-                startPos = segmentEnd;
-                mode = nextMode;
+                // Round only when ending a segment. While it is open, the character
+                // costs are exactly 10/3, 11/2, and 8 bits, so the cheapest open
+                // segment in each mode stays cheapest when extended.
+                _bitLength = (best.Cost + COST_UNITS_PER_BIT - 1) / COST_UNITS_PER_BIT;
+                prefixSegments[i] = new SegmentStart(best.Start, mode);
             }
-            while (startPos < Text.Length);
-
-            return bitIndex;
         }
 
-        /// <summary>
-        /// Writes a byte mode segment to the BitArray.
-        /// </summary>
-        private static int WriteByteSegment(string text, int offset, int length, BitArray bitArray, int bitIndex, int version)
+        public override int WriteTo(BitArray bitArray, int startIndex, int version)
         {
-            bitIndex = WriteSegmentHeader(EncodingMode.Byte, length, version, bitArray, bitIndex);
+            PlanSegments(version);
+            int endIndex = startIndex + _bitLength;
+            int bitIndex = endIndex;
 
-            // write data - encode as ISO-8859-1
-            for (int i = 0; i < length; i++)
+            // Follow the optimal prefix choices backward and write each segment
+            // directly at its final offset.
+            for (int end = Text.Length; end > 0;)
             {
-                bitIndex = DecToBin(text[offset + i], 8, bitArray, bitIndex);
+                SegmentStart segment = _prefixSegments![end - 1];
+                int length = end - segment.Index;
+                switch (segment.Mode)
+                {
+                    case EncodingMode.Numeric:
+                        bitIndex -= NumericDataSegment.GetBitLength(length, version);
+                        NumericDataSegment.WriteTo(Text, segment.Index, length, bitArray, bitIndex, version);
+                        break;
+                    case EncodingMode.Alphanumeric:
+                        bitIndex -= AlphanumericDataSegment.GetBitLength(length, version);
+                        AlphanumericDataSegment.WriteTo(Text, segment.Index, length, bitArray, bitIndex, version);
+                        break;
+                    case EncodingMode.Byte:
+                        bitIndex -= GetSegmentHeaderLength(version, EncodingMode.Byte) + length * 8;
+                        int index = WriteSegmentHeader(EncodingMode.Byte, length, version, bitArray, bitIndex);
+                        for (int i = segment.Index; i < end; i++)
+                        {
+                            index = DecToBin(Text[i], 8, bitArray, index);
+                        }
+                        break;
+                    default:
+                        throw new InvalidOperationException("Unsupported encoding mode");
+                }
+                end = segment.Index;
             }
 
-            return bitIndex;
+            System.Diagnostics.Debug.Assert(bitIndex == startIndex);
+            return endIndex;
         }
 
-        // Selects the initial encoding mode based on the first character(s) of the input.
-        // Implements rules from ISO/IEC 18004:2015 Annex J.2 section a.
-        private static EncodingMode SelectInitialMode(string text, int startPos, int version)
+        private struct ActiveSegment
         {
-            char c = text[startPos];
+            public int Cost { get; private set; }
+            public int Start { get; private set; }
 
-            // Rule a.1: If initial input data is in the exclusive subset of the Byte character set, select Byte mode
-            if (!IsAlphanumeric(c))
-                return EncodingMode.Byte;
+            public ActiveSegment() => Cost = int.MaxValue;
 
-            // Rule a.4: If initial data is numeric, AND if there are less than [4,4,5] characters followed by data from the
-            // exclusive subset of the Byte character set, THEN select Byte mode
-            if (IsNumeric(c))
+            public void AddCharacter(int index, int newSegmentCost, int characterCost)
             {
-                int numericToAlphaThreshold = GetBreakpoint(version, 7, 8, 9);
-                int numericCount = CountConsecutive(text, startPos, IsNumeric, numericToAlphaThreshold);
-                int threshold = GetBreakpoint(version, 4, 4, 5);
-                if (numericCount < threshold)
+                if (newSegmentCost < Cost)
                 {
-                    int nextPos = startPos + numericCount;
-                    if (nextPos < text.Length && !IsAlphanumeric(text[nextPos]))
-                        return EncodingMode.Byte;
+                    Start = index;
+                    Cost = newSegmentCost;
                 }
-                // ELSE IF there are less than [7-9] characters followed by data from the exclusive subset of the Alphanumeric character set
-                // THEN select Alphanumeric mode ELSE select Numeric mode
-                if (numericCount < numericToAlphaThreshold)
-                {
-                    int nextPos = startPos + numericCount;
-                    if (nextPos < text.Length && IsAlphanumeric(text[nextPos]))
-                        return EncodingMode.Alphanumeric;
-                }
-                return EncodingMode.Numeric;
+
+                Cost += characterCost;
             }
 
-            // Rule a.3: If initial input data is in the exclusive subset of the Alphanumeric character set AND if there are
-            // less than [6-8] characters followed by data from the remainder of the Byte character set, THEN select Byte mode
-            int alphaThreshold = GetBreakpoint(version, 6, 7, 8);
-            int alphanumericCount = CountConsecutive(text, startPos, IsAlphanumeric, alphaThreshold);
-            if (alphanumericCount < alphaThreshold)
-            {
-                int nextPos = startPos + alphanumericCount;
-                if (nextPos < text.Length && !IsAlphanumeric(text[nextPos]))
-                    return EncodingMode.Byte;
-            }
-            return EncodingMode.Alphanumeric;
+            public void Reset() => Cost = int.MaxValue;
         }
 
-        // Processes text in Byte mode and determines when to switch to another mode.
-        // Implements rules from ISO/IEC 18004:2015 Annex J.2 section b.
-        private static int ProcessByteMode(string text, int startPos, int version, out EncodingMode nextMode)
+        private readonly struct SegmentStart(int index, EncodingMode mode)
         {
-            int pos = startPos;
-
-            int numericThreshold = GetBreakpoint(version, 6, 8, 9);
-            int alphaThreshold = GetBreakpoint(version, 11, 15, 16);
-            while (pos < text.Length)
-            {
-                char c = text[pos];
-                if (!IsAlphanumeric(c))
-                {
-                    pos++;
-                    continue;
-                }
-
-                // Rule b.3: If a sequence of at least [6,8,9] Numeric characters occurs before more data from the exclusive subset of the Byte character set, switch to Numeric mode
-                int numericCount = CountConsecutive(text, pos, IsNumeric, numericThreshold);
-                if (numericCount >= numericThreshold)
-                {
-                    nextMode = EncodingMode.Numeric;
-                    return pos;
-                }
-
-                // Rule b.2: If a sequence of at least [11,15,16] character from the exclusive subset of the Alphanumeric character set occurs before more data from the exclusive subset of the Byte character set, switch to Alphanumeric mode
-                int alphanumericCount = CountConsecutive(text, pos, IsAlphanumeric, alphaThreshold);
-                if (alphanumericCount >= alphaThreshold)
-                {
-                    nextMode = EncodingMode.Alphanumeric;
-                    return pos;
-                }
-
-                // Continue in Byte mode
-                pos++;
-            }
-
-            nextMode = EncodingMode.Byte;
-            return pos;
+            public int Index { get; } = index;
+            public EncodingMode Mode { get; } = mode;
         }
-
-        // Processes text in Alphanumeric mode and determines when to switch to another mode.
-        // Implements rules from ISO/IEC 18004:2015 Annex J.2 section c.
-        private static int ProcessAlphanumericMode(string text, int startPos, int version, out EncodingMode nextMode)
-        {
-            int pos = startPos;
-
-            int threshold = GetBreakpoint(version, 13, 15, 17);
-            while (pos < text.Length)
-            {
-                char c = text[pos];
-
-                // Rule c.2: If one or more characters from the exclusive subset of the Byte character set occurs, switch to Byte mode
-                if (!IsAlphanumeric(c))
-                {
-                    nextMode = EncodingMode.Byte;
-                    return pos;
-                }
-
-                // Rule c.3: If a sequence of at least [13,15,17] Numeric characters occurs before more data from the exclusive subset of the Alphanumeric character set, switch to Numeric mode
-                int numericCount = CountConsecutive(text, pos, IsNumeric, threshold);
-                if (numericCount >= threshold)
-                {
-                    nextMode = EncodingMode.Numeric;
-                    return pos;
-                }
-
-                // Continue in Alphanumeric mode
-                pos++;
-            }
-
-            nextMode = EncodingMode.Alphanumeric;
-            return pos;
-        }
-
-        // Processes text in Numeric mode and determines when to switch to another mode.
-        // Implements rules from ISO/IEC 18004:2015 Annex J.2 section d.
-        private static int ProcessNumericMode(string text, int startPos, int version, out EncodingMode nextMode)
-        {
-            int pos = startPos;
-
-            while (pos < text.Length)
-            {
-                char c = text[pos];
-
-                // Rule d.2: If one or more characters from the exclusive subset of the Byte character set occurs, switch to Byte mode
-                // Rule d.3: If one or more characters from the exclusive subset of the Alphanumeric character set occurs, switch to Alphanumeric mode
-
-                // Replaced by using the more intelligent intial mode logic:
-                if (!IsNumeric(c))
-                {
-                    nextMode = SelectInitialMode(text, pos, version);
-                    return pos;
-                }
-
-                // Continue in Numeric mode
-                pos++;
-            }
-
-            nextMode = EncodingMode.Numeric;
-            return pos;
-        }
-
-        // Gets the appropriate breakpoint value based on QR code version.
-        // ISO/IEC 18004:2015 Annex J.2 specifies different thresholds for different version ranges:
-        // - Versions 1-9: Use v1_9 value
-        // - Versions 10-26: Use v10_26 value
-        // - Versions 27-40: Use v27_40 value
-        private static int GetBreakpoint(int version, int v1_9, int v10_26, int v27_40)
-        {
-            if (version < 10)
-                return v1_9;
-            else if (version < 27)
-                return v10_26;
-            else
-                return v27_40;
-        }
-
-        // Mode decisions need only enough lookahead to reach their breakpoint.
-        private static int CountConsecutive(string text, int startPos, Func<char, bool> predicate, int limit)
-        {
-            int count = 0;
-            while (count < limit && startPos + count < text.Length && predicate(text[startPos + count]))
-                count++;
-            return count;
-        }
-
-        // Checks if a character is numeric (0-9).
-        private static bool IsNumeric(char c) => IsInRange(c, '0', '9');
-
-        // Checks if a character is alphanumeric (can be encoded in alphanumeric mode).
-        private static bool IsAlphanumeric(char c) => AlphanumericEncoder.CanEncode(c);
     }
 }

@@ -107,10 +107,7 @@ public partial class QRCodeGenerator : IDisposable
         eccLevel = ValidateECCLevel(eccLevel);
         // Create data segment from plain text
         DataSegment segment = CreateDataSegment(plainText, forceUtf8, utf8BOM, eciMode);
-        // Determine the appropriate version based on segment bit length
-        int version = DetermineVersion(segment, eccLevel, requestedVersion);
-        // Use the selected version's data capacity and error correction blocks to build the symbol.
-        return GenerateQrCode(segment, CapacityTables.GetEccInfo(version, eccLevel));
+        return GenerateQrCode(segment, DetermineEccInfo(segment, eccLevel, requestedVersion));
     }
 
     /// <summary>
@@ -146,34 +143,33 @@ public partial class QRCodeGenerator : IDisposable
     }
 
     /// <summary>
-    /// Determines the appropriate QR code version based on the data segment and error correction level.
+    /// Gets the error correction parameters for the selected QR code version.
     /// Validates that the data fits within the requested version, or finds the minimum version if not specified.
     /// </summary>
-    private static int DetermineVersion(DataSegment segment, ECCLevel eccLevel, int version)
+    private static ECCInfo DetermineEccInfo(DataSegment segment, ECCLevel eccLevel, int requestedVersion)
     {
-        if (!CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out int minVersion))
+        if (requestedVersion == -1)
         {
-            return Throw(eccLevel, segment.EncodingMode, version == -1 ? 40 : version);
-        }
-        else if (version == -1)
-        {
-            return minVersion;
-        }
-        else
-        {
-            //Version was passed as fixed version via parameter. Thus let's check if chosen version is valid.
-            if (minVersion > version)
-            {
-                // Use a throw-helper to avoid allocating a closure
-                return Throw(eccLevel, segment.EncodingMode, version);
-            }
-            return version;
+            if (CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out int minVersion))
+                return CapacityTables.GetEccInfo(minVersion, eccLevel);
+
+            throw DataTooLong(40);
         }
 
-        static int Throw(ECCLevel eccLevel, EncodingMode encoding, int version)
+        if (requestedVersion is < 1 or > 40)
+            throw new ArgumentOutOfRangeException(nameof(requestedVersion), requestedVersion, "Requested version must be 1 to 40, or -1 for automatic sizing.");
+
+        ECCInfo eccInfo = CapacityTables.GetEccInfo(requestedVersion, eccLevel);
+        if (segment.GetBitLength(requestedVersion) > eccInfo.TotalDataBits)
+            throw DataTooLong(requestedVersion);
+
+        return eccInfo;
+
+        Exceptions.DataTooLongException DataTooLong(int version)
         {
+            EncodingMode encoding = segment.EncodingMode;
             int maxSizeByte = CapacityTables.GetVersionInfo(version).Details.First(x => x.ErrorCorrectionLevel == eccLevel).CapacityDict[encoding];
-            throw new Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
+            return new Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
         }
     }
 
