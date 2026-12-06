@@ -95,6 +95,7 @@ internal static class StringExtensions
         this StringBuilder sb,
         [InterpolatedStringHandlerArgument(nameof(sb))] ref InvariantInterpolatedStringHandler handler)
     {
+        // The handler has already appended the interpolated string to sb.
     }
 #pragma warning restore IDE0060
 
