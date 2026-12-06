@@ -1,6 +1,5 @@
 #if !NET35
 using System.Numerics;
-#endif
 
 namespace QRCoder;
 
@@ -11,7 +10,8 @@ public static partial class PayloadGenerator
     /// </summary>
     public class NanoAddress : Payload
     {
-        private const int RAW_DECIMAL_PLACES = 30;
+        private static readonly BigInteger _rawPerXno = BigInteger.Pow(10, 30);
+        private static readonly BigInteger _maxRawAmount = (BigInteger.One << 128) - BigInteger.One;
         private readonly string _address;
         private readonly string? _amount, _label, _message;
 
@@ -20,48 +20,48 @@ public static partial class PayloadGenerator
         /// Generates a Nano payment payload (nano:address?amount=raw). QR Codes with this payload can open a Nano wallet.
         /// </summary>
         /// <param name="address">The Nano address of the payment receiver (e.g. nano_...).</param>
+        /// <param name="amountRaw">The amount to transfer in raw units (1 XNO = 10^30 raw). Omit this argument to let the payer choose the amount.</param>
+        /// <param name="label">A reference label.</param>
+        /// <param name="message">A reference text or message.</param>
+        /// <exception cref="ArgumentException">Thrown when the address is null or empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is outside the range from 0 to 2^128 - 1 raw.</exception>
+        public NanoAddress(string address, BigInteger? amountRaw = null, string? label = null, string? message = null)
+            : this(address, amountRaw, label, message, nameof(amountRaw))
+        {
+        }
+
+        /// <summary>
+        /// Creates a Nano payment payload with an amount specified in Nano (XNO).
+        /// </summary>
+        /// <param name="address">The Nano address of the payment receiver (e.g. nano_...).</param>
         /// <param name="amountXno">The amount to transfer in Nano (XNO). The payload expresses it in raw units (1 XNO = 10^30 raw).</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
-        /// <exception cref="ArgumentException">Thrown when the address is null or empty, or when the amount is negative.</exception>
-        public NanoAddress(string address, decimal? amountXno = null, string? label = null, string? message = null)
-            : this(address, label, message)
-        {
-            if (amountXno < 0)
-                throw new ArgumentException("The amount must be non-negative.", nameof(amountXno));
-
-            if (amountXno.HasValue)
-                _amount = FormatRawAmount(amountXno.Value);
-        }
-
-#if !NET35
-        /// <summary>
-        /// Creates a Nano payment payload with an amount specified directly in raw units.
-        /// </summary>
-        /// <param name="address">The Nano address of the payment receiver (e.g. nano_...).</param>
-        /// <param name="amountRaw">The amount to transfer in raw units (1 XNO = 10^30 raw).</param>
-        /// <param name="label">A reference label.</param>
-        /// <param name="message">A reference text or message.</param>
         /// <returns>A Nano address payload.</returns>
-        /// <exception cref="ArgumentException">Thrown when the address is null or empty, or when the amount is negative.</exception>
-        public static NanoAddress FromRaw(string address, BigInteger amountRaw, string? label = null, string? message = null)
-            => new NanoAddress(address, amountRaw, label, message);
-
-        private NanoAddress(string address, BigInteger amountRaw, string? label, string? message)
-            : this(address, label, message)
+        /// <exception cref="ArgumentException">Thrown when the address is null or empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount converts to a value outside the range from 0 to 2^128 - 1 raw.</exception>
+        public static NanoAddress FromXno(string address, decimal amountXno, string? label = null, string? message = null)
         {
-            if (amountRaw.Sign < 0)
-                throw new ArgumentException("The amount must be non-negative.", nameof(amountRaw));
-
-            _amount = amountRaw.ToString(CultureInfo.InvariantCulture);
+            decimal wholeXno = decimal.Truncate(amountXno);
+            // Scale all 28 possible fractional digits exactly in decimal, then finish the shift in BigInteger.
+            decimal scaledFraction = (amountXno - wholeXno) * 1e28m;
+            BigInteger amountRaw = (BigInteger)wholeXno * _rawPerXno + (BigInteger)scaledFraction * 100;
+            return new NanoAddress(address, amountRaw, label, message, nameof(amountXno));
         }
-#endif
 
-        private NanoAddress(string address, string? label, string? message)
+        private NanoAddress(string address, BigInteger? amountRaw, string? label, string? message, string amountParameterName)
         {
             if (string.IsNullOrEmpty(address))
                 throw new ArgumentException("The address is mandatory and has to be set.", nameof(address));
             _address = address;
+
+            if (amountRaw is BigInteger raw)
+            {
+                if (raw.Sign < 0 || raw > _maxRawAmount)
+                    throw new ArgumentOutOfRangeException(amountParameterName, "The amount must be between 0 and 2^128 - 1 raw.");
+
+                _amount = raw.ToString(CultureInfo.InvariantCulture);
+            }
 
             if (!string.IsNullOrEmpty(label))
             {
@@ -72,21 +72,6 @@ public static partial class PayloadGenerator
             {
                 _message = Uri.EscapeDataString(message);
             }
-        }
-
-        private static string FormatRawAmount(decimal amount)
-        {
-            if (amount == 0)
-                return "0";
-
-            // Shift the decimal point in the exact digits to keep the full range of decimal amounts.
-            string digits = amount.ToString(CultureInfo.InvariantCulture);
-            int decimalPoint = digits.IndexOf('.');
-            int fractionalDigits = decimalPoint < 0 ? 0 : digits.Length - decimalPoint - 1;
-            if (decimalPoint >= 0)
-                digits = digits.Remove(decimalPoint, 1).TrimStart('0');
-
-            return digits.PadRight(digits.Length + RAW_DECIMAL_PLACES - fractionalDigits, '0');
         }
 
         /// <summary>
@@ -115,3 +100,4 @@ public static partial class PayloadGenerator
         }
     }
 }
+#endif
