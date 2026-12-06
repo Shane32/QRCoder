@@ -14,6 +14,7 @@ internal static class StreamWriterExtensions
         this StreamWriter writer,
         [InterpolatedStringHandlerArgument(nameof(writer))] ref StreamWriterInterpolatedStringHandler handler)
     {
+        // The handler has already written the interpolated string to writer.
     }
 #pragma warning restore IDE0060
 }
