@@ -1,6 +1,12 @@
 #if !NET35
 using System.Numerics;
 
+#if NET7_0_OR_GREATER
+using ValidatedRawAmount = System.UInt128;
+#else
+using ValidatedRawAmount = System.String;
+#endif
+
 namespace QRCoder;
 
 public static partial class PayloadGenerator
@@ -39,7 +45,7 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentException">Thrown when the address is null, empty, malformed, or has an invalid checksum.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is outside the range from 0 to 2^128 - 1 raw.</exception>
         public NanoAddress(string address, BigInteger? amountRaw = null, string? label = null, string? message = null)
-            : this(NormalizeAddress(address), FormatRawAmount(amountRaw), label, message)
+            : this(NormalizeAddress(address), label, message, ValidateRawAmount(amountRaw, nameof(amountRaw)))
         {
         }
 
@@ -53,15 +59,19 @@ public static partial class PayloadGenerator
         /// <param name="message">A reference text or message.</param>
         /// <exception cref="ArgumentException">Thrown when the address is null, empty, malformed, or has an invalid checksum.</exception>
         public NanoAddress(string address, UInt128? amountRaw, string? label = null, string? message = null)
-            : this(NormalizeAddress(address), amountRaw?.ToString(CultureInfo.InvariantCulture), label, message)
+            : this(NormalizeAddress(address), label, message, amountRaw)
         {
         }
 #endif
 
-        private NanoAddress(string address, string? amount, string? label, string? message)
+        private NanoAddress(string normalizedAddress, string? label, string? message, ValidatedRawAmount? amount)
         {
-            _address = address;
+            _address = normalizedAddress;
+#if NET7_0_OR_GREATER
+            _amount = amount?.ToString(CultureInfo.InvariantCulture);
+#else
             _amount = amount;
+#endif
 
             if (!string.IsNullOrEmpty(label))
             {
@@ -96,30 +106,27 @@ public static partial class PayloadGenerator
             decimal scaledFraction = (amountXno - wholeXno) * 1e28m;
 #if NET7_0_OR_GREATER
             UInt128 amountRaw = (UInt128)wholeXno * _rawPerXno + (UInt128)scaledFraction * 100;
+            return new NanoAddress(address, amountRaw, label, message);
 #else
             BigInteger amountRaw = (BigInteger)wholeXno * _rawPerXno + (BigInteger)scaledFraction * 100;
-            ValidateRawAmount(amountRaw, nameof(amountXno));
+            string? amount = ValidateRawAmount(amountRaw, nameof(amountXno));
+            return new NanoAddress(NormalizeAddress(address), label, message, amount);
 #endif
-            return new NanoAddress(address, amountRaw, label, message);
         }
 
-        private static string? FormatRawAmount(BigInteger? amountRaw)
+        private static ValidatedRawAmount? ValidateRawAmount(BigInteger? amountRaw, string parameterName)
         {
             if (amountRaw is not BigInteger raw)
                 return null;
 
-            ValidateRawAmount(raw, nameof(amountRaw));
+            if (raw.Sign < 0 || raw > _maxRawAmount)
+                throw new ArgumentOutOfRangeException(parameterName, "The amount must be between 0 and 2^128 - 1 raw.");
+
 #if NET7_0_OR_GREATER
-            return ((UInt128)raw).ToString(CultureInfo.InvariantCulture);
+            return (UInt128)raw;
 #else
             return raw.ToString(CultureInfo.InvariantCulture);
 #endif
-        }
-
-        private static void ValidateRawAmount(BigInteger amountRaw, string parameterName)
-        {
-            if (amountRaw.Sign < 0 || amountRaw > _maxRawAmount)
-                throw new ArgumentOutOfRangeException(parameterName, "The amount must be between 0 and 2^128 - 1 raw.");
         }
 
         private static string NormalizeAddress(string address)
