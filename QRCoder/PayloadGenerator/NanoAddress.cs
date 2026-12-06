@@ -1,12 +1,6 @@
 #if !NET35
 using System.Numerics;
 
-#if NET7_0_OR_GREATER
-using ValidatedRawAmount = System.UInt128;
-#else
-using ValidatedRawAmount = System.String;
-#endif
-
 namespace QRCoder;
 
 public static partial class PayloadGenerator
@@ -45,7 +39,8 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentException">Thrown when the address is null, empty, malformed, or has an invalid checksum.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is outside the range from 0 to 2^128 - 1 raw.</exception>
         public NanoAddress(string address, BigInteger? amountRaw = null, string? label = null, string? message = null)
-            : this(NormalizeAddress(address), label, message, ValidateRawAmount(amountRaw, nameof(amountRaw)))
+            : this(NormalizeAddress(address), label, message,
+                amountRaw is BigInteger raw ? ValidateRawAmount(raw, nameof(amountRaw)) : null)
         {
         }
 
@@ -64,7 +59,11 @@ public static partial class PayloadGenerator
         }
 #endif
 
-        private NanoAddress(string normalizedAddress, string? label, string? message, ValidatedRawAmount? amount)
+#if NET7_0_OR_GREATER
+        private NanoAddress(string normalizedAddress, string? label, string? message, UInt128? amount)
+#else
+        private NanoAddress(string normalizedAddress, string? label, string? message, string? amount)
+#endif
         {
             _address = normalizedAddress;
 #if NET7_0_OR_GREATER
@@ -109,23 +108,24 @@ public static partial class PayloadGenerator
             return new NanoAddress(address, amountRaw, label, message);
 #else
             BigInteger amountRaw = (BigInteger)wholeXno * _rawPerXno + (BigInteger)scaledFraction * 100;
-            string? amount = ValidateRawAmount(amountRaw, nameof(amountXno));
+            string amount = ValidateRawAmount(amountRaw, nameof(amountXno));
             return new NanoAddress(NormalizeAddress(address), label, message, amount);
 #endif
         }
 
-        private static ValidatedRawAmount? ValidateRawAmount(BigInteger? amountRaw, string parameterName)
+#if NET7_0_OR_GREATER
+        private static UInt128 ValidateRawAmount(BigInteger amountRaw, string parameterName)
+#else
+        private static string ValidateRawAmount(BigInteger amountRaw, string parameterName)
+#endif
         {
-            if (amountRaw is not BigInteger raw)
-                return null;
-
-            if (raw.Sign < 0 || raw > _maxRawAmount)
+            if (amountRaw.Sign < 0 || amountRaw > _maxRawAmount)
                 throw new ArgumentOutOfRangeException(parameterName, "The amount must be between 0 and 2^128 - 1 raw.");
 
 #if NET7_0_OR_GREATER
-            return (UInt128)raw;
+            return (UInt128)amountRaw;
 #else
-            return raw.ToString(CultureInfo.InvariantCulture);
+            return amountRaw.ToString(CultureInfo.InvariantCulture);
 #endif
         }
 
