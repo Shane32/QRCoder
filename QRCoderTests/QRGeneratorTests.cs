@@ -49,7 +49,7 @@ public class QRGeneratorTests
             var expected = GaloisFieldPolynomial.CalculateGeneratorPolynomial(numEccWords);
             var actual = new byte[numEccWords];
 
-            QRCodeGenerator.CalculateECCWords(data, 0, data.Length, numEccWords, actual);
+            QRCodeGenerator.CalculateECCWords(data, 0, data.Length, actual);
 
             for (int i = 0; i < actual.Length; i++)
             {
@@ -649,13 +649,12 @@ public class QRGeneratorTests
     public void both_version_40_h_block_sizes_write_all_30_zero_parity_bytes(int dataCodewords)
     {
         var data = new BitArray(dataCodewords * 8);
-        // Start with a dirty scratch buffer to verify that only the active parity bytes are cleared.
-        byte[] remainder = Enumerable.Repeat((byte)0xff, 32).ToArray();
+        // Start with a dirty scratch buffer to verify that the active parity bytes are cleared.
+        byte[] remainder = Enumerable.Repeat((byte)0xff, 30).ToArray();
 
-        QRCodeGenerator.CalculateECCWords(data, 0, data.Length, 30, remainder);
+        QRCodeGenerator.CalculateECCWords(data, 0, data.Length, remainder);
 
-        remainder.Take(30).ShouldBe(new byte[30]);
-        remainder.Skip(30).ShouldBe(new byte[] { 0xff, 0xff });
+        remainder.ShouldBe(new byte[30]);
     }
 
     [Fact]
@@ -673,7 +672,7 @@ public class QRGeneratorTests
             data[bit] = (codewords[bit / 8] & (0x80 >> (bit % 8))) != 0;
         var remainder = new byte[18];
 
-        QRCodeGenerator.CalculateECCWords(data, 0, data.Length, 18, remainder);
+        QRCodeGenerator.CalculateECCWords(data, 0, data.Length, remainder);
 
         // Generated independently with ZXing.Net 0.16.11.
         byte[] expected = [0x8e, 0x3c, 0xaa, 0xd4, 0x79, 0x06, 0x22, 0x0b, 0x00, 0x0f, 0x25, 0x97, 0x3c, 0x85, 0x2b, 0x2e, 0x50, 0x36];
