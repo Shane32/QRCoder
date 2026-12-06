@@ -2,11 +2,14 @@ namespace QRCoder;
 
 public partial class QRCodeGenerator
 {
+    /// <summary>
+    /// Provides QR error correction parameters and derives payload capacities from the available data bits.
+    /// </summary>
     private static class CapacityTables
     {
-        // Each version has one row for each ECC level in enum order (L, M, Q, H).
-        // Each row gives total data codewords, ECC codewords per block, then the
-        // block count and data codewords per block for groups 1 and 2.
+        // Each line is one standard QR version with four six-value entries in enum order (L, M, Q, H).
+        // Each entry gives total data codewords, ECC codewords per block, then the block count and
+        // data codewords per block for each group. An absent second group is stored as (0, 0).
 #if HAS_SPAN
         private static ReadOnlySpan<ushort> _eccTable =>
 #else
@@ -55,9 +58,11 @@ public partial class QRCodeGenerator
             2956, 30, 19, 118, 6, 119,  2334, 28, 18, 47, 31, 48,  1666, 30, 34, 24, 34, 25,  1276, 30, 20, 15, 61, 16, // v40
         ];
 
+        // Version selection takes the first fit, so the entries must stay in M1 through M4 order.
+        // M1 and M3 end in a four-bit data codeword, so their bit counts exclude the unused half.
         private static readonly ECCInfo[] _microEccTable =
         [
-            new ECCInfo(-1, ECCLevel.Default, 3, 20, 2),
+            new ECCInfo(-1, ECCLevel.Default, 3, 20, 2), // M1 uses its parity codewords for error detection only.
             new ECCInfo(-2, ECCLevel.L, 5, 40, 5),
             new ECCInfo(-2, ECCLevel.M, 4, 32, 6),
             new ECCInfo(-3, ECCLevel.L, 11, 84, 6),
@@ -69,10 +74,30 @@ public partial class QRCodeGenerator
 
         private static readonly byte[] _remainderBits = { 0, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0 };
 
+        /// <summary>
+        /// Gets the number of bits needed to fill the remaining modules after placing data and error correction codewords.
+        /// </summary>
+        /// <param name="version">The symbol version, 1 to 40 for standard QR or -1 to -4 for Micro QR.</param>
+        /// <returns>The number of remainder bits, which is always zero for Micro QR.</returns>
         public static int GetRemainderBits(int version) => version < 0 ? 0 : _remainderBits[version - 1];
 
+        /// <summary>
+        /// Computes the starting index of a standard QR entry in the packed error correction table.
+        /// </summary>
+        /// <param name="version">The standard QR version, from 1 to 40.</param>
+        /// <param name="level">The error correction level (L, M, Q, or H).</param>
+        /// <returns>The index of the entry's total data codeword count.</returns>
         private static int GetEccOffset(int version, ECCLevel level) => ((version - 1) * 4 + (int)level) * 6;
 
+        /// <summary>
+        /// Gets the data capacity and error correction block parameters for a symbol.
+        /// </summary>
+        /// <param name="version">The symbol version, 1 to 40 for standard QR or -1 to -4 for Micro QR.</param>
+        /// <param name="level">
+        /// The symbol's error correction level. Use L, M, Q, or H for standard QR and <see cref="ECCLevel.Default"/> for M1.
+        /// </param>
+        /// <returns>The data bit count, parity codewords per block, and Reed-Solomon block groups.</returns>
+        /// <exception cref="InvalidOperationException">The version is out of range or the Micro QR version has no entry for the specified level.</exception>
         public static ECCInfo GetEccInfo(int version, ECCLevel level)
         {
             if (version is >= 1 and <= 40)
@@ -90,12 +115,19 @@ public partial class QRCodeGenerator
             throw new InvalidOperationException($"Version {version} has no error correction parameters for level {level}.");
         }
 
+        /// <summary>
+        /// Finds the smallest standard QR version that fits the segment's full encoded bit length.
+        /// </summary>
+        /// <param name="segment">The segment to encode, which may contain multiple encoding modes.</param>
+        /// <param name="level">The error correction level (L, M, Q, or H).</param>
+        /// <param name="version">The smallest fitting version (1 to 40) on success, or zero if no version fits.</param>
+        /// <returns><see langword="true"/> if a version fits the segment, otherwise <see langword="false"/>.</returns>
         public static bool TryCalculateMinimumVersion(DataSegment segment, ECCLevel level, out int version)
         {
             int segmentBits = 0;
             for (version = 1; version <= 40; version++)
             {
-                // Count indicators and mode-switching thresholds change at versions 10 and 27.
+                // Count indicator widths and mode-switching thresholds are fixed within each QR version group.
                 if (version is 1 or 10 or 27)
                     segmentBits = segment.GetBitLength(version);
                 int dataCodewords = _eccTable[GetEccOffset(version, level)];
@@ -106,6 +138,14 @@ public partial class QRCodeGenerator
             return false;
         }
 
+        /// <summary>
+        /// Finds the smallest standard QR version that fits a single segment of the given length and mode.
+        /// </summary>
+        /// <param name="length">The number of encoded bytes in byte mode, or the number of characters in other modes.</param>
+        /// <param name="mode">The encoding mode of the segment.</param>
+        /// <param name="level">The error correction level (L, M, Q, or H).</param>
+        /// <returns>The smallest standard QR version that fits the segment.</returns>
+        /// <exception cref="Exceptions.DataTooLongException">No standard QR version can accommodate the specified length.</exception>
         public static int CalculateMinimumVersion(int length, EncodingMode mode, ECCLevel level)
         {
             int capacity = 0;
@@ -118,12 +158,19 @@ public partial class QRCodeGenerator
             throw new Exceptions.DataTooLongException(level.ToString(), mode.ToString(), capacity);
         }
 
+        /// <summary>
+        /// Finds the smallest Micro QR version that fits a single segment of the given length and mode.
+        /// </summary>
+        /// <param name="length">The number of encoded bytes in byte mode, or the number of characters in other modes.</param>
+        /// <param name="mode">The encoding mode of the segment.</param>
+        /// <param name="level">The error correction level. <see cref="ECCLevel.Default"/> considers M1 and level L for M2 through M4.</param>
+        /// <returns>The smallest fitting Micro QR version, represented as -1 for M1 through -4 for M4.</returns>
+        /// <exception cref="Exceptions.DataTooLongException">No Micro QR version can accommodate the specified length, mode, and level.</exception>
         public static int CalculateMinimumMicroVersion(int length, EncodingMode mode, ECCLevel level)
         {
             int capacity = 0;
-            foreach (var info in _microEccTable)
+            foreach (ECCInfo info in _microEccTable)
             {
-                // Default selects M1 without error correction, or level L from M2 onwards.
                 if (info.ErrorCorrectionLevel == level || (level == ECCLevel.Default && info.ErrorCorrectionLevel == ECCLevel.L))
                 {
                     capacity = GetCharacterCapacity(info, mode);
@@ -134,6 +181,17 @@ public partial class QRCodeGenerator
             throw new Exceptions.DataTooLongException(level.ToString(), mode.ToString(), capacity);
         }
 
+        /// <summary>
+        /// Gets the maximum payload length for a single segment in the specified symbol.
+        /// </summary>
+        /// <param name="version">The symbol version, 1 to 40 for standard QR or -1 to -4 for Micro QR.</param>
+        /// <param name="level">The error correction level. For M2 through M4, <see cref="ECCLevel.Default"/> resolves to level L.</param>
+        /// <param name="mode">The encoding mode of the segment.</param>
+        /// <returns>
+        /// The maximum number of encoded bytes in byte mode or characters in other modes, or -1 for an unsupported mode.
+        /// </returns>
+        /// <exception cref="ArgumentOutOfRangeException">The version is out of range.</exception>
+        /// <exception cref="InvalidOperationException">The Micro QR version does not support the error correction level.</exception>
         public static int GetCharacterCapacity(int version, ECCLevel level, EncodingMode mode)
         {
             if (version is < -4 or 0 or > 40)
@@ -143,7 +201,14 @@ public partial class QRCodeGenerator
             return GetCharacterCapacity(GetEccInfo(version, level), mode);
         }
 
-        // A negative capacity distinguishes an unsupported mode from a valid empty payload.
+        /// <summary>
+        /// Converts the data bits available after the segment header into a single-segment capacity.
+        /// </summary>
+        /// <param name="info">The symbol version and total data bits at the chosen error correction level.</param>
+        /// <param name="mode">The encoding mode of the segment.</param>
+        /// <returns>
+        /// The maximum number of encoded bytes in byte mode or characters in other modes, or -1 for an unsupported mode.
+        /// </returns>
         private static int GetCharacterCapacity(ECCInfo info, EncodingMode mode)
         {
             int version = info.Version;
@@ -152,9 +217,10 @@ public partial class QRCodeGenerator
                 return -1;
 
             int modeBits = version > 0 ? 4 : -version - 1;
+            // The terminator can be truncated to fit the space left after the payload.
             int bits = info.TotalDataBits - modeBits - GetCountIndicatorLength(version, mode);
-            // Three digits fit in ten bits, or two alphanumeric characters in eleven bits.
-            // Rounding down also accounts for the shorter final group in either mode.
+            // Integer division also accounts for partial groups. One or two trailing digits need 4 or 7 bits,
+            // and a trailing alphanumeric character needs 6 bits.
             return mode switch
             {
                 EncodingMode.Numeric => bits * 3 / 10,
