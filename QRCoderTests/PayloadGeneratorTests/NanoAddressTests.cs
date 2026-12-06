@@ -6,6 +6,7 @@ namespace QRCoderTests.PayloadGeneratorTests;
 public class NanoAddressTests
 {
     private const string SAMPLE_ADDRESS = "nano_3wm37qz19zhei7nzscjcopbrbnnachs4p1gnwo5oroi3qonw6inwgoeuufdp";
+    private const string ZERO_ADDRESS = "nano_1111111111111111111111111111111111111111111111111111hifc8npp";
 
     [Fact]
     public void nano_address_generator_can_generate_address()
@@ -21,14 +22,74 @@ public class NanoAddressTests
             .ShouldBe($"nano:{SAMPLE_ADDRESS}?amount=1000000000000000000000000000000&label=Some%20Label%20to%20Encode&message=Some%20Message%20to%20Encode");
     }
 
-    [Fact]
-    public void nano_address_generator_can_generate_address_only()
+    [Theory]
+    [InlineData(SAMPLE_ADDRESS)]
+    [InlineData(ZERO_ADDRESS)]
+    [InlineData("nano_3zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzc3yoon41")]
+    public void nano_address_generator_can_generate_address_only(string address)
     {
-        var generator = new PayloadGenerator.NanoAddress(SAMPLE_ADDRESS);
+        var generator = new PayloadGenerator.NanoAddress(address);
 
         generator
             .ToString()
-            .ShouldBe($"nano:{SAMPLE_ADDRESS}");
+            .ShouldBe($"nano:{address}");
+    }
+
+    [Fact]
+    public void nano_address_generator_canonicalizes_legacy_prefix()
+    {
+        var generator = new PayloadGenerator.NanoAddress(SAMPLE_ADDRESS.Replace("nano_", "xrb_"));
+
+        generator.ToString().ShouldBe($"nano:{SAMPLE_ADDRESS}");
+    }
+
+    [Theory]
+    [InlineData("nano_", "NANO_")]
+    [InlineData("nano_", "XRB_")]
+    [InlineData("3wm", "3Wm")]
+    [InlineData("ufdp", "ufdP")]
+    public void nano_address_generator_should_throw_on_uppercase_address(string original, string replacement)
+    {
+        string address = SAMPLE_ADDRESS.Replace(original, replacement);
+
+        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
+
+        exception.ParamName.ShouldBe("address");
+    }
+
+    public static TheoryData<string> MalformedAddresses => new()
+    {
+        SAMPLE_ADDRESS.Replace("nano_", "ban_"),
+        SAMPLE_ADDRESS.Replace("nano_", "nano-"),
+        SAMPLE_ADDRESS.Substring(0, SAMPLE_ADDRESS.Length - 1),
+        SAMPLE_ADDRESS + "\n",
+        ZERO_ADDRESS.Replace("nano_1", "nano_4"),
+        SAMPLE_ADDRESS.Replace("nano_3w", "nano_3l"),
+        SAMPLE_ADDRESS.Replace("ufdp", "ufd0"),
+    };
+
+    [Theory]
+    [MemberData(nameof(MalformedAddresses))]
+    public void nano_address_generator_should_throw_on_malformed_address(string address)
+    {
+        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
+
+        exception.ParamName.ShouldBe("address");
+    }
+
+    public static TheoryData<string> AddressesWithInvalidChecksums => new()
+    {
+        SAMPLE_ADDRESS.Replace("nano_3", "nano_1"),
+        SAMPLE_ADDRESS.Replace("ufdp", "ufd1"),
+    };
+
+    [Theory]
+    [MemberData(nameof(AddressesWithInvalidChecksums))]
+    public void nano_address_generator_should_throw_when_address_checksum_does_not_match(string address)
+    {
+        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
+
+        exception.ParamName.ShouldBe("address");
     }
 
     [Fact]
