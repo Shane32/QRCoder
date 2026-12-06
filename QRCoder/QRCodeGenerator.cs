@@ -344,7 +344,7 @@ public partial class QRCodeGenerator
             int longBlockLength = eccInfo.CodewordsInGroup2 * 8;
             int longBlockStart = shortBlockCount * shortBlockLength;
             // A single block is already in order and has room for parity after its data bits.
-            var data = blockCount == 1 ? bitArray : new BitArray(eccInfo.InterleavedBitCount);
+            BitArray data = blockCount == 1 ? bitArray : new BitArray(eccInfo.InterleavedBitCount);
             if (blockCount > 1)
             {
                 int position = 0;
