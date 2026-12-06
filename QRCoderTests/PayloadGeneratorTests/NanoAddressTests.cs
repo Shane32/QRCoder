@@ -52,7 +52,7 @@ public class NanoAddressTests
     {
         string address = SAMPLE_ADDRESS.Replace(original, replacement);
 
-        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
+        ArgumentException exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
 
         exception.ParamName.ShouldBe("address");
     }
@@ -72,7 +72,7 @@ public class NanoAddressTests
     [MemberData(nameof(MalformedAddresses))]
     public void nano_address_generator_should_throw_on_malformed_address(string address)
     {
-        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
+        ArgumentException exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
 
         exception.ParamName.ShouldBe("address");
     }
@@ -87,7 +87,7 @@ public class NanoAddressTests
     [MemberData(nameof(AddressesWithInvalidChecksums))]
     public void nano_address_generator_should_throw_when_address_checksum_does_not_match(string address)
     {
-        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
+        ArgumentException exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(address));
 
         exception.ParamName.ShouldBe("address");
     }
@@ -107,7 +107,7 @@ public class NanoAddressTests
     [Fact]
     public void nano_address_generator_formats_amount_independent_of_current_culture()
     {
-        var originalCulture = CultureInfo.CurrentCulture;
+        CultureInfo originalCulture = CultureInfo.CurrentCulture;
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
@@ -204,7 +204,7 @@ public class NanoAddressTests
     [MemberData(nameof(OutOfRangeXnoAmounts))]
     public void nano_address_generator_should_throw_on_out_of_range_xno_amount(decimal amountXno)
     {
-        var exception = Should.Throw<ArgumentOutOfRangeException>(() => PayloadGenerator.NanoAddress.FromXno(SAMPLE_ADDRESS, amountXno));
+        ArgumentOutOfRangeException exception = Should.Throw<ArgumentOutOfRangeException>(() => PayloadGenerator.NanoAddress.FromXno(SAMPLE_ADDRESS, amountXno));
 
         exception.ParamName.ShouldBe("amountXno");
     }
@@ -216,7 +216,7 @@ public class NanoAddressTests
     {
         var amountRaw = BigInteger.Parse(amount, CultureInfo.InvariantCulture);
 
-        var exception = Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.NanoAddress(SAMPLE_ADDRESS, amountRaw));
+        ArgumentOutOfRangeException exception = Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.NanoAddress(SAMPLE_ADDRESS, amountRaw));
 
         exception.ParamName.ShouldBe("amountRaw");
     }
@@ -224,7 +224,7 @@ public class NanoAddressTests
     [Fact]
     public void nano_address_generator_should_throw_no_address_exception()
     {
-        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(""));
+        ArgumentException exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.NanoAddress(""));
 
         exception.ParamName.ShouldBe("address");
     }
