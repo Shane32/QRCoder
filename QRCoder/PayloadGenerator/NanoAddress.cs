@@ -26,8 +26,26 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentException">Thrown when the address is null or empty.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is outside the range from 0 to 2^128 - 1 raw.</exception>
         public NanoAddress(string address, BigInteger? amountRaw = null, string? label = null, string? message = null)
-            : this(address, amountRaw, label, message, nameof(amountRaw))
         {
+            if (string.IsNullOrEmpty(address))
+                throw new ArgumentException("The address is mandatory and has to be set.", nameof(address));
+            _address = address;
+
+            if (amountRaw is BigInteger raw)
+            {
+                ValidateRawAmount(raw, nameof(amountRaw));
+                _amount = raw.ToString(CultureInfo.InvariantCulture);
+            }
+
+            if (!string.IsNullOrEmpty(label))
+            {
+                _label = Uri.EscapeDataString(label);
+            }
+
+            if (!string.IsNullOrEmpty(message))
+            {
+                _message = Uri.EscapeDataString(message);
+            }
         }
 
         /// <summary>
@@ -46,32 +64,14 @@ public static partial class PayloadGenerator
             // Scale all 28 possible fractional digits exactly in decimal, then finish the shift in BigInteger.
             decimal scaledFraction = (amountXno - wholeXno) * 1e28m;
             BigInteger amountRaw = (BigInteger)wholeXno * _rawPerXno + (BigInteger)scaledFraction * 100;
-            return new NanoAddress(address, amountRaw, label, message, nameof(amountXno));
+            ValidateRawAmount(amountRaw, nameof(amountXno));
+            return new NanoAddress(address, amountRaw, label, message);
         }
 
-        private NanoAddress(string address, BigInteger? amountRaw, string? label, string? message, string amountParameterName)
+        private static void ValidateRawAmount(BigInteger amountRaw, string parameterName)
         {
-            if (string.IsNullOrEmpty(address))
-                throw new ArgumentException("The address is mandatory and has to be set.", nameof(address));
-            _address = address;
-
-            if (amountRaw is BigInteger raw)
-            {
-                if (raw.Sign < 0 || raw > _maxRawAmount)
-                    throw new ArgumentOutOfRangeException(amountParameterName, "The amount must be between 0 and 2^128 - 1 raw.");
-
-                _amount = raw.ToString(CultureInfo.InvariantCulture);
-            }
-
-            if (!string.IsNullOrEmpty(label))
-            {
-                _label = Uri.EscapeDataString(label);
-            }
-
-            if (!string.IsNullOrEmpty(message))
-            {
-                _message = Uri.EscapeDataString(message);
-            }
+            if (amountRaw.Sign < 0 || amountRaw > _maxRawAmount)
+                throw new ArgumentOutOfRangeException(parameterName, "The amount must be between 0 and 2^128 - 1 raw.");
         }
 
         /// <summary>
