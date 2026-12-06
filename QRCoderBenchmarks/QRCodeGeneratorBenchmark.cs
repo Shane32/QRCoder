@@ -12,7 +12,10 @@ public class QRCodeGeneratorBenchmark
     private readonly string _unicode = string.Concat(Enumerable.Repeat("Café 東京 ", 64));
     private readonly byte[] _binary = new byte[512];
 
-    public QRCodeGeneratorBenchmark() => new Random(42).NextBytes(_binary);
+    public QRCodeGeneratorBenchmark()
+    {
+        new Random(42).NextBytes(_binary);
+    }
 
     [Benchmark]
     public QRCodeData CreateQRCode() => GenerateQrCode("HTTP://WWW.GOOGLE.COM/", ECCLevel.L);
