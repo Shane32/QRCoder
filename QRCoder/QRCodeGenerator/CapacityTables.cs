@@ -72,7 +72,17 @@ public partial class QRCodeGenerator
             new ECCInfo(-4, ECCLevel.Q, 10, 80, 14),
         ];
 
-        private static readonly byte[] _remainderBits = { 0, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0 };
+#if HAS_SPAN
+        private static ReadOnlySpan<byte> _remainderBits =>
+#else
+        private static readonly byte[] _remainderBits =
+#endif
+        [
+            0, 7, 7, 7, 7, 7, 0, 0, 0, 0,
+            0, 0, 0, 3, 3, 3, 3, 3, 3, 3,
+            4, 4, 4, 4, 4, 4, 4, 3, 3, 3,
+            3, 3, 3, 3, 0, 0, 0, 0, 0, 0,
+        ];
 
         /// <summary>
         /// Gets the number of bits needed to fill the remaining modules after placing data and error correction codewords.
@@ -102,16 +112,16 @@ public partial class QRCodeGenerator
         {
             if (version is >= 1 and <= 40)
             {
-                var table = _eccTable;
                 int i = GetEccOffset(version, level);
-                return new ECCInfo(version, level, table[i], table[i + 1], table[i + 2], table[i + 3], table[i + 4], table[i + 5]);
+                return new ECCInfo(version, level, _eccTable[i], _eccTable[i + 1], _eccTable[i + 2], _eccTable[i + 3], _eccTable[i + 4], _eccTable[i + 5]);
             }
 
-            foreach (var info in _microEccTable)
+            foreach (ECCInfo info in _microEccTable)
             {
                 if (info.Version == version && info.ErrorCorrectionLevel == level)
                     return info;
             }
+
             throw new InvalidOperationException($"Version {version} has no error correction parameters for level {level}.");
         }
 
