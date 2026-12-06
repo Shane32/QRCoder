@@ -12,18 +12,18 @@ public class ReedSolomonDecoderTests
     [InlineData(1250, 40)]
     public void zero_filled_payload_matches_reference_symbol(int byteCount, int version)
     {
-        var payload = new byte[byteCount];
-        using var qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
+        byte[] payload = new byte[byteCount];
+        using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
         qr.Version.ShouldBe(version);
 
-        var matrix = GetSymbol(qr);
-        var decoded = AssertDecodes((BitMatrix)matrix.Clone(), payload, 0);
+        BitMatrix matrix = GetSymbol(qr);
+        DecoderResult decoded = AssertDecodes((BitMatrix)matrix.Clone(), payload, 0);
         // Mask selection can differ between encoders. Use the symbol's mask to compare every module.
         var hints = new Dictionary<EncodeHintType, object>
         {
             [EncodeHintType.QR_MASK_PATTERN] = ((QRCodeDecoderMetaData)decoded.Other).DataMask
         };
-        var reference = ZXing.QrCode.Internal.Encoder.encode(new string('\0', byteCount), ErrorCorrectionLevel.H, hints).Matrix;
+        ByteMatrix reference = ZXing.QrCode.Internal.Encoder.encode(new string('\0', byteCount), ErrorCorrectionLevel.H, hints).Matrix;
         matrix.Width.ShouldBe(reference.Width);
         for (int y = 0; y < matrix.Height; y++)
         {
@@ -35,11 +35,11 @@ public class ReedSolomonDecoderTests
     [Fact]
     public void zero_filled_payload_recovers_two_damaged_data_codewords()
     {
-        var payload = new byte[1250];
-        using var qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
+        byte[] payload = new byte[1250];
+        using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
         qr.Version.ShouldBe(40);
 
-        var matrix = GetSymbol(qr);
+        BitMatrix matrix = GetSymbol(qr);
         // The first two data codewords of block 1 are 81 codewords apart after interleaving.
         matrix.flip(176, 176);
         matrix.flip(174, 165);
@@ -49,11 +49,11 @@ public class ReedSolomonDecoderTests
     [Fact]
     public void nonzero_data_after_long_zero_prefix_decodes_without_corrections()
     {
-        var payload = new byte[120];
+        byte[] payload = new byte[120];
         for (int i = 88; i < payload.Length; i++)
             payload[i] = (byte)'A';
 
-        using var qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.L);
+        using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.L);
         qr.Version.ShouldBe(6);
         AssertDecodes(GetSymbol(qr), payload, 0);
     }
@@ -73,7 +73,7 @@ public class ReedSolomonDecoderTests
 
     private static DecoderResult AssertDecodes(BitMatrix matrix, byte[] payload, int errorsCorrected)
     {
-        var result = new ZXing.QrCode.Internal.Decoder().decode(matrix, null);
+        DecoderResult result = new ZXing.QrCode.Internal.Decoder().decode(matrix, null);
         result.ShouldNotBeNull();
         result.ByteSegments.ShouldHaveSingleItem().ShouldBe(payload);
         result.ErrorsCorrected.ShouldBe(errorsCorrected);
