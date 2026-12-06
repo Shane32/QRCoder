@@ -490,6 +490,12 @@ namespace QRCoder
                 public MoneroTransactionException(string message, System.Exception inner) { }
             }
         }
+        public class NanoAddress : QRCoder.PayloadGenerator.Payload
+        {
+            public NanoAddress(string address, System.Numerics.BigInteger? amountRaw = default, string? label = null, string? message = null) { }
+            public override string ToString() { }
+            public static QRCoder.PayloadGenerator.NanoAddress FromXno(string address, decimal amountXno, string? label = null, string? message = null) { }
+        }
         public class OneTimePassword : QRCoder.PayloadGenerator.Payload
         {
             public OneTimePassword() { }
