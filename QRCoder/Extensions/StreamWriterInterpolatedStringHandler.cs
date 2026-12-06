@@ -32,7 +32,9 @@ internal struct StreamWriterInterpolatedStringHandler
     /// </summary>
     /// <param name="value">The string to write.</param>
     /// <param name="format">The format string, ignored for strings.</param>
+#pragma warning disable IDE0060 // The compiler can pass a format specifier for a string interpolation.
     public void AppendFormatted(string? value, string? format = null) => _writer.Write(value);
+#pragma warning restore IDE0060
 
     /// <summary>
     /// Writes an integer using invariant culture.
