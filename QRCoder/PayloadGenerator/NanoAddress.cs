@@ -40,15 +40,14 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is outside the range from 0 to 2^128 - 1 raw.</exception>
         public NanoAddress(string address, BigInteger? amountRaw = null, string? label = null, string? message = null)
             : this(
-                NormalizeAddress(address),
-                amountRaw is BigInteger raw
 #if NET7_0_OR_GREATER
-                    ? ValidateRawAmount(raw, nameof(amountRaw)).ToString(CultureInfo.InvariantCulture)
+                address,
 #else
-                    ? ValidateRawAmount(raw, nameof(amountRaw))
+                NormalizeAddress(address),
 #endif
-                    : null,
-                label, message)
+                amountRaw is BigInteger raw ? ValidateRawAmount(raw, nameof(amountRaw)) : null,
+                label,
+                message)
         {
         }
 
