@@ -135,7 +135,7 @@ public static partial class PayloadGenerator
                 throw new ArgumentException("The Nano address format is invalid.", nameof(address));
             }
 
-            var decoded = new byte[PUBLIC_KEY_LENGTH + CHECKSUM_LENGTH];
+            byte[] decoded = new byte[PUBLIC_KEY_LENGTH + CHECKSUM_LENGTH];
             int byteIndex = 0;
             int buffer = 0;
             int bufferedBits = -4; // Skip the four leading zero bits in the encoded public key.
@@ -214,11 +214,11 @@ public static partial class PayloadGenerator
         // RFC 7693 BLAKE2b, specialized for one 32-byte public key and a 5-byte digest.
         private static ulong ComputeAddressChecksum(byte[] decodedAddress)
         {
-            var message = new ulong[16];
+            ulong[] message = new ulong[16];
             for (int i = 0; i < PUBLIC_KEY_LENGTH; i++)
                 message[i / 8] |= (ulong)decodedAddress[i] << (8 * (i % 8));
 
-            var state = new ulong[16];
+            ulong[] state = new ulong[16];
             Array.Copy(_blake2bInitializationVector, 0, state, 0, 8);
             Array.Copy(_blake2bInitializationVector, 0, state, 8, 8);
 

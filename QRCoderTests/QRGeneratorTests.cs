@@ -47,7 +47,7 @@ public class QRGeneratorTests
         for (int numEccWords = 1; numEccWords < 32; numEccWords++)
         {
             var expected = GaloisFieldPolynomial.CalculateGeneratorPolynomial(numEccWords);
-            var actual = new byte[numEccWords];
+            byte[] actual = new byte[numEccWords];
 
             QRCodeGenerator.CalculateECCWords(data, 0, data.Length, actual);
 
@@ -670,7 +670,7 @@ public class QRGeneratorTests
         var data = new BitArray(codewords.Length * 8);
         for (int bit = 0; bit < data.Length; bit++)
             data[bit] = (codewords[bit / 8] & (0x80 >> (bit % 8))) != 0;
-        var remainder = new byte[18];
+        byte[] remainder = new byte[18];
 
         QRCodeGenerator.CalculateECCWords(data, 0, data.Length, remainder);
 
