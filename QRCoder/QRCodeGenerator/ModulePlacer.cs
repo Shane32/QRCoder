@@ -130,33 +130,19 @@ public partial class QRCodeGenerator
 
         public static void PlaceFormat(ModuleMatrix qrCode, int version, BitArray formatStr)
         {
-            // Negative versions indicate Micro QR codes.
-            if (version < 0)
+            // Micro QR scores only the symbol edges and writes format bits to the final symbol.
+            Debug.Assert(version > 0);
+
+            int size = qrCode.Size;
+            for (int i = 0; i < 15; i++)
             {
-                for (int i = 0; i < 15; i++)
-                {
-                    // Micro QR format positions
-                    int x1 = i < 8 ? 8 : 14 - i + 1;
-                    int y1 = i < 8 ? i + 1 : 8;
+                // Standard QR format positions
+                int x1 = i < 8 ? 8 : i == 8 ? 7 : 14 - i;
+                int y1 = i < 6 ? i : i < 7 ? i + 1 : 8;
+                int x2 = i < 8 ? size - 1 - i : 8;
+                int y2 = i < 8 ? 8 : size - (15 - i);
 
-                    // Micro QR only uses one set of format positions, no duplication.
-                    qrCode[y1, x1] = formatStr[14 - i];
-                }
-            }
-            else
-            {
-                int size = qrCode.Size;
-
-                for (int i = 0; i < 15; i++)
-                {
-                    // Standard QR format positions
-                    int x1 = i < 8 ? 8 : i == 8 ? 7 : 14 - i;
-                    int y1 = i < 6 ? i : i < 7 ? i + 1 : 8;
-                    int x2 = i < 8 ? size - 1 - i : 8;
-                    int y2 = i < 8 ? 8 : size - (15 - i);
-
-                    qrCode[y1, x1] = qrCode[y2, x2] = formatStr[14 - i];
-                }
+                qrCode[y1, x1] = qrCode[y2, x2] = formatStr[14 - i];
             }
         }
 
