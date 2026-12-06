@@ -17,7 +17,13 @@ public static partial class PayloadGenerator
         private const int PUBLIC_KEY_LENGTH = 32;
         private const int CHECKSUM_LENGTH = 5;
 
+#if NET7_0_OR_GREATER
+        // The raw limit in XNO, rounded down to the 20 fractional digits decimal can hold here.
+        private const decimal MAX_XNO_AMOUNT = 340282366.92093846346337460743m;
+        private static readonly UInt128 _rawPerXno = (UInt128)1_000_000_000_000_000UL * 1_000_000_000_000_000UL;
+#else
         private static readonly BigInteger _rawPerXno = BigInteger.Pow(10, 30);
+#endif
         private static readonly BigInteger _maxRawAmount = (BigInteger.One << 128) - BigInteger.One;
         private readonly string _address;
         private readonly string? _amount, _label, _message;
@@ -33,14 +39,29 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentException">Thrown when the address is null, empty, malformed, or has an invalid checksum.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is outside the range from 0 to 2^128 - 1 raw.</exception>
         public NanoAddress(string address, BigInteger? amountRaw = null, string? label = null, string? message = null)
+            : this(address, amountRaw is BigInteger raw ? ValidateRawAmount(raw, nameof(amountRaw)) : null, label, message)
+        {
+        }
+
+#if NET7_0_OR_GREATER
+        /// <summary>
+        /// Initializes a new instance of the <see cref="NanoAddress"/> class with a 128-bit unsigned raw amount.
+        /// </summary>
+        /// <param name="address">The lowercase Nano address of the payment receiver, with a nano_ or xrb_ prefix.</param>
+        /// <param name="amountRaw">The amount to transfer in raw units (1 XNO = 10^30 raw). Pass null to let the payer choose the amount.</param>
+        /// <param name="label">A reference label.</param>
+        /// <param name="message">A reference text or message.</param>
+        /// <exception cref="ArgumentException">Thrown when the address is null, empty, malformed, or has an invalid checksum.</exception>
+        public NanoAddress(string address, UInt128? amountRaw, string? label = null, string? message = null)
+            : this(address, amountRaw?.ToString(CultureInfo.InvariantCulture), label, message)
+        {
+        }
+#endif
+
+        private NanoAddress(string address, string? amount, string? label, string? message)
         {
             _address = NormalizeAddress(address);
-
-            if (amountRaw is BigInteger raw)
-            {
-                ValidateRawAmount(raw, nameof(amountRaw));
-                _amount = raw.ToString(CultureInfo.InvariantCulture);
-            }
+            _amount = amount;
 
             if (!string.IsNullOrEmpty(label))
             {
@@ -65,18 +86,38 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount converts to a value outside the range from 0 to 2^128 - 1 raw.</exception>
         public static NanoAddress FromXno(string address, decimal amountXno, string? label = null, string? message = null)
         {
+#if NET7_0_OR_GREATER
+            if (amountXno < 0 || amountXno > MAX_XNO_AMOUNT)
+                throw new ArgumentOutOfRangeException(nameof(amountXno), "The amount must be between 0 and 2^128 - 1 raw.");
+#endif
+
             decimal wholeXno = decimal.Truncate(amountXno);
-            // Scale all 28 possible fractional digits exactly in decimal, then finish the shift in BigInteger.
+            // Scale all 28 possible fractional digits exactly in decimal, then finish the shift in integer arithmetic.
             decimal scaledFraction = (amountXno - wholeXno) * 1e28m;
-            BigInteger amountRaw = (BigInteger)wholeXno * _rawPerXno + (BigInteger)scaledFraction * 100;
-            ValidateRawAmount(amountRaw, nameof(amountXno));
+#if NET7_0_OR_GREATER
+            UInt128 amountRaw = (UInt128)wholeXno * _rawPerXno + (UInt128)scaledFraction * 100;
             return new NanoAddress(address, amountRaw, label, message);
+#else
+            BigInteger amountRaw = (BigInteger)wholeXno * _rawPerXno + (BigInteger)scaledFraction * 100;
+            string amount = ValidateRawAmount(amountRaw, nameof(amountXno));
+            return new NanoAddress(address, amount, label, message);
+#endif
         }
 
-        private static void ValidateRawAmount(BigInteger amountRaw, string parameterName)
+#if NET7_0_OR_GREATER
+        private static UInt128 ValidateRawAmount(BigInteger amountRaw, string parameterName)
+#else
+        private static string ValidateRawAmount(BigInteger amountRaw, string parameterName)
+#endif
         {
             if (amountRaw.Sign < 0 || amountRaw > _maxRawAmount)
                 throw new ArgumentOutOfRangeException(parameterName, "The amount must be between 0 and 2^128 - 1 raw.");
+
+#if NET7_0_OR_GREATER
+            return (UInt128)amountRaw;
+#else
+            return amountRaw.ToString(CultureInfo.InvariantCulture);
+#endif
         }
 
         private static string NormalizeAddress(string address)

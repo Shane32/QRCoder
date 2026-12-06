@@ -159,6 +159,27 @@ public class NanoAddressTests
         generator.ToString().ShouldBe($"nano:{SAMPLE_ADDRESS}?amount={amount}");
     }
 
+#if NET7_0_OR_GREATER
+    [Fact]
+    public void nano_address_generator_omits_null_uint128_amount()
+    {
+        var generator = new PayloadGenerator.NanoAddress(SAMPLE_ADDRESS, (UInt128?)null);
+
+        generator.ToString().ShouldBe($"nano:{SAMPLE_ADDRESS}");
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("340282366920938463463374607431768211455")]
+    public void nano_address_generator_keeps_exact_uint128_amount(string amount)
+    {
+        var amountRaw = UInt128.Parse(amount, CultureInfo.InvariantCulture);
+        var generator = new PayloadGenerator.NanoAddress(SAMPLE_ADDRESS, amountRaw);
+
+        generator.ToString().ShouldBe($"nano:{SAMPLE_ADDRESS}?amount={amount}");
+    }
+#endif
+
     [Fact]
     public void nano_address_generator_should_skip_missing_amount_and_label()
     {
