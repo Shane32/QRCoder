@@ -1,3 +1,6 @@
+#if !NET35
+using System.Numerics;
+
 namespace QRCoder;
 
 public static partial class PayloadGenerator
@@ -7,6 +10,8 @@ public static partial class PayloadGenerator
     /// </summary>
     public class NanoAddress : Payload
     {
+        private static readonly BigInteger _rawPerXno = BigInteger.Pow(10, 30);
+        private static readonly BigInteger _maxRawAmount = (BigInteger.One << 128) - BigInteger.One;
         private readonly string _address;
         private readonly string? _amount, _label, _message;
 
@@ -15,24 +20,21 @@ public static partial class PayloadGenerator
         /// Generates a Nano payment payload (nano:address?amount=raw). QR Codes with this payload can open a Nano wallet.
         /// </summary>
         /// <param name="address">The Nano address of the payment receiver (e.g. nano_...).</param>
-        /// <param name="amount">The amount to transfer in raw, as an integer string (1 XNO = 10^30 raw). Raw amounts exceed the range of the built-in numeric types, so they are passed as a string of digits.</param>
+        /// <param name="amountRaw">The amount to transfer in raw units (1 XNO = 10^30 raw). Omit this argument to let the payer choose the amount.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
-        /// <exception cref="ArgumentException">Thrown when the address is null or empty, or when the amount is not an integer string of digits.</exception>
-        public NanoAddress(string address, string? amount = null, string? label = null, string? message = null)
+        /// <exception cref="ArgumentException">Thrown when the address is null or empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is outside the range from 0 to 2^128 - 1 raw.</exception>
+        public NanoAddress(string address, BigInteger? amountRaw = null, string? label = null, string? message = null)
         {
             if (string.IsNullOrEmpty(address))
                 throw new ArgumentException("The address is mandatory and has to be set.", nameof(address));
             _address = address;
 
-            if (!string.IsNullOrEmpty(amount))
+            if (amountRaw is BigInteger raw)
             {
-                foreach (char c in amount!)
-                {
-                    if (c < '0' || c > '9')
-                        throw new ArgumentException("The amount must be given in raw as an integer string of digits.", nameof(amount));
-                }
-                _amount = amount;
+                ValidateRawAmount(raw, nameof(amountRaw));
+                _amount = raw.ToString(CultureInfo.InvariantCulture);
             }
 
             if (!string.IsNullOrEmpty(label))
@@ -44,6 +46,32 @@ public static partial class PayloadGenerator
             {
                 _message = Uri.EscapeDataString(message);
             }
+        }
+
+        /// <summary>
+        /// Creates a Nano payment payload with an amount specified in Nano (XNO).
+        /// </summary>
+        /// <param name="address">The Nano address of the payment receiver (e.g. nano_...).</param>
+        /// <param name="amountXno">The amount to transfer in Nano (XNO). The payload expresses it in raw units (1 XNO = 10^30 raw).</param>
+        /// <param name="label">A reference label.</param>
+        /// <param name="message">A reference text or message.</param>
+        /// <returns>A Nano address payload.</returns>
+        /// <exception cref="ArgumentException">Thrown when the address is null or empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount converts to a value outside the range from 0 to 2^128 - 1 raw.</exception>
+        public static NanoAddress FromXno(string address, decimal amountXno, string? label = null, string? message = null)
+        {
+            decimal wholeXno = decimal.Truncate(amountXno);
+            // Scale all 28 possible fractional digits exactly in decimal, then finish the shift in BigInteger.
+            decimal scaledFraction = (amountXno - wholeXno) * 1e28m;
+            BigInteger amountRaw = (BigInteger)wholeXno * _rawPerXno + (BigInteger)scaledFraction * 100;
+            ValidateRawAmount(amountRaw, nameof(amountXno));
+            return new NanoAddress(address, amountRaw, label, message);
+        }
+
+        private static void ValidateRawAmount(BigInteger amountRaw, string parameterName)
+        {
+            if (amountRaw.Sign < 0 || amountRaw > _maxRawAmount)
+                throw new ArgumentOutOfRangeException(parameterName, "The amount must be between 0 and 2^128 - 1 raw.");
         }
 
         /// <summary>
@@ -72,3 +100,4 @@ public static partial class PayloadGenerator
         }
     }
 }
+#endif
