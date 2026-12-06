@@ -1,66 +1,92 @@
+#if HAS_SPAN
+using System.Buffers;
+using SegmentTrace = System.Span<ushort>;
+#else
+using SegmentTrace = ushort[];
+#endif
+
 namespace QRCoder;
 
 public partial class QRCodeGenerator
 {
     /// <summary>
-    /// Finds the shortest standard QR encoding of Latin-1 text using Numeric, Alphanumeric, and Byte modes.
+    /// Encodes a single-mode segment or plans the shortest mixed-mode encoding of Latin-1 text.
     /// </summary>
-    private sealed class OptimizedLatin1DataSegment : DataSegment
+    private readonly ref struct DataEncoder
     {
         // Version 40-L holds at most 7089 characters, even in Numeric mode.
         private const int MAX_CHARACTER_COUNT = 7089;
         private const int COST_UNITS_PER_BIT = 6;
-        private SegmentStart[]? _prefixSegments;
-        private int _plannedVersionGroup;
-        private int _bitLength;
+        // The starting index fits in 13 bits, leaving 3 bits for the mode (1, 2, or 4).
+        private const int INDEX_BITS = 13;
+        private const int INDEX_MASK = (1 << INDEX_BITS) - 1;
+#if HAS_SPAN
+        private const int MAX_STACK_ENTRIES = 512;
+#endif
 
-        public static bool CanEncode(string plainText) => IsValidISO(plainText);
+        private readonly DataSegment? _segment;
+        private readonly string _text;
+        private readonly SegmentTrace _trace;
 
-        public override EncodingMode EncodingMode => EncodingMode.Byte;
+        public EncodingMode EncodingMode => _segment?.EncodingMode ?? EncodingMode.Byte;
 
-        public OptimizedLatin1DataSegment(string plainText)
-            : base(plainText)
+        public DataEncoder(DataSegment segment)
         {
+            _segment = segment;
+            _text = segment.Text;
+            _trace = default!;
         }
 
-        public override int GetBitLength(int version)
+        private DataEncoder(string text, SegmentTrace trace)
         {
-            PlanSegments(version);
-            return _bitLength;
+            _text = text;
+            _trace = trace;
         }
 
-        private void PlanSegments(int version)
+        public static BitArray EncodeLatin1(string text, ECCLevel eccLevel, int requestedVersion, out ECCInfo eccInfo, out int dataEnd)
         {
-            // The optimal plan can change only when the character count fields change width.
-            int versionGroup = version < 10 ? 1 : version < 27 ? 10 : 27;
-            if (_plannedVersionGroup == versionGroup)
-                return;
+            int traceLength = text.Length <= MAX_CHARACTER_COUNT ? text.Length : 0;
+#if HAS_SPAN
+            // Keep the trace alive from version selection through writing the selected plan.
+            if (traceLength <= MAX_STACK_ENTRIES)
+                return EncodeData(new DataEncoder(text, stackalloc ushort[traceLength]), eccLevel, requestedVersion, out eccInfo, out dataEnd);
 
-            _plannedVersionGroup = versionGroup;
-            if (Text.Length > MAX_CHARACTER_COUNT)
+            ushort[] rented = ArrayPool<ushort>.Shared.Rent(traceLength);
+            try
             {
-                _bitLength = int.MaxValue;
-                return;
+                return EncodeData(new DataEncoder(text, rented.AsSpan(0, traceLength)), eccLevel, requestedVersion, out eccInfo, out dataEnd);
             }
+            finally
+            {
+                ArrayPool<ushort>.Shared.Return(rented);
+            }
+#else
+            return EncodeData(new DataEncoder(text, traceLength == 0 ? null! : new ushort[traceLength]), eccLevel, requestedVersion, out eccInfo, out dataEnd);
+#endif
+        }
 
-            _bitLength = 0;
-            if (Text.Length == 0)
-                return;
+        public int GetBitLength(int version)
+        {
+            if (_segment != null)
+                return _segment.GetBitLength(version);
+
+            if (_text.Length > MAX_CHARACTER_COUNT)
+                return int.MaxValue;
 
             int numericHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Numeric) * COST_UNITS_PER_BIT;
             int alphanumericHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Alphanumeric) * COST_UNITS_PER_BIT;
             int byteHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Byte) * COST_UNITS_PER_BIT;
-            SegmentStart[] prefixSegments = _prefixSegments ??= new SegmentStart[Text.Length];
+            int bitLength = 0;
 
             // Even the largest symbol in each version group runs out of data bits before
             // any segment can exceed its mode's character count field.
             var numeric = new ActiveSegment();
             var alphanumeric = new ActiveSegment();
             var bytes = new ActiveSegment();
-            for (int i = 0; i < Text.Length; i++)
+            for (int i = 0; i < _text.Length; i++)
             {
-                int prefixCost = _bitLength * COST_UNITS_PER_BIT;
-                char c = Text[i];
+                int prefixCost = bitLength * COST_UNITS_PER_BIT;
+                char c = _text[i];
                 bytes.AddCharacter(i, prefixCost + byteHeaderCost, 8 * COST_UNITS_PER_BIT);
                 ActiveSegment best = bytes;
                 EncodingMode mode = EncodingMode.Byte;
@@ -96,49 +122,53 @@ public partial class QRCodeGenerator
                 // Round only when ending a segment. While it is open, the character
                 // costs are exactly 10/3, 11/2, and 8 bits, so the cheapest open
                 // segment in each mode stays cheapest when extended.
-                _bitLength = (best.Cost + COST_UNITS_PER_BIT - 1) / COST_UNITS_PER_BIT;
-                prefixSegments[i] = new SegmentStart(best.Start, mode);
+                bitLength = (best.Cost + COST_UNITS_PER_BIT - 1) / COST_UNITS_PER_BIT;
+                _trace[i] = (ushort)(best.Start | ((int)mode << INDEX_BITS));
             }
+
+            return bitLength;
         }
 
-        public override int WriteTo(BitArray bitArray, int startIndex, int version)
+        public int WriteTo(BitArray bitArray, int version, int bitLength)
         {
-            PlanSegments(version);
-            int endIndex = startIndex + _bitLength;
-            int bitIndex = endIndex;
+            if (_segment != null)
+                return _segment.WriteTo(bitArray, 0, version);
+
+            int bitIndex = bitLength;
 
             // Follow the optimal prefix choices backward and write each segment
             // directly at its final offset.
-            for (int end = Text.Length; end > 0;)
+            for (int end = _text.Length; end > 0;)
             {
-                SegmentStart segment = _prefixSegments![end - 1];
-                int length = end - segment.Index;
-                switch (segment.Mode)
+                ushort entry = _trace[end - 1];
+                int start = entry & INDEX_MASK;
+                int length = end - start;
+                switch ((EncodingMode)(entry >> INDEX_BITS))
                 {
                     case EncodingMode.Numeric:
                         bitIndex -= NumericDataSegment.GetBitLength(length, version);
-                        NumericDataSegment.WriteTo(Text, segment.Index, length, bitArray, bitIndex, version);
+                        NumericDataSegment.WriteTo(_text, start, length, bitArray, bitIndex, version);
                         break;
                     case EncodingMode.Alphanumeric:
                         bitIndex -= AlphanumericDataSegment.GetBitLength(length, version);
-                        AlphanumericDataSegment.WriteTo(Text, segment.Index, length, bitArray, bitIndex, version);
+                        AlphanumericDataSegment.WriteTo(_text, start, length, bitArray, bitIndex, version);
                         break;
                     case EncodingMode.Byte:
                         bitIndex -= GetSegmentHeaderLength(version, EncodingMode.Byte) + length * 8;
                         int index = WriteSegmentHeader(EncodingMode.Byte, length, version, bitArray, bitIndex);
-                        for (int i = segment.Index; i < end; i++)
+                        for (int i = start; i < end; i++)
                         {
-                            index = DecToBin(Text[i], 8, bitArray, index);
+                            index = DecToBin(_text[i], 8, bitArray, index);
                         }
                         break;
                     default:
                         throw new InvalidOperationException("Unsupported encoding mode");
                 }
-                end = segment.Index;
+                end = start;
             }
 
-            System.Diagnostics.Debug.Assert(bitIndex == startIndex);
-            return endIndex;
+            System.Diagnostics.Debug.Assert(bitIndex == 0);
+            return bitLength;
         }
 
         private struct ActiveSegment
@@ -160,12 +190,6 @@ public partial class QRCodeGenerator
             }
 
             public void Reset() => Cost = int.MaxValue;
-        }
-
-        private readonly struct SegmentStart(int index, EncodingMode mode)
-        {
-            public int Index { get; } = index;
-            public EncodingMode Mode { get; } = mode;
         }
     }
 }

@@ -620,6 +620,19 @@ public class QRGeneratorTests
     }
 
     [Fact]
+    public void can_encode_a_late_mode_switch_near_maximum_capacity()
+    {
+        string payload = new string('1', 7080) + "a";
+        using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.L);
+        qr.Version.ShouldBe(40);
+
+        DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qr), null);
+        decoded.ShouldNotBeNull();
+        decoded.Text.ShouldBe(payload);
+        decoded.ECLevel.ShouldBe("L");
+    }
+
+    [Fact]
     public void can_encode_byte()
     {
         var gen = new QRCodeGenerator();
