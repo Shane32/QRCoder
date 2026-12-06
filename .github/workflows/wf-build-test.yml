@@ -22,6 +22,7 @@ jobs:
           - { name: ".NET Core 3.1", framework: "netcoreapp3.1", coverage: true, no-build: true, sdk: "3.1.x" }
           - { name: ".NET 5.0 Windows", framework: "net5.0-windows", coverage: true, no-build: true, sdk: "5.0.x" }
           - { name: ".NET 6.0 Windows", framework: "net6.0-windows", coverage: true, no-build: true, sdk: "6.0.x" }
+          - { name: ".NET 7.0 Windows", framework: "net7.0-windows", coverage: true, no-build: true, sdk: "7.0.x" }
 
     steps:
     - name: Checkout code

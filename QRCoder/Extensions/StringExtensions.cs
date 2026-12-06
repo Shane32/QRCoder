@@ -90,12 +90,14 @@ internal static class StringExtensions
     /// Appends an interpolated string using invariant culture formatting.
     /// The handler writes directly to <paramref name="sb"/> during interpolation, without an intermediate string on .NET 6+.
     /// </summary>
+#pragma warning disable IDE0060 // The handler writes to the receiver before this method runs.
     internal static void AppendInvariant(
         this StringBuilder sb,
         [InterpolatedStringHandlerArgument(nameof(sb))] ref InvariantInterpolatedStringHandler handler)
     {
         // The handler has already appended the interpolated string to sb.
     }
+#pragma warning restore IDE0060
 
     /// <summary>
     /// Appends an integer value to the StringBuilder using invariant culture formatting.
