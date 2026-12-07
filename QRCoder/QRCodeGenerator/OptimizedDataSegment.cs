@@ -27,6 +27,14 @@ public partial class QRCodeGenerator
 #endif
 
         /// <summary>
+        /// Checks if the given string can be encoded using optimized Latin-1 encoding.
+        /// Returns true if all characters are within the ISO-8859-1 range (0x00-0xFF).
+        /// </summary>
+        /// <param name="plainText">The text to check</param>
+        /// <returns>True if the text can be encoded as ISO-8859-1, false otherwise</returns>
+        public static bool CanEncode(string plainText) => IsValidISO(plainText);
+
+        /// <summary>
         /// Gets the encoding mode (used only for DataTooLongException)
         /// </summary>
         public override EncodingMode EncodingMode => EncodingMode.Byte;
@@ -34,19 +42,11 @@ public partial class QRCodeGenerator
         /// <summary>
         /// Initializes a new instance of the <see cref="OptimizedLatin1DataSegment"/> class.
         /// </summary>
-        /// <param name="text">The text to encode with optimized mode switching</param>
-        public OptimizedLatin1DataSegment(string text)
-            : base(text)
+        /// <param name="plainText">The text to encode with optimized mode switching</param>
+        public OptimizedLatin1DataSegment(string plainText)
+            : base(plainText)
         {
         }
-
-        /// <summary>
-        /// Checks if the given string can be encoded using optimized Latin-1 encoding.
-        /// Returns true if all characters are within the ISO-8859-1 range (0x00-0xFF).
-        /// </summary>
-        /// <param name="text">The text to check</param>
-        /// <returns>True if the text can be encoded as ISO-8859-1, false otherwise</returns>
-        public static bool CanEncode(string text) => IsValidISO(text);
 
         /// <summary>
         /// Calculates the total bit length for this segment when encoded for a specific QR code version.
