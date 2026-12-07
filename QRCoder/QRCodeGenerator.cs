@@ -171,8 +171,8 @@ public partial class QRCodeGenerator : IDisposable
         // Use a static throw-helper to avoid allocating a closure on the success path.
         static Exceptions.DataTooLongException DataTooLong(EncodingMode encoding, ECCLevel eccLevel, int version)
         {
-            int maxSizeByte = CapacityTables.GetVersionInfo(version).Details.First(x => x.ErrorCorrectionLevel == eccLevel).CapacityDict[encoding];
-            return new Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
+            int capacity = CapacityTables.GetCharacterCapacity(version, eccLevel, encoding);
+            return new Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, capacity);
         }
     }
 
@@ -216,10 +216,8 @@ public partial class QRCodeGenerator : IDisposable
             //Version was passed as fixed version via parameter. Thus let's check if chosen version is valid.
             if (minVersion < version)
             {
-                bool matchedEncoding = CapacityTables.GetVersionInfo(version).Details
-                    .First(x => (x.ErrorCorrectionLevel == eccLevel || (eccLevel == ECCLevel.Default && x.ErrorCorrectionLevel == ECCLevel.L)))
-                    .CapacityDict.TryGetValue(encoding, out int maxSizeByte);
-                if (!matchedEncoding)
+                int maxSizeByte = CapacityTables.GetCharacterCapacity(version, eccLevel, encoding);
+                if (maxSizeByte < 0)
                     throw new InvalidOperationException("Required encoding is not supported for this version.");
                 throw new QRCoder.Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
             }
