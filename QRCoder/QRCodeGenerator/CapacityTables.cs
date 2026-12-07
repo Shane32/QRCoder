@@ -96,27 +96,27 @@ public partial class QRCodeGenerator
         /// Retrieves the error correction information for a specific QR code version and error correction level.
         /// </summary>
         /// <param name="version">The version of the QR code (1 to 40, or -1 to -4 for M1 to M4).</param>
-        /// <param name="level">The desired error correction level (L, M, Q, or H). Use <see cref="ECCLevel.Default"/> for M1.</param>
+        /// <param name="eccLevel">The desired error correction level (L, M, Q, or H). Use <see cref="ECCLevel.Default"/> for M1.</param>
         /// <returns>
         /// An <see cref="ECCInfo"/> object containing the total number of data codewords, ECC per block,
         /// block group details, and other parameters required for encoding error correction data.
         /// </returns>
         /// <exception cref="InvalidOperationException">The version is out of range or the Micro QR version has no entry for the specified level.</exception>
-        public static ECCInfo GetEccInfo(int version, ECCLevel level)
+        public static ECCInfo GetEccInfo(int version, ECCLevel eccLevel)
         {
             if (version is >= 1 and <= 40)
             {
-                int i = GetEccOffset(version, level);
-                return new ECCInfo(version, level, _eccTable[i], _eccTable[i + 1], _eccTable[i + 2], _eccTable[i + 3], _eccTable[i + 4], _eccTable[i + 5]);
+                int i = GetEccOffset(version, eccLevel);
+                return new ECCInfo(version, eccLevel, _eccTable[i], _eccTable[i + 1], _eccTable[i + 2], _eccTable[i + 3], _eccTable[i + 4], _eccTable[i + 5]);
             }
 
             foreach (ECCInfo info in _microEccTable)
             {
-                if (info.Version == version && info.ErrorCorrectionLevel == level)
+                if (info.Version == version && info.ErrorCorrectionLevel == eccLevel)
                     return info;
             }
 
-            throw new InvalidOperationException($"Version {version} has no error correction parameters for level {level}.");
+            throw new InvalidOperationException($"Version {version} has no error correction parameters for level {eccLevel}.");
         }
 
         /// <summary>
