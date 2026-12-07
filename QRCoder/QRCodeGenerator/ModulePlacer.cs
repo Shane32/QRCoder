@@ -174,7 +174,7 @@ public partial class QRCodeGenerator
 
 #if HAS_SPAN
             Debug.Assert(size <= 177, "Standard QR codes have at most 177 columns.");
-            Span<int> columnState = ((Span<int>)stackalloc int[177]).Slice(0, size);
+            Span<int> columnState = ((Span<int>)stackalloc int[256]).Slice(0, size);
 #else
             int[] columnState = new int[size];
 #endif
