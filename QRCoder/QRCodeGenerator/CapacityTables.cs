@@ -93,13 +93,14 @@ public partial class QRCodeGenerator
         private static int GetEccOffset(int version, ECCLevel level) => ((version - 1) * 4 + (int)level) * 6;
 
         /// <summary>
-        /// Gets the data capacity and error correction block parameters for a symbol.
+        /// Retrieves the error correction information for a specific QR code version and error correction level.
         /// </summary>
-        /// <param name="version">The symbol version, 1 to 40 for standard QR or -1 to -4 for Micro QR.</param>
-        /// <param name="level">
-        /// The symbol's error correction level. Use L, M, Q, or H for standard QR and <see cref="ECCLevel.Default"/> for M1.
-        /// </param>
-        /// <returns>The data bit count, parity codewords per block, and Reed-Solomon block groups.</returns>
+        /// <param name="version">The version of the QR code (1 to 40, or -1 to -4 for M1 to M4).</param>
+        /// <param name="level">The desired error correction level (L, M, Q, or H). Use <see cref="ECCLevel.Default"/> for M1.</param>
+        /// <returns>
+        /// An <see cref="ECCInfo"/> object containing the total number of data codewords, ECC per block,
+        /// block group details, and other parameters required for encoding error correction data.
+        /// </returns>
         /// <exception cref="InvalidOperationException">The version is out of range or the Micro QR version has no entry for the specified level.</exception>
         public static ECCInfo GetEccInfo(int version, ECCLevel level)
         {
@@ -119,20 +120,26 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Gets the number of bits needed to fill the remaining modules after placing data and error correction codewords.
+        /// Retrieves the number of remainder bits required for a specific QR code version.
+        /// Remainder bits fill the modules left after placing the data and error correction codewords.
         /// </summary>
-        /// <param name="version">The symbol version, 1 to 40 for standard QR or -1 to -4 for Micro QR.</param>
-        /// <returns>The number of remainder bits, which is always zero for Micro QR.</returns>
+        /// <param name="version">The version of the QR code (1 to 40, or -1 to -4 for M1 to M4).</param>
+        /// <returns>
+        /// The number of remainder bits (0 to 7) that must be appended to the encoded bit stream.
+        /// </returns>
         public static int GetRemainderBits(int version) => version < 0 ? 0 : _remainderBits[version - 1];
 
         /// <summary>
-        /// Finds the smallest standard QR version that fits a single segment of the given length and mode.
+        /// Determines the minimum standard QR code version required to encode a given amount of data with a specific encoding mode and error correction level.
+        /// If no suitable version is found, it throws an exception indicating that the data length exceeds the maximum capacity for the given settings.
         /// </summary>
         /// <param name="length">The number of encoded bytes in byte mode, or the number of characters in other modes.</param>
-        /// <param name="mode">The encoding mode of the segment.</param>
-        /// <param name="level">The error correction level (L, M, Q, or H).</param>
-        /// <returns>The smallest standard QR version that fits the segment.</returns>
-        /// <exception cref="Exceptions.DataTooLongException">No standard QR version can accommodate the specified length.</exception>
+        /// <param name="mode">The encoding mode (e.g., Numeric, Alphanumeric, Byte).</param>
+        /// <param name="level">The error correction level (e.g., Low, Medium, Quartile, High).</param>
+        /// <returns>The minimum version of the QR code that can accommodate the given data and settings.</returns>
+        /// <exception cref="QRCoder.Exceptions.DataTooLongException">
+        /// Thrown when the data length exceeds the maximum capacity for the specified encoding mode and error correction level.
+        /// </exception>
         public static int CalculateMinimumVersion(int length, EncodingMode mode, ECCLevel level)
         {
             int capacity = 0;
@@ -146,12 +153,13 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Finds the smallest standard QR version that fits the segment's full encoded bit length.
+        /// Attempts to determine the minimum QR code version required to encode a data segment with a specific error correction level.
+        /// This method accounts for version-dependent count indicator widths and mode-switching thresholds when calculating the total bit length.
         /// </summary>
-        /// <param name="segment">The segment to encode, which may contain multiple encoding modes.</param>
-        /// <param name="level">The error correction level (L, M, Q, or H).</param>
-        /// <param name="version">The smallest fitting version (1 to 40) on success, or zero if no version fits.</param>
-        /// <returns><see langword="true"/> if a version fits the segment, otherwise <see langword="false"/>.</returns>
+        /// <param name="segment">The data segment to be encoded, which may contain multiple encoding modes.</param>
+        /// <param name="level">The error correction level (e.g., Low, Medium, Quartile, High).</param>
+        /// <param name="version">When this method returns, contains the minimum version number (1-40) that can accommodate the data segment, or 0 if no suitable version was found.</param>
+        /// <returns><see langword="true"/> if a suitable QR code version was found, otherwise <see langword="false"/>.</returns>
         public static bool TryCalculateMinimumVersion(DataSegment segment, ECCLevel level, out int version)
         {
             int segmentBits = 0;
@@ -169,13 +177,15 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Finds the smallest Micro QR version that fits a single segment of the given length and mode.
+        /// Determines the minimum Micro QR code version required to encode a given amount of data with a specific encoding mode and error correction level.
         /// </summary>
         /// <param name="length">The number of encoded bytes in byte mode, or the number of characters in other modes.</param>
-        /// <param name="mode">The encoding mode of the segment.</param>
+        /// <param name="mode">The encoding mode (e.g., Numeric, Alphanumeric, Byte).</param>
         /// <param name="level">The error correction level. <see cref="ECCLevel.Default"/> considers M1 and level L for M2 through M4.</param>
-        /// <returns>The smallest fitting Micro QR version, represented as -1 for M1 through -4 for M4.</returns>
-        /// <exception cref="Exceptions.DataTooLongException">No Micro QR version can accommodate the specified length, mode, and level.</exception>
+        /// <returns>The minimum version of the QR code (-1 to -4) that can accommodate the given data and settings.</returns>
+        /// <exception cref="QRCoder.Exceptions.DataTooLongException">
+        /// Thrown when no Micro QR version can accommodate the specified length, encoding mode, and error correction level.
+        /// </exception>
         public static int CalculateMinimumMicroVersion(int length, EncodingMode mode, ECCLevel level)
         {
             int capacity = 0;
