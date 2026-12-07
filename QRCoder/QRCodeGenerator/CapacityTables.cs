@@ -159,8 +159,8 @@ public partial class QRCodeGenerator
         /// </summary>
         /// <param name="segment">The data segment to be encoded, which may contain multiple encoding modes.</param>
         /// <param name="eccLevel">The error correction level (e.g., Low, Medium, Quartile, High).</param>
-        /// <param name="version">When this method returns, contains the minimum version number (1-40) that can accommodate the data segment, or 0 if no suitable version was found.</param>
-        /// <returns><see langword="true"/> if a suitable QR code version was found, otherwise <see langword="false"/>.</returns>
+        /// <param name="version">When this method returns, contains the minimum version number (1-40) that can accommodate the data segment if a suitable version was found; otherwise, 0.</param>
+        /// <returns><see langword="true"/> if a suitable QR code version was found; otherwise, <see langword="false"/>.</returns>
         public static bool TryCalculateMinimumVersion(DataSegment segment, ECCLevel eccLevel, out int version)
         {
             int segmentBits = 0;
