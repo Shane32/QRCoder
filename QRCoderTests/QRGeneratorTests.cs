@@ -115,6 +115,7 @@ public class QRGeneratorTests
 #if !NETFRAMEWORK // [Theory] is not supported in xunit < 2.0.0
     [Theory]
     [InlineData("54321", ECCLevel.Default, "ZfnO93tpy9jjaACKXue2VsACXxY", 11)] //verified
+    [InlineData("3", ECCLevel.Default, "Zrp4VGjnF2nj/zQCqSz7g8x6OXg", 11)] // Micro QR mask IDs 1 and 3 tie at 85, so mask 1 wins.
     [InlineData("00000000", ECCLevel.M, "lEBc3nKaK0UpMfenT5FTX02Zgfg", 13)] //verified
     [InlineData("123456789", ECCLevel.L, "gCY4Cj1uLhI/0JjWG1F9kC4S1+I", 13)] //verified
     [InlineData("abcd56789012345", ECCLevel.L, "kqcKfCCdu1VTjjtsmK4iBav9FTs", 17)] //verified
