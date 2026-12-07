@@ -28,8 +28,15 @@ public partial class QRCodeGenerator
         private readonly string _text;
         private readonly SegmentTrace _trace;
 
+        /// <summary>
+        /// Gets the mode used in capacity errors. Mixed-mode Latin-1 input uses the Byte mode capacity.
+        /// </summary>
         public EncodingMode EncodingMode => _segment?.EncodingMode ?? EncodingMode.Byte;
 
+        /// <summary>
+        /// Initializes an encoder that uses a single data segment for sizing and writing.
+        /// </summary>
+        /// <param name="segment">The segment to encode.</param>
         public DataEncoder(DataSegment segment)
         {
             _segment = segment;
@@ -43,6 +50,17 @@ public partial class QRCodeGenerator
             _trace = trace;
         }
 
+        /// <summary>
+        /// Selects a QR code version and writes the shortest supported encoding of the Latin-1 text.
+        /// </summary>
+        /// <param name="text">The Latin-1 text to encode.</param>
+        /// <param name="eccLevel">The resolved error correction level.</param>
+        /// <param name="requestedVersion">A version from 1 to 40, or -1 to select the smallest fitting version.</param>
+        /// <param name="eccInfo">The capacity and error correction parameters for the selected version.</param>
+        /// <param name="dataEnd">The bit offset immediately after the encoded payload.</param>
+        /// <returns>The data buffer with the encoded payload.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The requested version is invalid.</exception>
+        /// <exception cref="Exceptions.DataTooLongException">The text exceeds the applicable capacity.</exception>
         public static BitArray EncodeLatin1(string text, ECCLevel eccLevel, int requestedVersion, out ECCInfo eccInfo, out int dataEnd)
         {
             int traceLength = text.Length <= MAX_CHARACTER_COUNT ? text.Length : 0;
@@ -65,6 +83,11 @@ public partial class QRCodeGenerator
 #endif
         }
 
+        /// <summary>
+        /// Measures the encoded payload and records the selected segment boundaries for mixed-mode input.
+        /// </summary>
+        /// <param name="version">The standard QR code version that determines the segment header widths.</param>
+        /// <returns>The total number of bits including segment headers, or <see cref="int.MaxValue"/> if the Latin-1 text exceeds the maximum character count.</returns>
         public int GetBitLength(int version)
         {
             if (_segment != null)
@@ -129,6 +152,13 @@ public partial class QRCodeGenerator
             return bitLength;
         }
 
+        /// <summary>
+        /// Writes the encoded payload starting at bit zero.
+        /// </summary>
+        /// <param name="bitArray">The destination bit buffer.</param>
+        /// <param name="version">The selected standard QR code version.</param>
+        /// <param name="bitLength">The payload length returned by <see cref="GetBitLength"/> for the selected version group.</param>
+        /// <returns>The bit offset immediately after the encoded payload.</returns>
         public int WriteTo(BitArray bitArray, int version, int bitLength)
         {
             if (_segment != null)
@@ -173,11 +203,27 @@ public partial class QRCodeGenerator
 
         private struct ActiveSegment
         {
+            /// <summary>
+            /// Gets the unrounded cost of the current candidate in sixths of a bit.
+            /// </summary>
             public int Cost { get; private set; }
+
+            /// <summary>
+            /// Gets the index of the first character in the current candidate.
+            /// </summary>
             public int Start { get; private set; }
 
+            /// <summary>
+            /// Initializes the state with no active candidate.
+            /// </summary>
             public ActiveSegment() => Cost = int.MaxValue;
 
+            /// <summary>
+            /// Keeps the cheaper of starting a new candidate and extending the current one.
+            /// </summary>
+            /// <param name="index">The character index where a new segment would start.</param>
+            /// <param name="newSegmentCost">The cost of the preceding prefix and the new segment header in sixths of a bit.</param>
+            /// <param name="characterCost">The cost of encoding the current character in sixths of a bit.</param>
             public void AddCharacter(int index, int newSegmentCost, int characterCost)
             {
                 if (newSegmentCost < Cost)
@@ -189,6 +235,9 @@ public partial class QRCodeGenerator
                 Cost += characterCost;
             }
 
+            /// <summary>
+            /// Discards the candidate when the mode cannot encode the current character.
+            /// </summary>
             public void Reset() => Cost = int.MaxValue;
         }
     }
