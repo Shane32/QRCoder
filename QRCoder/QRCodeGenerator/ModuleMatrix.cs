@@ -164,7 +164,7 @@ public partial class QRCodeGenerator
 
                 while (span.Length >= 2)
                 {
-                    span[0] = (byte)((span[0] >> 4) | ((span[1] & 15) << (8 - 4)));
+                    span[0] = unchecked((byte)((span[0] >>> 4) | (span[1] << (8 - 4))));
                     span = span[1..];
                 }
 
@@ -173,7 +173,7 @@ public partial class QRCodeGenerator
 #endif
             for (int i = 1; i < ByteLength; i++)
             {
-                target[i - 1] = (byte)((target[i - 1] >>> 4) | ((target[i] & 15) << (8 - 4)));
+                target[i - 1] = unchecked((byte)((target[i - 1] >>> 4) | (target[i] << (8 - 4))));
             }
 #endif
         }
