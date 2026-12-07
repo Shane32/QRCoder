@@ -11,36 +11,22 @@ public partial class QRCodeGenerator
         /// is encoded into two small rectangular areas near the bottom left and top right corners outside the timing patterns.
         /// </summary>
         /// <param name="qrCode">The QR code data structure to modify.</param>
-        /// <param name="versionStr">The bit array containing the version information.</param>
-        /// <param name="offset">Indicates whether an offset should be applied to the version information placement.</param>
-        public static void PlaceVersion(QRCodeData qrCode, BitArray versionStr, bool offset)
+        /// <param name="versionCodeword">The 18-bit version codeword.</param>
+        public static void PlaceVersion(QRCodeData qrCode, VersionCodeword versionCodeword)
         {
-            int offsetValue = offset ? 4 : 0;
-            int size = qrCode.ModuleMatrix.Count - offsetValue - offsetValue;
+            const int offset = 4; // The standard QR quiet zone is four modules wide.
+            int size = qrCode.ModuleMatrix.Count - 2 * offset;
 
-            // Loop through each module position intended for version information, placed adjacent to the separators.
+            // The three-module strip starts at size - 11, just before the eight modules for the finder pattern and separator.
+            // Read from the least significant bit, three bits per column in the bottom-left strip.
+            // Swap row and column for the top-right copy.
             for (int x = 0; x < 6; x++)
             {
                 for (int y = 0; y < 3; y++)
                 {
-                    // Apply the version bits to the corresponding modules on the matrix, mapping the bits from the versionStr array.
-                    qrCode.ModuleMatrix[y + size - 11 + offsetValue][x + offsetValue] = versionStr[17 - (x * 3 + y)];
-                    qrCode.ModuleMatrix[x + offsetValue][y + size - 11 + offsetValue] = versionStr[17 - (x * 3 + y)];
-                }
-            }
-        }
-
-        public static void PlaceVersion(ModuleMatrix qrCode, BitArray versionStr)
-        {
-            int size = qrCode.Size;
-
-            // Loop through each module position intended for version information, placed adjacent to the separators.
-            for (int x = 0; x < 6; x++)
-            {
-                for (int y = 0; y < 3; y++)
-                {
-                    // Apply the version bits to the corresponding modules on the matrix, mapping the bits from the versionStr array.
-                    qrCode[y + size - 11, x] = qrCode[x, y + size - 11] = versionStr[17 - (x * 3 + y)];
+                    bool bit = versionCodeword.GetBit(x * 3 + y);
+                    qrCode.ModuleMatrix[y + size - 11 + offset][x + offset] = bit;
+                    qrCode.ModuleMatrix[x + offset][y + size - 11 + offset] = bit;
                 }
             }
         }
@@ -49,11 +35,12 @@ public partial class QRCodeGenerator
         /// Places the format information on the QR code, encoding the error correction level and mask pattern used.
         /// </summary>
         /// <param name="qrCode">The QR code data structure to modify.</param>
-        /// <param name="formatStr">The bit array containing the format information.</param>
-        public static void PlaceFormat(QRCodeData qrCode, BitArray formatStr)
+        /// <param name="formatCodeword">The 15-bit format codeword.</param>
+        public static void PlaceFormat(QRCodeData qrCode, FormatCodeword formatCodeword)
         {
             const int offsetValue = 4;
 
+            // In both tables, i counts from the least significant bit and coordinates exclude the quiet zone.
             // Standard QR Code Format Positions:
             //
             //    { x1, y1, x2, y2 }          i
@@ -94,9 +81,6 @@ public partial class QRCodeGenerator
             //     13   { 2, 8 }
             //     14   { 1, 8 }
 
-            // The bit pattern is considered an entire 'word' and LSB goes in position 0
-            // So, we need to reverse the order of the generated bit pattern, hence the (14 - i) below
-
             // Negative versions indicate Micro QR codes.
             if (qrCode.Version < 0)
             {
@@ -107,7 +91,7 @@ public partial class QRCodeGenerator
                     int y1 = i < 8 ? i + 1 : 8;
 
                     // Micro QR only uses one set of format positions, no duplication.
-                    qrCode.ModuleMatrix[y1 + offsetValue][x1 + offsetValue] = formatStr[14 - i];
+                    qrCode.ModuleMatrix[y1 + offsetValue][x1 + offsetValue] = formatCodeword.GetBit(i);
                 }
             }
             else
@@ -116,19 +100,26 @@ public partial class QRCodeGenerator
 
                 for (int i = 0; i < 15; i++)
                 {
-                    // Standard QR format positions
+                    // The copy by the top-left finder pattern skips row and column 6 for the timing patterns.
                     int x1 = i < 8 ? 8 : i == 8 ? 7 : 14 - i;
                     int y1 = i < 6 ? i : i < 7 ? i + 1 : 8;
+                    // The second copy runs along row 8 on the right, then down column 8 at the bottom.
                     int x2 = i < 8 ? size - 1 - i : 8;
                     int y2 = i < 8 ? 8 : size - (15 - i);
 
                     qrCode.ModuleMatrix[y1 + offsetValue][x1 + offsetValue] =
-                    qrCode.ModuleMatrix[y2 + offsetValue][x2 + offsetValue] = formatStr[14 - i];
+                    qrCode.ModuleMatrix[y2 + offsetValue][x2 + offsetValue] = formatCodeword.GetBit(i);
                 }
             }
         }
 
-        public static void PlaceFormat(ModuleMatrix qrCode, int version, BitArray formatStr)
+        /// <summary>
+        /// Places the format information in the matrix used to score a standard QR mask candidate.
+        /// </summary>
+        /// <param name="qrCode">The candidate matrix, whose coordinates exclude the quiet zone.</param>
+        /// <param name="version">The standard QR code version (1 to 40).</param>
+        /// <param name="formatCodeword">The 15-bit format codeword.</param>
+        public static void PlaceFormat(ModuleMatrix qrCode, int version, FormatCodeword formatCodeword)
         {
             // Micro QR scores only the symbol edges and writes format bits to the final symbol.
             Debug.Assert(version > 0);
@@ -136,13 +127,13 @@ public partial class QRCodeGenerator
             int size = qrCode.Size;
             for (int i = 0; i < 15; i++)
             {
-                // Standard QR format positions
+                // Standard QR format positions, starting with the least significant bit.
                 int x1 = i < 8 ? 8 : i == 8 ? 7 : 14 - i;
                 int y1 = i < 6 ? i : i < 7 ? i + 1 : 8;
                 int x2 = i < 8 ? size - 1 - i : 8;
                 int y2 = i < 8 ? 8 : size - (15 - i);
 
-                qrCode[y1, x1] = qrCode[y2, x2] = formatStr[14 - i];
+                qrCode[y1, x1] = qrCode[y2, x2] = formatCodeword.GetBit(i);
             }
         }
 
@@ -162,13 +153,6 @@ public partial class QRCodeGenerator
 
             int size = qrCode.ModuleMatrix.Count - 8;
 
-            BitArray? versionString = null;
-            if (version >= 7)
-            {
-                versionString = new BitArray(18);
-                GetVersionString(versionString, version);
-            }
-
             // Temporary QRCodeData object to test different mask patterns without altering the original.
             using var copy = new ModuleMatrix(qrCode.ModuleMatrix.Count - 8);
 
@@ -179,21 +163,13 @@ public partial class QRCodeGenerator
             int[] columnState = new int[size];
 #endif
 
-            var formatStr = new BitArray(15);
             for (int maskPattern = 0; maskPattern < 8; maskPattern++)
             {
                 // Reset the temporary QR code to the current state of the actual QR code.
                 copy.CopyFrom(qrCode);
 
                 // Place format information using the current mask pattern.
-                GetFormatString(formatStr, version, eccLevel, maskPattern);
-                PlaceFormat(copy, version, formatStr);
-
-                // Place version information if applicable.
-                if (versionString != null) // aka if (version >= 7)
-                {
-                    PlaceVersion(copy, versionString);
-                }
+                PlaceFormat(copy, version, FormatCodeword.Create(version, eccLevel, maskPattern));
 
                 // Apply the mask pattern and calculate the score.
                 MaskPattern pattern = MaskPattern.Patterns[maskPattern];
