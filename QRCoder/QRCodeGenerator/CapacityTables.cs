@@ -135,22 +135,22 @@ public partial class QRCodeGenerator
         /// If no suitable version is found, it throws an exception indicating that the data length exceeds the maximum capacity for the given settings.
         /// </summary>
         /// <param name="length">The number of encoded bytes in byte mode, or the number of characters in other modes.</param>
-        /// <param name="mode">The encoding mode (e.g., Numeric, Alphanumeric, Byte).</param>
-        /// <param name="level">The error correction level (e.g., Low, Medium, Quartile, High).</param>
+        /// <param name="encMode">The encoding mode (e.g., Numeric, Alphanumeric, Byte).</param>
+        /// <param name="eccLevel">The error correction level (e.g., Low, Medium, Quartile, High).</param>
         /// <returns>The minimum version of the QR code that can accommodate the given data and settings.</returns>
         /// <exception cref="QRCoder.Exceptions.DataTooLongException">
         /// Thrown when the data length exceeds the maximum capacity for the specified encoding mode and error correction level.
         /// </exception>
-        public static int CalculateMinimumVersion(int length, EncodingMode mode, ECCLevel level)
+        public static int CalculateMinimumVersion(int length, EncodingMode encMode, ECCLevel eccLevel)
         {
             int capacity = 0;
             for (int version = 1; version <= 40; version++)
             {
-                capacity = GetCharacterCapacity(GetEccInfo(version, level), mode);
+                capacity = GetCharacterCapacity(GetEccInfo(version, eccLevel), encMode);
                 if (length <= capacity)
                     return version;
             }
-            throw new Exceptions.DataTooLongException(level.ToString(), mode.ToString(), capacity);
+            throw new Exceptions.DataTooLongException(eccLevel.ToString(), encMode.ToString(), capacity);
         }
 
         /// <summary>
