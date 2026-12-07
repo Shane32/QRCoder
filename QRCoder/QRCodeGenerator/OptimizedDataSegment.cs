@@ -10,9 +10,9 @@ namespace QRCoder;
 public partial class QRCodeGenerator
 {
     /// <summary>
-    /// Encodes a single-mode segment or plans the shortest mixed-mode encoding of Latin-1 text.
+    /// Finds the shortest standard QR encoding of Latin-1 text using Numeric, Alphanumeric, and Byte modes.
     /// </summary>
-    private readonly ref struct DataEncoder
+    private sealed class OptimizedLatin1DataSegment : DataSegment
     {
         // Version 40-L holds at most 7089 characters, even in Numeric mode.
         private const int MAX_CHARACTER_COUNT = 7089;
@@ -24,78 +24,70 @@ public partial class QRCodeGenerator
         private const int MAX_STACK_ENTRIES = 512;
 #endif
 
-        private readonly DataSegment? _segment;
-        private readonly string _text;
-        private readonly SegmentTrace _trace;
-
         /// <summary>
-        /// Gets the mode used in capacity errors. Mixed-mode Latin-1 input uses the Byte mode capacity.
+        /// Gets the mode used to report capacity errors for mixed-mode Latin-1 text.
         /// </summary>
-        public EncodingMode EncodingMode => _segment?.EncodingMode ?? EncodingMode.Byte;
+        public override EncodingMode EncodingMode => EncodingMode.Byte;
 
         /// <summary>
-        /// Initializes an encoder that uses a single data segment for sizing and writing.
-        /// </summary>
-        /// <param name="segment">The segment to encode.</param>
-        public DataEncoder(DataSegment segment)
-        {
-            _segment = segment;
-            _text = segment.Text;
-            _trace = default!;
-        }
-
-        private DataEncoder(string text, SegmentTrace trace)
-        {
-            _text = text;
-            _trace = trace;
-        }
-
-        /// <summary>
-        /// Selects a QR code version and writes the shortest supported encoding of the Latin-1 text.
+        /// Initializes the mixed-mode encoder for Latin-1 text.
         /// </summary>
         /// <param name="text">The Latin-1 text to encode.</param>
-        /// <param name="eccLevel">The resolved error correction level.</param>
-        /// <param name="requestedVersion">A version from 1 to 40, or -1 to select the smallest fitting version.</param>
-        /// <param name="eccInfo">The capacity and error correction parameters for the selected version.</param>
-        /// <param name="dataEnd">The bit offset immediately after the encoded payload.</param>
-        /// <returns>The data buffer with the encoded payload.</returns>
-        /// <exception cref="ArgumentOutOfRangeException">The requested version is invalid.</exception>
-        /// <exception cref="Exceptions.DataTooLongException">The text exceeds the applicable capacity.</exception>
-        public static BitArray EncodeLatin1(string text, ECCLevel eccLevel, int requestedVersion, out ECCInfo eccInfo, out int dataEnd)
+        public OptimizedLatin1DataSegment(string text)
+            : base(text)
         {
-            int traceLength = text.Length <= MAX_CHARACTER_COUNT ? text.Length : 0;
-#if HAS_SPAN
-            // Keep the trace alive from version selection through writing the selected plan.
-            if (traceLength <= MAX_STACK_ENTRIES)
-                return EncodeData(new DataEncoder(text, stackalloc ushort[traceLength]), eccLevel, requestedVersion, out eccInfo, out dataEnd);
+        }
 
-            ushort[] rented = ArrayPool<ushort>.Shared.Rent(traceLength);
+        /// <summary>
+        /// Checks whether all characters can be encoded in Latin-1.
+        /// </summary>
+        /// <param name="text">The text to check.</param>
+        /// <returns><see langword="true"/> if the encoder supports the text.</returns>
+        public static bool CanEncode(string text) => IsValidISO(text);
+
+        /// <summary>
+        /// Calculates the minimum encoded length for the specified version.
+        /// </summary>
+        /// <param name="version">The standard QR code version that determines the segment header widths.</param>
+        /// <returns>The total number of bits including segment headers, or <see cref="int.MaxValue"/> if the text exceeds the maximum character count.</returns>
+        public override int GetBitLength(int version)
+            => Text.Length <= MAX_CHARACTER_COUNT ? PlanSegments(version, default!) : int.MaxValue;
+
+        /// <summary>
+        /// Plans and writes the segments for the selected version.
+        /// </summary>
+        /// <param name="bitArray">The destination bit buffer.</param>
+        /// <param name="startIndex">The bit offset at which to write the payload.</param>
+        /// <param name="version">The selected standard QR code version.</param>
+        /// <returns>The bit offset immediately after the encoded payload.</returns>
+        public override int WriteTo(BitArray bitArray, int startIndex, int version)
+        {
+            int length = Text.Length;
+            if (length == 0)
+                return startIndex;
+
+            System.Diagnostics.Debug.Assert(length <= MAX_CHARACTER_COUNT);
+#if HAS_SPAN
+            if (length <= MAX_STACK_ENTRIES)
+                return WriteSegments(bitArray, startIndex, version, stackalloc ushort[length]);
+
+            ushort[] rented = ArrayPool<ushort>.Shared.Rent(length);
             try
             {
-                return EncodeData(new DataEncoder(text, rented.AsSpan(0, traceLength)), eccLevel, requestedVersion, out eccInfo, out dataEnd);
+                return WriteSegments(bitArray, startIndex, version, rented.AsSpan(0, length));
             }
             finally
             {
                 ArrayPool<ushort>.Shared.Return(rented);
             }
 #else
-            return EncodeData(new DataEncoder(text, traceLength == 0 ? null! : new ushort[traceLength]), eccLevel, requestedVersion, out eccInfo, out dataEnd);
+            return WriteSegments(bitArray, startIndex, version, new ushort[length]);
 #endif
         }
 
-        /// <summary>
-        /// Measures the encoded payload and records the selected segment boundaries for mixed-mode input.
-        /// </summary>
-        /// <param name="version">The standard QR code version that determines the segment header widths.</param>
-        /// <returns>The total number of bits including segment headers, or <see cref="int.MaxValue"/> if the Latin-1 text exceeds the maximum character count.</returns>
-        public int GetBitLength(int version)
+        // Record boundaries only when preparing to write the selected version.
+        private int PlanSegments(int version, SegmentTrace trace)
         {
-            if (_segment != null)
-                return _segment.GetBitLength(version);
-
-            if (_text.Length > MAX_CHARACTER_COUNT)
-                return int.MaxValue;
-
             int numericHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Numeric) * COST_UNITS_PER_BIT;
             int alphanumericHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Alphanumeric) * COST_UNITS_PER_BIT;
             int byteHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Byte) * COST_UNITS_PER_BIT;
@@ -106,10 +98,10 @@ public partial class QRCodeGenerator
             var numeric = new ActiveSegment();
             var alphanumeric = new ActiveSegment();
             var bytes = new ActiveSegment();
-            for (int i = 0; i < _text.Length; i++)
+            for (int i = 0; i < Text.Length; i++)
             {
                 int prefixCost = bitLength * COST_UNITS_PER_BIT;
-                char c = _text[i];
+                char c = Text[i];
                 bytes.AddCharacter(i, prefixCost + byteHeaderCost, 8 * COST_UNITS_PER_BIT);
                 ActiveSegment best = bytes;
                 EncodingMode mode = EncodingMode.Byte;
@@ -146,49 +138,41 @@ public partial class QRCodeGenerator
                 // costs are exactly 10/3, 11/2, and 8 bits, so the cheapest open
                 // segment in each mode stays cheapest when extended.
                 bitLength = (best.Cost + COST_UNITS_PER_BIT - 1) / COST_UNITS_PER_BIT;
-                _trace[i] = (ushort)(best.Start | ((int)mode << INDEX_BITS));
+                if (trace is { Length: > 0 })
+                    trace[i] = (ushort)(best.Start | ((int)mode << INDEX_BITS));
             }
 
             return bitLength;
         }
 
-        /// <summary>
-        /// Writes the encoded payload starting at bit zero.
-        /// </summary>
-        /// <param name="bitArray">The destination bit buffer.</param>
-        /// <param name="version">The selected standard QR code version.</param>
-        /// <param name="bitLength">The payload length returned by <see cref="GetBitLength"/> for the selected version group.</param>
-        /// <returns>The bit offset immediately after the encoded payload.</returns>
-        public int WriteTo(BitArray bitArray, int version, int bitLength)
+        private int WriteSegments(BitArray bitArray, int startIndex, int version, SegmentTrace trace)
         {
-            if (_segment != null)
-                return _segment.WriteTo(bitArray, 0, version);
-
-            int bitIndex = bitLength;
+            int endIndex = startIndex + PlanSegments(version, trace);
+            int bitIndex = endIndex;
 
             // Follow the optimal prefix choices backward and write each segment
             // directly at its final offset.
-            for (int end = _text.Length; end > 0;)
+            for (int end = Text.Length; end > 0;)
             {
-                ushort entry = _trace[end - 1];
+                ushort entry = trace[end - 1];
                 int start = entry & INDEX_MASK;
                 int length = end - start;
                 switch ((EncodingMode)(entry >> INDEX_BITS))
                 {
                     case EncodingMode.Numeric:
                         bitIndex -= NumericDataSegment.GetBitLength(length, version);
-                        NumericDataSegment.WriteTo(_text, start, length, bitArray, bitIndex, version);
+                        NumericDataSegment.WriteTo(Text, start, length, bitArray, bitIndex, version);
                         break;
                     case EncodingMode.Alphanumeric:
                         bitIndex -= AlphanumericDataSegment.GetBitLength(length, version);
-                        AlphanumericDataSegment.WriteTo(_text, start, length, bitArray, bitIndex, version);
+                        AlphanumericDataSegment.WriteTo(Text, start, length, bitArray, bitIndex, version);
                         break;
                     case EncodingMode.Byte:
                         bitIndex -= GetSegmentHeaderLength(version, EncodingMode.Byte) + length * 8;
                         int index = WriteSegmentHeader(EncodingMode.Byte, length, version, bitArray, bitIndex);
                         for (int i = start; i < end; i++)
                         {
-                            index = DecToBin(_text[i], 8, bitArray, index);
+                            index = DecToBin(Text[i], 8, bitArray, index);
                         }
                         break;
                     default:
@@ -197,8 +181,8 @@ public partial class QRCodeGenerator
                 end = start;
             }
 
-            System.Diagnostics.Debug.Assert(bitIndex == 0);
-            return bitLength;
+            System.Diagnostics.Debug.Assert(bitIndex == startIndex);
+            return endIndex;
         }
 
         private struct ActiveSegment

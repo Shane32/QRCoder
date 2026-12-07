@@ -120,15 +120,14 @@ public partial class QRCodeGenerator
         /// Attempts to determine the minimum QR code version required to encode a data segment with a specific error correction level.
         /// This method accounts for the version-dependent size of mode and count indicators when calculating the total bit length.
         /// </summary>
-        /// <param name="encoder">The data encoder, which prepares the segment plan for each version group.</param>
+        /// <param name="segment">The data segment to be encoded (includes encoding mode, character count, and data bits).</param>
         /// <param name="eccLevel">The error correction level (e.g., Low, Medium, Quartile, High).</param>
         /// <param name="version">When this method returns, contains the minimum version number (1-40) that can accommodate the data segment if a suitable version was found; otherwise, 0.</param>
-        /// <param name="segmentBitLength">The number of bits required by the selected plan if a suitable version was found.</param>
         /// <returns><see langword="true"/> if a suitable QR code version was found; otherwise, <see langword="false"/>.</returns>
-        public static bool TryCalculateMinimumVersion(DataEncoder encoder, ECCLevel eccLevel, out int version, out int segmentBitLength)
+        public static bool TryCalculateMinimumVersion(DataSegment segment, ECCLevel eccLevel, out int version)
         {
             // Versions 1-9: Count indicator length is constant within this range
-            segmentBitLength = encoder.GetBitLength(1);
+            int segmentBitLength = segment.GetBitLength(1);
             for (version = 1; version <= 9; version++)
             {
                 ECCInfo eccInfo = GetEccInfo(version, eccLevel);
@@ -140,7 +139,7 @@ public partial class QRCodeGenerator
             }
 
             // Versions 10-26: Count indicator length is constant within this range
-            segmentBitLength = encoder.GetBitLength(10);
+            segmentBitLength = segment.GetBitLength(10);
             for (version = 10; version <= 26; version++)
             {
                 ECCInfo eccInfo = GetEccInfo(version, eccLevel);
@@ -152,7 +151,7 @@ public partial class QRCodeGenerator
             }
 
             // Versions 27-40: Count indicator length is constant within this range
-            segmentBitLength = encoder.GetBitLength(27);
+            segmentBitLength = segment.GetBitLength(27);
             for (version = 27; version <= 40; version++)
             {
                 ECCInfo eccInfo = GetEccInfo(version, eccLevel);
