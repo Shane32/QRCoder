@@ -127,7 +127,8 @@ public partial class QRCodeGenerator
         /// <returns>
         /// The number of remainder bits (0 to 7) that must be appended to the encoded bit stream.
         /// </returns>
-        public static int GetRemainderBits(int version) => version < 0 ? 0 : _remainderBits[version - 1];
+        public static int GetRemainderBits(int version)
+            => version < 0 ? 0 : _remainderBits[version - 1];
 
         /// <summary>
         /// Determines the minimum standard QR code version required to encode a given amount of data with a specific encoding mode and error correction level.
