@@ -32,7 +32,7 @@ public class SegmentOptimizationTests
             "AB111111111111111CDabcd11111111A",
         ];
 
-        QrVersion qrVersion = QrVersion.getVersionForNumber(version);
+        var qrVersion = QrVersion.getVersionForNumber(version);
         foreach (string payload in payloads)
         {
             string context = $"Payload \"{payload}\" at version {version}-H";
@@ -87,7 +87,7 @@ public class SegmentOptimizationTests
         int bitLength = 0;
         while (bits.available() >= MODE_BITS)
         {
-            Mode mode = Mode.forBits(bits.readBits(MODE_BITS));
+            var mode = Mode.forBits(bits.readBits(MODE_BITS));
             if (mode == Mode.TERMINATOR)
                 break;
 

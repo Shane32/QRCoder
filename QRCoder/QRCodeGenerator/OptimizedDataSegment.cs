@@ -205,7 +205,10 @@ public partial class QRCodeGenerator
             /// <summary>
             /// Initializes the state with no active candidate.
             /// </summary>
-            public ActiveSegment() => Cost = int.MaxValue;
+            public ActiveSegment()
+            {
+                Cost = int.MaxValue;
+            }
 
             /// <summary>
             /// Keeps the cheaper of starting a new candidate and extending the current one.
