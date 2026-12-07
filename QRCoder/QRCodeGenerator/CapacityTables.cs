@@ -85,13 +85,6 @@ public partial class QRCodeGenerator
         ];
 
         /// <summary>
-        /// Gets the number of bits needed to fill the remaining modules after placing data and error correction codewords.
-        /// </summary>
-        /// <param name="version">The symbol version, 1 to 40 for standard QR or -1 to -4 for Micro QR.</param>
-        /// <returns>The number of remainder bits, which is always zero for Micro QR.</returns>
-        public static int GetRemainderBits(int version) => version < 0 ? 0 : _remainderBits[version - 1];
-
-        /// <summary>
         /// Computes the starting index of a standard QR entry in the packed error correction table.
         /// </summary>
         /// <param name="version">The standard QR version, from 1 to 40.</param>
@@ -126,6 +119,33 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
+        /// Gets the number of bits needed to fill the remaining modules after placing data and error correction codewords.
+        /// </summary>
+        /// <param name="version">The symbol version, 1 to 40 for standard QR or -1 to -4 for Micro QR.</param>
+        /// <returns>The number of remainder bits, which is always zero for Micro QR.</returns>
+        public static int GetRemainderBits(int version) => version < 0 ? 0 : _remainderBits[version - 1];
+
+        /// <summary>
+        /// Finds the smallest standard QR version that fits a single segment of the given length and mode.
+        /// </summary>
+        /// <param name="length">The number of encoded bytes in byte mode, or the number of characters in other modes.</param>
+        /// <param name="mode">The encoding mode of the segment.</param>
+        /// <param name="level">The error correction level (L, M, Q, or H).</param>
+        /// <returns>The smallest standard QR version that fits the segment.</returns>
+        /// <exception cref="Exceptions.DataTooLongException">No standard QR version can accommodate the specified length.</exception>
+        public static int CalculateMinimumVersion(int length, EncodingMode mode, ECCLevel level)
+        {
+            int capacity = 0;
+            for (int version = 1; version <= 40; version++)
+            {
+                capacity = GetCharacterCapacity(GetEccInfo(version, level), mode);
+                if (length <= capacity)
+                    return version;
+            }
+            throw new Exceptions.DataTooLongException(level.ToString(), mode.ToString(), capacity);
+        }
+
+        /// <summary>
         /// Finds the smallest standard QR version that fits the segment's full encoded bit length.
         /// </summary>
         /// <param name="segment">The segment to encode, which may contain multiple encoding modes.</param>
@@ -146,26 +166,6 @@ public partial class QRCodeGenerator
             }
             version = 0;
             return false;
-        }
-
-        /// <summary>
-        /// Finds the smallest standard QR version that fits a single segment of the given length and mode.
-        /// </summary>
-        /// <param name="length">The number of encoded bytes in byte mode, or the number of characters in other modes.</param>
-        /// <param name="mode">The encoding mode of the segment.</param>
-        /// <param name="level">The error correction level (L, M, Q, or H).</param>
-        /// <returns>The smallest standard QR version that fits the segment.</returns>
-        /// <exception cref="Exceptions.DataTooLongException">No standard QR version can accommodate the specified length.</exception>
-        public static int CalculateMinimumVersion(int length, EncodingMode mode, ECCLevel level)
-        {
-            int capacity = 0;
-            for (int version = 1; version <= 40; version++)
-            {
-                capacity = GetCharacterCapacity(GetEccInfo(version, level), mode);
-                if (length <= capacity)
-                    return version;
-            }
-            throw new Exceptions.DataTooLongException(level.ToString(), mode.ToString(), capacity);
         }
 
         /// <summary>
