@@ -28,7 +28,13 @@ public partial class QRCodeGenerator
             if (version > 0)
             {
                 // The two error correction level bits precede the three data mask bits.
-                int levelBits = level switch { ECCLevel.L => 1, ECCLevel.H => 2, ECCLevel.Q => 3, _ => 0 };
+                int levelBits = level switch
+                {
+                    ECCLevel.L => 1,
+                    ECCLevel.H => 2,
+                    ECCLevel.Q => 3,
+                    _ => 0
+                };
                 data = (levelBits << 3) | maskPattern;
                 formatMask = 0x5412;
             }
@@ -43,7 +49,13 @@ public partial class QRCodeGenerator
                     _ => level switch { ECCLevel.L => 5, ECCLevel.M => 6, _ => 7 }
                 };
                 // Convert the shared mask index to the two-bit mask number that follows the symbol number.
-                int microMask = maskPattern switch { 1 => 0, 4 => 1, 6 => 2, _ => 3 };
+                int microMask = maskPattern switch
+                {
+                    1 => 0,
+                    4 => 1,
+                    6 => 2,
+                    _ => 3
+                };
                 data = (symbolNumber << 2) | microMask;
                 formatMask = 0x4445;
             }
