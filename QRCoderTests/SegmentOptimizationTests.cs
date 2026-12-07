@@ -34,16 +34,39 @@ public class SegmentOptimizationTests
 
         var qrVersion = QrVersion.getVersionForNumber(version);
         foreach (string payload in payloads)
-        {
-            string context = $"Payload \"{payload}\" at version {version}-H";
-            using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H, requestedVersion: version);
-            qr.Version.ShouldBe(version, context);
+            AssertEncodedLength(payload, ECCLevel.H, version, GetShortestBitLength(payload, qrVersion));
+    }
 
-            DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qr), null);
-            decoded.ShouldNotBeNull(context);
-            decoded.Text.ShouldBe(payload, context);
-            GetEncodedBitLength(decoded.RawBytes, qrVersion).ShouldBe(GetShortestBitLength(payload, qrVersion), context);
-        }
+    [Fact]
+    public void reoptimizes_when_version_9_segments_would_overflow_version_10()
+    {
+        // The v9 split would take 1,244 bits with v10 headers, exceeding v10-Q's 1,232 bits.
+        string payload = "a" + string.Concat(Enumerable.Repeat("111111a", 19));
+        AssertEncodedLength(payload, ECCLevel.Q, 9, 1046);
+        AssertEncodedLength(payload, ECCLevel.Q, 10, 1092);
+    }
+
+    [Fact]
+    public void payload_that_fills_version_26_also_fits_version_27()
+    {
+        // The mixed-mode encoding uses all 4,768 data bits available at v26-H.
+        string block = "A" + new string('1', 15);
+        string payload = string.Concat(Enumerable.Repeat(block, 54)) + new string('A', 10);
+        AssertEncodedLength(payload, ECCLevel.H, 26, 4768);
+        AssertEncodedLength(payload, ECCLevel.H, 27, 4824);
+    }
+
+    private static void AssertEncodedLength(string payload, ECCLevel eccLevel, int version, int expectedBits)
+    {
+        string context = $"Payload \"{payload}\" at version {version}-{eccLevel}";
+        using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, eccLevel, requestedVersion: version);
+        qr.Version.ShouldBe(version, context);
+
+        DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qr), null);
+        decoded.ShouldNotBeNull(context);
+        decoded.Text.ShouldBe(payload, context);
+        decoded.ECLevel.ShouldBe(eccLevel.ToString(), context);
+        GetEncodedBitLength(decoded.RawBytes, QrVersion.getVersionForNumber(version)).ShouldBe(expectedBits, context);
     }
 
     private static int GetShortestBitLength(string payload, QrVersion version)
