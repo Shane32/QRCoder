@@ -181,25 +181,25 @@ public partial class QRCodeGenerator
         /// Determines the minimum Micro QR code version required to encode a given amount of data with a specific encoding mode and error correction level.
         /// </summary>
         /// <param name="length">The number of encoded bytes in byte mode, or the number of characters in other modes.</param>
-        /// <param name="mode">The encoding mode (e.g., Numeric, Alphanumeric, Byte).</param>
-        /// <param name="level">The error correction level. <see cref="ECCLevel.Default"/> considers M1 and level L for M2 through M4.</param>
+        /// <param name="encMode">The encoding mode (e.g., Numeric, Alphanumeric, Byte).</param>
+        /// <param name="eccLevel">The error correction level. <see cref="ECCLevel.Default"/> considers M1 and level L for M2 through M4.</param>
         /// <returns>The minimum version of the QR code (-1 to -4) that can accommodate the given data and settings.</returns>
         /// <exception cref="QRCoder.Exceptions.DataTooLongException">
         /// Thrown when no Micro QR version can accommodate the specified length, encoding mode, and error correction level.
         /// </exception>
-        public static int CalculateMinimumMicroVersion(int length, EncodingMode mode, ECCLevel level)
+        public static int CalculateMinimumMicroVersion(int length, EncodingMode encMode, ECCLevel eccLevel)
         {
             int capacity = 0;
             foreach (ECCInfo info in _microEccTable)
             {
-                if (info.ErrorCorrectionLevel == level || (level == ECCLevel.Default && info.ErrorCorrectionLevel == ECCLevel.L))
+                if (info.ErrorCorrectionLevel == eccLevel || (eccLevel == ECCLevel.Default && info.ErrorCorrectionLevel == ECCLevel.L))
                 {
-                    capacity = GetCharacterCapacity(info, mode);
+                    capacity = GetCharacterCapacity(info, encMode);
                     if (length <= capacity)
                         return info.Version;
                 }
             }
-            throw new Exceptions.DataTooLongException(level.ToString(), mode.ToString(), capacity);
+            throw new Exceptions.DataTooLongException(eccLevel.ToString(), encMode.ToString(), capacity);
         }
 
         /// <summary>
