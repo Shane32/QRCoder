@@ -105,16 +105,20 @@ public partial class QRCodeGenerator : IDisposable
     public static QRCodeData GenerateQrCode(string plainText, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1)
     {
         eccLevel = ValidateECCLevel(eccLevel);
+        // Create data segment from plain text
         DataSegment segment = CreateDataSegment(plainText, forceUtf8, utf8BOM, eciMode);
+        // Determine the appropriate version based on segment bit length
         ECCInfo eccInfo = DetermineEccInfo(segment, eccLevel, requestedVersion);
+        // Use the selected version's data capacity and error correction blocks to build the symbol.
         return GenerateQrCode(segment, eccInfo);
     }
 
     /// <summary>
-    /// Creates a data segment for the text and the requested encoding options.
+    /// Creates a data segment from plain text, encoding it appropriately.
     /// </summary>
     private static DataSegment CreateDataSegment(string plainText, bool forceUtf8, bool utf8BOM, EciMode eciMode)
     {
+        // Fast path: Use optimized Latin1 segment if conditions allow
         if (!forceUtf8 && !utf8BOM && eciMode == EciMode.Default && OptimizedLatin1DataSegment.CanEncode(plainText))
             return new OptimizedLatin1DataSegment(plainText);
 
@@ -142,9 +146,10 @@ public partial class QRCodeGenerator : IDisposable
     }
 
     /// <summary>
-    /// Gets the error correction parameters for the selected QR code version.
+    /// Determines the appropriate QR code version based on the data segment and error correction level.
     /// Validates that the data fits within the requested version, or finds the minimum version if not specified.
     /// </summary>
+    /// <returns>The selected version's error correction parameters.</returns>
     private static ECCInfo DetermineEccInfo(DataSegment segment, ECCLevel eccLevel, int requestedVersion)
     {
         if (requestedVersion == -1)
@@ -155,6 +160,7 @@ public partial class QRCodeGenerator : IDisposable
             throw DataTooLong(segment.EncodingMode, eccLevel, 40);
         }
 
+        // Validate the fixed version and check that the data fits at that version.
         if (requestedVersion is < 1 or > 40)
             throw new ArgumentOutOfRangeException(nameof(requestedVersion), requestedVersion, "Requested version must be 1 to 40, or -1 for automatic sizing.");
 
@@ -164,6 +170,7 @@ public partial class QRCodeGenerator : IDisposable
 
         return eccInfo;
 
+        // Use a static throw-helper to avoid allocating a closure on the success path.
         static Exceptions.DataTooLongException DataTooLong(EncodingMode encoding, ECCLevel eccLevel, int version)
         {
             int maxSizeByte = CapacityTables.GetVersionInfo(version).Details.First(x => x.ErrorCorrectionLevel == eccLevel).CapacityDict[encoding];

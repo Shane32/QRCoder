@@ -10,7 +10,9 @@ namespace QRCoder;
 public partial class QRCodeGenerator
 {
     /// <summary>
-    /// Finds the shortest standard QR encoding of Latin-1 text using Numeric, Alphanumeric, and Byte modes.
+    /// Data segment that optimizes encoding by analyzing character patterns and switching between
+    /// encoding modes (Numeric, Alphanumeric, Byte) to minimize the total bit length.
+    /// It does not support Kanji mode.
     /// </summary>
     private sealed class OptimizedLatin1DataSegment : DataSegment
     {
@@ -25,41 +27,42 @@ public partial class QRCodeGenerator
 #endif
 
         /// <summary>
-        /// Gets the mode used to report capacity errors for mixed-mode Latin-1 text.
+        /// Gets the encoding mode (used only for DataTooLongException)
         /// </summary>
         public override EncodingMode EncodingMode => EncodingMode.Byte;
 
         /// <summary>
-        /// Initializes the mixed-mode encoder for Latin-1 text.
+        /// Initializes a new instance of the <see cref="OptimizedLatin1DataSegment"/> class.
         /// </summary>
-        /// <param name="text">The Latin-1 text to encode.</param>
+        /// <param name="text">The text to encode with optimized mode switching</param>
         public OptimizedLatin1DataSegment(string text)
             : base(text)
         {
         }
 
         /// <summary>
-        /// Checks whether all characters can be encoded in Latin-1.
+        /// Checks if the given string can be encoded using optimized Latin-1 encoding.
+        /// Returns true if all characters are within the ISO-8859-1 range (0x00-0xFF).
         /// </summary>
-        /// <param name="text">The text to check.</param>
-        /// <returns><see langword="true"/> if the encoder supports the text.</returns>
+        /// <param name="text">The text to check</param>
+        /// <returns>True if the text can be encoded as ISO-8859-1, false otherwise</returns>
         public static bool CanEncode(string text) => IsValidISO(text);
 
         /// <summary>
-        /// Calculates the minimum encoded length for the specified version.
+        /// Calculates the total bit length for this segment when encoded for a specific QR code version.
         /// </summary>
-        /// <param name="version">The standard QR code version that determines the segment header widths.</param>
+        /// <param name="version">The standard QR code version (1-40)</param>
         /// <returns>The total number of bits including segment headers, or <see cref="int.MaxValue"/> if the text exceeds the maximum character count.</returns>
         public override int GetBitLength(int version)
             => Text.Length <= MAX_CHARACTER_COUNT ? PlanSegments(version, default!) : int.MaxValue;
 
         /// <summary>
-        /// Plans and writes the segments for the selected version.
+        /// Writes this data segment to an existing BitArray at the specified index.
         /// </summary>
-        /// <param name="bitArray">The destination bit buffer.</param>
-        /// <param name="startIndex">The bit offset at which to write the payload.</param>
-        /// <param name="version">The selected standard QR code version.</param>
-        /// <returns>The bit offset immediately after the encoded payload.</returns>
+        /// <param name="bitArray">The target BitArray to write to</param>
+        /// <param name="startIndex">The starting index in the BitArray</param>
+        /// <param name="version">The standard QR code version (1-40)</param>
+        /// <returns>The next index in the BitArray after the last bit written</returns>
         public override int WriteTo(BitArray bitArray, int startIndex, int version)
         {
             int length = Text.Length;
@@ -85,6 +88,7 @@ public partial class QRCodeGenerator
 #endif
         }
 
+        // Measure the same segments that will be emitted once the version is known.
         // Record boundaries only when preparing to write the selected version.
         private int PlanSegments(int version, SegmentTrace trace)
         {
@@ -170,6 +174,7 @@ public partial class QRCodeGenerator
                     case EncodingMode.Byte:
                         bitIndex -= GetSegmentHeaderLength(version, EncodingMode.Byte) + length * 8;
                         int index = WriteSegmentHeader(EncodingMode.Byte, length, version, bitArray, bitIndex);
+                        // write data - encode as ISO-8859-1
                         for (int i = start; i < end; i++)
                         {
                             index = DecToBin(Text[i], 8, bitArray, index);
