@@ -88,8 +88,10 @@ public partial class QRCodeGenerator
 #endif
         }
 
-        // Measure the same segments that will be emitted once the version is known.
-        // Record boundaries only when preparing to write the selected version.
+        /// <summary>
+        /// Measures the same segments that will be emitted once the version is known.
+        /// Records boundaries only when preparing to write the selected version.
+        /// </summary>
         private int PlanSegments(int version, SegmentTrace trace)
         {
             int numericHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Numeric) * COST_UNITS_PER_BIT;
@@ -149,6 +151,9 @@ public partial class QRCodeGenerator
             return bitLength;
         }
 
+        /// <summary>
+        /// Plans the segments for the selected version and writes them to the bit buffer at the specified offset.
+        /// </summary>
         private int WriteSegments(BitArray bitArray, int startIndex, int version, SegmentTrace trace)
         {
             int endIndex = startIndex + PlanSegments(version, trace);
@@ -190,6 +195,9 @@ public partial class QRCodeGenerator
             return endIndex;
         }
 
+        /// <summary>
+        /// Tracks the starting index and cost of the cheapest open segment for one encoding mode.
+        /// </summary>
         private struct ActiveSegment
         {
             /// <summary>
