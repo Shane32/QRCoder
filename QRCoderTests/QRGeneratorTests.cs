@@ -889,21 +889,21 @@ public class QRGeneratorTests
     [Fact]
     public void micro_qr_throws_when_data_too_long_for_any_version()
     {
-        // M4 with L can hold max 35 alphanumeric characters
-        string input = new string('A', 36);
+        // M4-L fits 21 alphanumeric characters.
+        string input = new string('A', 22);
         DataTooLongException ex = Should.Throw<QRCoder.Exceptions.DataTooLongException>(() =>
             QRCodeGenerator.GenerateMicroQrCode(input, ECCLevel.L));
-        ex.Message.ShouldContain("exceeds the maximum size", Case.Insensitive);
+        ex.Message.ShouldContain("is 21 bytes");
     }
 
     [Fact]
     public void micro_qr_throws_when_data_too_long_for_selected_version()
     {
-        // M2 with L can hold max 10 alphanumeric characters, but M3 can hold 23
-        string input = new string('A', 11);
+        // Seven alphanumeric characters fit in M3-L, one more than M2-L can hold.
+        string input = new string('A', 7);
         DataTooLongException ex = Should.Throw<QRCoder.Exceptions.DataTooLongException>(() =>
             QRCodeGenerator.GenerateMicroQrCode(input, ECCLevel.L, -2));
-        ex.Message.ShouldContain("exceeds the maximum size", Case.Insensitive);
+        ex.Message.ShouldContain("is 6 bytes");
     }
 
     [Fact]
