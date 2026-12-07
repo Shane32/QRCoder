@@ -164,7 +164,7 @@ public partial class QRCodeGenerator
 
                 while (span.Length >= 2)
                 {
-                    span[0] = (byte)((span[0] >> 4) | ((span[1] & 15) << (8 - 4)));
+                    span[0] = unchecked((byte)((span[0] >>> 4) | (span[1] << (8 - 4))));
                     span = span[1..];
                 }
 
@@ -173,7 +173,7 @@ public partial class QRCodeGenerator
 #endif
             for (int i = 1; i < ByteLength; i++)
             {
-                target[i - 1] = (byte)((target[i - 1] >>> 4) | ((target[i] & 15) << (8 - 4)));
+                target[i - 1] = unchecked((byte)((target[i - 1] >>> 4) | (target[i] << (8 - 4))));
             }
 #endif
         }
@@ -212,27 +212,6 @@ public partial class QRCodeGenerator
             }
 
             return false;
-        }
-
-        /// <summary>
-        /// Calculates a penalty score for a Micro QR code to evaluate the effectiveness of a mask pattern.
-        /// A lower score indicates a QR code that is easier for decoders to read accurately.
-        /// </summary>
-        /// <returns>The total penalty score of the QR code.</returns>
-        public int ScoreMicro()
-        {
-            int size = Size;
-            int sum1 = 0;
-            int sum2 = 0;
-            for (int i = 1; i < size; i++)
-            {
-                if (this[size - 1, i])
-                    sum1++;
-                if (this[i, size - 1])
-                    sum2++;
-            }
-            int total = sum1 < sum2 ? sum1 * 16 + sum2 : sum2 * 16 + sum1;
-            return -total; // negate so that lower is better
         }
 
         /// <summary>

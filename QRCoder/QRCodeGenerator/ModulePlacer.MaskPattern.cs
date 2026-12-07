@@ -137,6 +137,29 @@ public partial class QRCodeGenerator
                     }
                 }
             }
+
+            public void Apply(QRCodeData qrCode, ModuleMatrix blockedModules)
+            {
+                int size = blockedModules.Size;
+                Func<int, int, bool> generator = Generator;
+                for (int x = 0; x < size; x++)
+                {
+                    for (int y = 0; y < x; y++)
+                    {
+                        Debug.Assert(blockedModules[y, x] == blockedModules[x, y]);
+                        if (!blockedModules[x, y])
+                        {
+                            qrCode.ModuleMatrix[y + 4][x + 4] ^= generator(x, y);
+                            qrCode.ModuleMatrix[x + 4][y + 4] ^= generator(y, x);
+                        }
+                    }
+
+                    if (!blockedModules[x, x])
+                    {
+                        qrCode.ModuleMatrix[x + 4][x + 4] ^= generator(x, x);
+                    }
+                }
+            }
         }
     }
 }
