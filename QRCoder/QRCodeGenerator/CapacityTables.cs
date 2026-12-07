@@ -158,10 +158,10 @@ public partial class QRCodeGenerator
         /// This method accounts for version-dependent count indicator widths and mode-switching thresholds when calculating the total bit length.
         /// </summary>
         /// <param name="segment">The data segment to be encoded, which may contain multiple encoding modes.</param>
-        /// <param name="level">The error correction level (e.g., Low, Medium, Quartile, High).</param>
+        /// <param name="eccLevel">The error correction level (e.g., Low, Medium, Quartile, High).</param>
         /// <param name="version">When this method returns, contains the minimum version number (1-40) that can accommodate the data segment, or 0 if no suitable version was found.</param>
         /// <returns><see langword="true"/> if a suitable QR code version was found, otherwise <see langword="false"/>.</returns>
-        public static bool TryCalculateMinimumVersion(DataSegment segment, ECCLevel level, out int version)
+        public static bool TryCalculateMinimumVersion(DataSegment segment, ECCLevel eccLevel, out int version)
         {
             int segmentBits = 0;
             for (version = 1; version <= 40; version++)
@@ -169,7 +169,7 @@ public partial class QRCodeGenerator
                 // Count indicator widths and mode-switching thresholds are fixed within each QR version group.
                 if (version is 1 or 10 or 27)
                     segmentBits = segment.GetBitLength(version);
-                int dataCodewords = _eccTable[GetEccOffset(version, level)];
+                int dataCodewords = _eccTable[GetEccOffset(version, eccLevel)];
                 if (segmentBits <= dataCodewords * 8)
                     return true;
             }
