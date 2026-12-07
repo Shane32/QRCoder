@@ -215,8 +215,6 @@ public partial class QRCodeGenerator
         /// <exception cref="InvalidOperationException">The Micro QR version does not support the error correction level.</exception>
         public static int GetCharacterCapacity(int version, ECCLevel level, EncodingMode mode)
         {
-            if (version is < -4 or 0 or > 40)
-                throw new ArgumentOutOfRangeException(nameof(version), version, "The QR code version is outside the supported range.");
             if (version < -1 && level == ECCLevel.Default)
                 level = ECCLevel.L;
             return GetCharacterCapacity(GetEccInfo(version, level), mode);
