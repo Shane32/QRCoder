@@ -16,7 +16,7 @@ public class ReedSolomonDecoderTests
         using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
         qr.Version.ShouldBe(version);
 
-        BitMatrix matrix = GetSymbol(qr);
+        BitMatrix matrix = HelperFunctions.GetQrSymbol(qr);
         DecoderResult decoded = AssertDecodes((BitMatrix)matrix.Clone(), payload, 0);
         // Mask selection can differ between encoders. Use the symbol's mask to compare every module.
         var hints = new Dictionary<EncodeHintType, object>
@@ -39,7 +39,7 @@ public class ReedSolomonDecoderTests
         using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H);
         qr.Version.ShouldBe(40);
 
-        BitMatrix matrix = GetSymbol(qr);
+        BitMatrix matrix = HelperFunctions.GetQrSymbol(qr);
         // The first two data codewords of block 1 are 81 codewords apart after interleaving.
         matrix.flip(176, 176);
         matrix.flip(174, 165);
@@ -55,20 +55,7 @@ public class ReedSolomonDecoderTests
 
         using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.L);
         qr.Version.ShouldBe(6);
-        AssertDecodes(GetSymbol(qr), payload, 0);
-    }
-
-    private static BitMatrix GetSymbol(QRCodeData qr)
-    {
-        const int QuietZone = 4;
-        int size = qr.ModuleMatrix.Count - 2 * QuietZone;
-        var matrix = new BitMatrix(size);
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-                matrix[x, y] = qr.ModuleMatrix[y + QuietZone][x + QuietZone];
-        }
-        return matrix;
+        AssertDecodes(HelperFunctions.GetQrSymbol(qr), payload, 0);
     }
 
     private static DecoderResult AssertDecodes(BitMatrix matrix, byte[] payload, int errorsCorrected)

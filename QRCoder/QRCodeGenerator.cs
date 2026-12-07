@@ -108,9 +108,9 @@ public partial class QRCodeGenerator : IDisposable
         // Create data segment from plain text
         DataSegment segment = CreateDataSegment(plainText, forceUtf8, utf8BOM, eciMode);
         // Determine the appropriate version based on segment bit length
-        int version = DetermineVersion(segment, eccLevel, requestedVersion);
+        ECCInfo eccInfo = DetermineEccInfo(segment, eccLevel, requestedVersion);
         // Use the selected version's data capacity and error correction blocks to build the symbol.
-        return GenerateQrCode(segment, CapacityTables.GetEccInfo(version, eccLevel));
+        return GenerateQrCode(segment, eccInfo);
     }
 
     /// <summary>
@@ -149,21 +149,33 @@ public partial class QRCodeGenerator : IDisposable
     /// Determines the appropriate QR code version based on the data segment and error correction level.
     /// Validates that the data fits within the requested version, or finds the minimum version if not specified.
     /// </summary>
-    private static int DetermineVersion(DataSegment segment, ECCLevel eccLevel, int version)
+    /// <returns>The selected version's error correction parameters.</returns>
+    private static ECCInfo DetermineEccInfo(DataSegment segment, ECCLevel eccLevel, int requestedVersion)
     {
-        if (CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out int minVersion))
+        if (requestedVersion == -1)
         {
-            if (version == -1)
-                return minVersion;
-            if (version >= minVersion)
-                return version;
+            if (CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out int minVersion))
+                return CapacityTables.GetEccInfo(minVersion, eccLevel);
+
+            throw DataTooLong(segment.EncodingMode, eccLevel, 40);
         }
 
-        int maxVersion = version == -1 ? 40 : version;
-        int capacity = CapacityTables.GetCharacterCapacity(maxVersion, eccLevel, segment.EncodingMode);
-        if (capacity < 0)
-            throw new KeyNotFoundException($"Version {maxVersion} does not support {segment.EncodingMode} encoding.");
-        throw new Exceptions.DataTooLongException(eccLevel.ToString(), segment.EncodingMode.ToString(), maxVersion, capacity);
+        // Validate the fixed version and check that the data fits at that version.
+        if (requestedVersion is < 1 or > 40)
+            throw new ArgumentOutOfRangeException(nameof(requestedVersion), requestedVersion, "Requested version must be 1 to 40, or -1 for automatic sizing.");
+
+        ECCInfo eccInfo = CapacityTables.GetEccInfo(requestedVersion, eccLevel);
+        if (segment.GetBitLength(requestedVersion) > eccInfo.TotalDataBits)
+            throw DataTooLong(segment.EncodingMode, eccLevel, requestedVersion);
+
+        return eccInfo;
+
+        // Use a static throw-helper to avoid allocating a closure on the success path.
+        static Exceptions.DataTooLongException DataTooLong(EncodingMode encoding, ECCLevel eccLevel, int version)
+        {
+            int capacity = CapacityTables.GetCharacterCapacity(version, eccLevel, encoding);
+            return new Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, capacity);
+        }
     }
 
     /// <summary>
