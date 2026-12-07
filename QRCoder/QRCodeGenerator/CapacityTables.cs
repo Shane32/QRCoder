@@ -5,6 +5,10 @@ public partial class QRCodeGenerator
     /// <summary>
     /// Provides QR error correction parameters and derives payload capacities from the available data bits.
     /// </summary>
+    /// <remarks>
+    /// Callers must supply valid arguments, including versions in the supported range and
+    /// error correction levels compatible with the symbol.
+    /// </remarks>
     private static class CapacityTables
     {
         // Each line is one standard QR version with four six-value entries in enum order (L, M, Q, H).
@@ -211,7 +215,6 @@ public partial class QRCodeGenerator
         /// <returns>
         /// The maximum number of encoded bytes in byte mode or characters in other modes, or -1 for an unsupported mode.
         /// </returns>
-        /// <exception cref="ArgumentOutOfRangeException">The version is out of range.</exception>
         /// <exception cref="InvalidOperationException">The Micro QR version does not support the error correction level.</exception>
         public static int GetCharacterCapacity(int version, ECCLevel level, EncodingMode mode)
         {
