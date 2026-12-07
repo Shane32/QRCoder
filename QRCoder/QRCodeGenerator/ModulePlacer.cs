@@ -114,41 +114,78 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Places the format information in the matrix used to score a candidate mask pattern.
+        /// Places the format information in the matrix used to score a standard QR mask candidate.
         /// </summary>
         /// <param name="qrCode">The candidate matrix, whose coordinates exclude the quiet zone.</param>
-        /// <param name="version">The QR code version (1 to 40, or -1 to -4 for Micro QR codes).</param>
+        /// <param name="version">The standard QR code version (1 to 40).</param>
         /// <param name="formatBits">The 15-bit format codeword.</param>
         public static void PlaceFormat(ModuleMatrix qrCode, int version, int formatBits)
         {
-            // Use the same least-significant-bit-first layout as the QRCodeData overload.
-            if (version < 0)
-            {
-                for (int i = 0; i < 15; i++)
-                {
-                    // Micro QR format positions
-                    int x1 = i < 8 ? 8 : 14 - i + 1;
-                    int y1 = i < 8 ? i + 1 : 8;
+            // Micro QR scores only the symbol edges and writes format bits to the final symbol.
+            Debug.Assert(version > 0);
 
-                    // Micro QR only uses one set of format positions, no duplication.
-                    qrCode[y1, x1] = (formatBits & (1 << i)) != 0;
+            int size = qrCode.Size;
+            for (int i = 0; i < 15; i++)
+            {
+                // Standard QR format positions, starting with the least significant bit.
+                int x1 = i < 8 ? 8 : i == 8 ? 7 : 14 - i;
+                int y1 = i < 6 ? i : i < 7 ? i + 1 : 8;
+                int x2 = i < 8 ? size - 1 - i : 8;
+                int y2 = i < 8 ? 8 : size - (15 - i);
+
+                qrCode[y1, x1] = qrCode[y2, x2] = (formatBits & (1 << i)) != 0;
+            }
+        }
+
+        /// <summary>
+        /// Selects the most effective mask pattern based on minimizing the penalty score,
+        /// which evaluates how well the pattern will work for QR scanners.
+        /// </summary>
+        /// <param name="qrCode">The QR code data structure to evaluate.</param>
+        /// <param name="version">The version of the QR code, which determines the size and complexity.</param>
+        /// <param name="blockedModules">List of rectangles representing areas that must not be overwritten.</param>
+        /// <param name="eccLevel">The error correction level of the QR code, which affects format string values.</param>
+        /// <returns>The index of the selected mask pattern.</returns>
+        private static int SelectMask(QRCodeData qrCode, int version, ModuleMatrix blockedModules, ECCLevel eccLevel)
+        {
+            int selectedPattern = -1;        // no pattern selected yet
+            int patternScore = int.MaxValue; // lower score is better
+
+            int size = qrCode.ModuleMatrix.Count - 8;
+
+            // Temporary QRCodeData object to test different mask patterns without altering the original.
+            using var copy = new ModuleMatrix(qrCode.ModuleMatrix.Count - 8);
+
+#if HAS_SPAN
+            Debug.Assert(size <= 177, "Standard QR codes have at most 177 columns.");
+            Span<int> columnState = ((Span<int>)stackalloc int[256]).Slice(0, size);
+#else
+            int[] columnState = new int[size];
+#endif
+
+            for (int maskPattern = 0; maskPattern < 8; maskPattern++)
+            {
+                // Reset the temporary QR code to the current state of the actual QR code.
+                copy.CopyFrom(qrCode);
+
+                // Place format information using the current mask pattern.
+                PlaceFormat(copy, version, GetFormatBits(version, eccLevel, maskPattern));
+
+                // Apply the mask pattern and calculate the score.
+                MaskPattern pattern = MaskPattern.Patterns[maskPattern];
+                pattern.Apply(copy, blockedModules);
+
+                int score = copy.Score(columnState);
+
+                // Select the pattern with the lowest score, indicating better QR code readability.
+                if (patternScore > score)
+                {
+                    selectedPattern = maskPattern;
+                    patternScore = score;
                 }
             }
-            else
-            {
-                int size = qrCode.Size;
 
-                for (int i = 0; i < 15; i++)
-                {
-                    // Standard QR format positions
-                    int x1 = i < 8 ? 8 : i == 8 ? 7 : 14 - i;
-                    int y1 = i < 6 ? i : i < 7 ? i + 1 : 8;
-                    int x2 = i < 8 ? size - 1 - i : 8;
-                    int y2 = i < 8 ? 8 : size - (15 - i);
-
-                    qrCode[y1, x1] = qrCode[y2, x2] = (formatBits & (1 << i)) != 0;
-                }
-            }
+            return selectedPattern;
         }
 
         /// <summary>
@@ -162,67 +199,48 @@ public partial class QRCodeGenerator
         /// <returns>The index of the selected mask pattern.</returns>
         public static int MaskCode(QRCodeData qrCode, int version, ModuleMatrix blockedModules, ECCLevel eccLevel)
         {
-            int selectedPattern = -1;        // no pattern selected yet
-            int patternScore = int.MaxValue; // lower score is better
-
-            int size = qrCode.ModuleMatrix.Count - 8;
-
-            // Temporary QRCodeData object to test different mask patterns without altering the original.
-            using var copy = new ModuleMatrix(qrCode.ModuleMatrix.Count - 8);
-
-#if HAS_SPAN
-            Debug.Assert(size <= 177, "Standard QR codes have at most 177 columns.");
-            Span<int> columnState = version < 0 ? default : ((Span<int>)stackalloc int[256]).Slice(0, size);
-#else
-            int[]? columnState = version < 0 ? null : new int[size];
-#endif
-
-            for (int maskPattern = 0; maskPattern < 8; maskPattern++)
-            {
-                if (version < 0 && (maskPattern == 0 || maskPattern == 2 || maskPattern == 3 || maskPattern == 5))
-                    continue; // Micro QR codes only support certain mask patterns.
-
-                // Reset the temporary QR code to the current state of the actual QR code.
-                copy.CopyFrom(qrCode);
-
-                // Place format information using the current mask pattern.
-                PlaceFormat(copy, version, GetFormatBits(version, eccLevel, maskPattern));
-
-                // Apply the mask pattern and calculate the score.
-                MaskPattern pattern = MaskPattern.Patterns[maskPattern];
-                pattern.Apply(copy, blockedModules);
-
-                int score = version < 0 ? copy.ScoreMicro() : copy.Score(columnState!);
-
-                // Select the pattern with the lowest score, indicating better QR code readability.
-                if (patternScore > score)
-                {
-                    selectedPattern = maskPattern;
-                    patternScore = score;
-                }
-            }
-
-            // Apply the best mask pattern to the actual QR code.
-            Func<int, int, bool> selectedPatternFunc = MaskPattern.Patterns[selectedPattern].Generator;
-            for (int x = 0; x < size; x++)
-            {
-                for (int y = 0; y < x; y++)
-                {
-                    Debug.Assert(blockedModules[y, x] == blockedModules[x, y]);
-                    if (!blockedModules[x, y])
-                    {
-                        qrCode.ModuleMatrix[y + 4][x + 4] ^= selectedPatternFunc(x, y);
-                        qrCode.ModuleMatrix[x + 4][y + 4] ^= selectedPatternFunc(y, x);
-                    }
-                }
-
-                if (!blockedModules[x, x])
-                {
-                    qrCode.ModuleMatrix[x + 4][x + 4] ^= selectedPatternFunc(x, x);
-                }
-            }
+            int selectedPattern = version < 0 ? SelectMicroMask(qrCode) : SelectMask(qrCode, version, blockedModules, eccLevel);
+            MaskPattern.Patterns[selectedPattern].Apply(qrCode, blockedModules);
 
             return selectedPattern;
+        }
+
+        private static readonly int[] _microMasks = [1, 4, 6, 7];
+
+        /// <summary>
+        /// Selects the highest-scoring Micro QR mask pattern by counting the dark modules
+        /// each candidate would produce in the bottom row and rightmost column.
+        /// </summary>
+        /// <param name="qrCode">The unmasked Micro QR code data to evaluate.</param>
+        /// <returns>The index of the selected pattern in <see cref="MaskPattern.Patterns"/>.</returns>
+        private static int SelectMicroMask(QRCodeData qrCode)
+        {
+            // Only the bottom row and right column count. Outside the timing patterns at
+            // coordinate zero, every module on these two edges is eligible for masking.
+            int edge = qrCode.ModuleMatrix.Count - 8 - 1;
+            BitArray bottomRow = qrCode.ModuleMatrix[edge + 4];
+            int bestMask = 0;
+            int bestScore = -1;
+            foreach (int mask in _microMasks)
+            {
+                Func<int, int, bool> pattern = MaskPattern.Patterns[mask].Generator;
+                int bottom = 0;
+                int right = 0;
+                for (int i = 1; i <= edge; i++)
+                {
+                    if (bottomRow[i + 4] ^ pattern(i, edge))
+                        bottom++;
+                    if (qrCode.ModuleMatrix[i + 4][edge + 4] ^ pattern(edge, i))
+                        right++;
+                }
+                int score = Math.Min(bottom, right) * 16 + Math.Max(bottom, right);
+                if (score > bestScore)
+                {
+                    bestMask = mask;
+                    bestScore = score;
+                }
+            }
+            return bestMask;
         }
 
         /// <summary>
