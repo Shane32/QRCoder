@@ -22,57 +22,58 @@ public partial class QRCodeGenerator
             /// Mask pattern 1: (x + y) % 2 == 0
             /// Applies a checkerboard mask on the QR code.
             /// </summary>
-            private static MaskPattern Pattern1 => new MaskPattern((int x, int y) => (x + y) % 2 == 0);
+            private static MaskPattern Pattern1 => new MaskPattern((x, y) => (x + y) % 2 == 0);
 
             /// <summary>
             /// Mask pattern 2: y % 2 == 0
             /// Applies a horizontal striping mask on the QR code.
             /// </summary>
-            private static MaskPattern Pattern2 => new MaskPattern((int x, int y) => y % 2 == 0);
+            private static MaskPattern Pattern2 => new MaskPattern((x, y) => y % 2 == 0);
 
             /// <summary>
             /// Mask pattern 3: x % 3 == 0
             /// Applies a vertical striping mask on the QR code.
             /// </summary>
-            private static MaskPattern Pattern3 => new MaskPattern((int x, int y) => x % 3 == 0);
+            private static MaskPattern Pattern3 => new MaskPattern((x, y) => x % 3 == 0);
 
             /// <summary>
             /// Mask pattern 4: (x + y) % 3 == 0
             /// Applies a diagonal striping mask on the QR code.
             /// </summary>
-            private static MaskPattern Pattern4 => new MaskPattern((int x, int y) => (x + y) % 3 == 0);
+            private static MaskPattern Pattern4 => new MaskPattern((x, y) => (x + y) % 3 == 0);
 
             /// <summary>
             /// Mask pattern 5: ((y / 2) + (x / 3)) % 2 == 0
             /// Applies a complex pattern mask on the QR code, mixing horizontal and vertical rules.
             /// </summary>
-            private static MaskPattern Pattern5 => new MaskPattern((int x, int y) => ((y / 2) + (x / 3)) % 2 == 0);
+            private static MaskPattern Pattern5 => new MaskPattern((x, y) => ((y / 2) + (x / 3)) % 2 == 0);
 
             /// <summary>
             /// Mask pattern 6: ((x * y) % 2 + (x * y) % 3) == 0
             /// Applies a mask based on the product of x and y coordinates modulo 2 and 3.
             /// </summary>
-            private static MaskPattern Pattern6 => new MaskPattern((int x, int y) => ((x * y) % 2) + ((x * y) % 3) == 0);
+            private static MaskPattern Pattern6 => new MaskPattern((x, y) => ((x * y) % 2) + ((x * y) % 3) == 0);
 
             /// <summary>
             /// Mask pattern 7: (((x * y) % 2 + (x * y) % 3) % 2) == 0
             /// Applies a mask based on a more complex function involving the product of x and y coordinates.
             /// </summary>
-            private static MaskPattern Pattern7 => new MaskPattern((int x, int y) => (((x * y) % 2) + ((x * y) % 3)) % 2 == 0);
+            private static MaskPattern Pattern7 => new MaskPattern((x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 == 0);
 
             /// <summary>
             /// Mask pattern 8: (((x + y) % 2) + ((x * y) % 3) % 2) == 0
             /// Combines rules of checkers and complex multiplicative masks.
             /// </summary>
-            private static MaskPattern Pattern8 => new MaskPattern((int x, int y) => (((x + y) % 2) + ((x * y) % 3)) % 2 == 0);
+            private static MaskPattern Pattern8 => new MaskPattern((x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 == 0);
 
             private readonly byte[] _bytes;
 
-            public Func<int, int, bool> Generator { get; }
+            // Generator functions use uint parameters to optimize the integer / and % operators.
+            public Func<uint, uint, bool> Generator { get; }
 
             private const int PATTERN_SIZE = 12;
 
-            public MaskPattern(Func<int, int, bool> generator)
+            public MaskPattern(Func<uint, uint, bool> generator)
             {
                 Generator = generator;
 
@@ -87,7 +88,7 @@ public partial class QRCodeGenerator
 
                     for (int y = 0; y < PATTERN_SIZE; y++)
                     {
-                        if (generator(x, y))
+                        if (generator((uint)x, (uint)y))
                         {
                             bytes[y * (2 * PATTERN_SIZE / 8) + byteIndex1] |= mask1;
                             bytes[y * (2 * PATTERN_SIZE / 8) + byteIndex2] |= mask2;
@@ -141,7 +142,7 @@ public partial class QRCodeGenerator
             public void Apply(QRCodeData qrCode, ModuleMatrix blockedModules)
             {
                 int size = blockedModules.Size;
-                Func<int, int, bool> generator = Generator;
+                Func<uint, uint, bool> generator = Generator;
                 for (int x = 0; x < size; x++)
                 {
                     for (int y = 0; y < x; y++)
@@ -149,14 +150,14 @@ public partial class QRCodeGenerator
                         Debug.Assert(blockedModules[y, x] == blockedModules[x, y]);
                         if (!blockedModules[x, y])
                         {
-                            qrCode.ModuleMatrix[y + 4][x + 4] ^= generator(x, y);
-                            qrCode.ModuleMatrix[x + 4][y + 4] ^= generator(y, x);
+                            qrCode.ModuleMatrix[y + 4][x + 4] ^= generator((uint)x, (uint)y);
+                            qrCode.ModuleMatrix[x + 4][y + 4] ^= generator((uint)y, (uint)x);
                         }
                     }
 
                     if (!blockedModules[x, x])
                     {
-                        qrCode.ModuleMatrix[x + 4][x + 4] ^= generator(x, x);
+                        qrCode.ModuleMatrix[x + 4][x + 4] ^= generator((uint)x, (uint)x);
                     }
                 }
             }

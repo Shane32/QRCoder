@@ -223,14 +223,14 @@ public partial class QRCodeGenerator
             int bestScore = -1;
             foreach (int mask in _microMasks)
             {
-                Func<int, int, bool> pattern = MaskPattern.Patterns[mask].Generator;
+                Func<uint, uint, bool> pattern = MaskPattern.Patterns[mask].Generator;
                 int bottom = 0;
                 int right = 0;
                 for (int i = 1; i <= edge; i++)
                 {
-                    if (bottomRow[i + 4] ^ pattern(i, edge))
+                    if (bottomRow[i + 4] ^ pattern((uint)i, (uint)edge))
                         bottom++;
-                    if (qrCode.ModuleMatrix[i + 4][edge + 4] ^ pattern(edge, i))
+                    if (qrCode.ModuleMatrix[i + 4][edge + 4] ^ pattern((uint)edge, (uint)i))
                         right++;
                 }
                 int score = Math.Min(bottom, right) * 16 + Math.Max(bottom, right);
