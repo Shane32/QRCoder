@@ -180,7 +180,7 @@ public static partial class PayloadGenerator
             {
                 if (!IsValidIban(iban))
                     throw new BezahlCodeException("The IBAN entered isn't valid.");
-                _iban = iban.Replace(" ", "").ToUpperInvariant();
+                _iban = iban.Replace(" ", "").Replace("-", "").ToUpperInvariant();
                 if (!IsValidBic(bic))
                     throw new BezahlCodeException("The BIC entered isn't valid.");
                 _bic = bic.Replace(" ", "").ToUpperInvariant();
