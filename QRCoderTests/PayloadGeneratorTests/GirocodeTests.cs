@@ -82,6 +82,21 @@ public class GirocodeTests
     }
 
     [Fact]
+    public void girocode_generator_should_handle_iban_hyphens()
+    {
+        string iban = "DE33-1002-0500-0001-1947-00";
+        string bic = "BFSWDE33BER";
+        string name = "Wikimedia Fördergesellschaft";
+        decimal amount = 10.00m;
+
+        var generator = new PayloadGenerator.Girocode(iban, bic, name, amount);
+
+        generator
+            .ToString()
+            .ShouldBe("BCD\n001\n2\nSCT\nBFSWDE33BER\nWikimedia Fördergesellschaft\nDE33100205000001194700\nEUR10.00");
+    }
+
+    [Fact]
     public void girocode_generator_should_handle_bic_whitespaces()
     {
         string iban = "DE33100205000001194700";
