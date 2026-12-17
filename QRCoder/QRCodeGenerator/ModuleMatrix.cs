@@ -214,6 +214,16 @@ public partial class QRCodeGenerator
             return false;
         }
 
+#if HAS_SPAN
+        private static ReadOnlySpan<byte> _penalty1scores =>
+#else
+        private static readonly byte[] _penalty1scores =
+#endif
+        [
+            1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3,
+            3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+        ];
+
         /// <summary>
         /// Calculates a penalty score for a QR code to evaluate the effectiveness of a mask pattern.
         /// A lower score indicates a QR code that is easier for decoders to read accurately.
@@ -227,13 +237,28 @@ public partial class QRCodeGenerator
         public int Score(int[] columnState)
 #endif
         {
+            // Penalty 1: A group of five same-color modules in a row scores 3 points
+            Debug.Assert(_penalty1scores[0b100000] == 3);
+            Debug.Assert(_penalty1scores[0b011111] == 3);
+            // Penalty 1: Each additional same-color module in that group scores 1 additional point.
+            Debug.Assert(_penalty1scores[0b111111] == 1);
+            Debug.Assert(_penalty1scores[0b000000] == 1);
+
             Debug.Assert(columnState.Length >= Size);
 
+            const int P1_5BIT_MASK = 0b11111;
+            const int P1_6BIT_MASK = 0b111111;
+            const int P1_PATTERN1 = 0b11111;
+            const int P1_PATTERN2 = 0b00000;
+
+            const int P2_PATTERN1 = 0b11;
+            const int P2_PATTERN2 = 0b00;
+            const int P2_WINDOW_MASK = 0b11;
+
             // Finder-like patterns 1011101 0000 and 0000 1011101, as 11-bit windows with the oldest module in the highest bit.
-            const int PATTERN_LEFT = 0x5D0;
-            const int PATTERN_RIGHT = 0x05D;
-            const int WINDOW_MASK = 0x7FF;
-            const int RUN_SHIFT = 11;
+            const int P3_PATTERN_LEFT = 0b10111010000;
+            const int P3_PATTERN_RIGHT = 0b00001011101;
+            const int P3_WINDOW_MASK = 0x7FF;
 
             int score = 0;
             int blackModules = 0;
@@ -253,7 +278,6 @@ public partial class QRCodeGenerator
             for (int y = 0; y < size; y++)
             {
                 int rowStart = y * stride;
-                int rowRun = 0;
                 int rowWindow = 0;
                 int previousColumnBits = 0;
 
@@ -263,54 +287,42 @@ public partial class QRCodeGenerator
 
                     blackModules += current;
 
+                    rowWindow = (rowWindow << 1) | current;
+
                     // Penalty 1: Penalty for groups of five or more same-color modules in a row
-                    if (current == (rowWindow & 1))
+                    if (x >= 5)
                     {
-                        rowRun++;
-                        if (rowRun == 5)
-                            score += 3;
-                        else if (rowRun > 5)
-                            score++;
+                        score += _penalty1scores[rowWindow & P1_6BIT_MASK];
+
+                        // Penalty 3: Penalty for specific patterns within the row
+                        if (x >= 10 && (rowWindow & P3_WINDOW_MASK) is P3_PATTERN_LEFT or P3_PATTERN_RIGHT)
+                            score += 40;
                     }
-                    else
+                    else if (x == 4 && (rowWindow & P1_5BIT_MASK) is P1_PATTERN1 or P1_PATTERN2)
                     {
-                        rowRun = 1;
+                        score += 3;
                     }
 
-                    // Penalty 3: Penalty for specific patterns within the row
-                    rowWindow = ((rowWindow << 1) | current) & WINDOW_MASK;
-                    if (x >= 10 && (rowWindow == PATTERN_LEFT || rowWindow == PATTERN_RIGHT))
-                        score += 40;
-
-                    int state = columnState[x];
-                    int columnWindow = state & WINDOW_MASK;
-                    int columnRun = state >> RUN_SHIFT;
+                    int columnWindow = columnState[x] = (columnState[x] << 1) | current;
 
                     // Penalty 1: Penalty for groups of five or more same-color modules in a column
-                    if (current == (columnWindow & 1))
+                    if (y >= 5)
                     {
-                        columnRun++;
-                        if (columnRun == 5)
-                            score += 3;
-                        else if (columnRun > 5)
-                            score++;
+                        score += _penalty1scores[columnWindow & P1_6BIT_MASK];
+
+                        // Penalty 3: Penalty for specific patterns within the column
+                        if (y >= 10 && (columnWindow & P3_WINDOW_MASK) is P3_PATTERN_LEFT or P3_PATTERN_RIGHT)
+                            score += 40;
                     }
-                    else
+                    else if (y == 4 && (columnWindow & P1_5BIT_MASK) is P1_PATTERN1 or P1_PATTERN2)
                     {
-                        columnRun = 1;
+                        score += 3;
                     }
-
-                    // Penalty 3: Penalty for specific patterns within the column
-                    columnWindow = ((columnWindow << 1) | current) & WINDOW_MASK;
-                    if (y >= 10 && (columnWindow == PATTERN_LEFT || columnWindow == PATTERN_RIGHT))
-                        score += 40;
-
-                    columnState[x] = (columnRun << RUN_SHIFT) | columnWindow;
 
                     // Penalty 2: Penalty for square blocks of four modules in the same color.
                     // The two lowest bits of the column window are the modules in this row and the row above.
-                    int columnBits = columnWindow & 3;
-                    if (y > 0 && x > 0 && columnBits == previousColumnBits && (columnBits == 0 || columnBits == 3))
+                    int columnBits = columnWindow & P2_WINDOW_MASK;
+                    if (y > 0 && x > 0 && columnBits == previousColumnBits && columnBits is P2_PATTERN1 or P2_PATTERN2)
                         score += 3;
 
                     previousColumnBits = columnBits;
