@@ -267,7 +267,7 @@ public partial class QRCodeGenerator
             int stride = Stride;
             byte[] bytes = Bytes;
 
-            // Each column keeps its current run length in the upper bits and its last 11 modules in the lower bits.
+            // Each column stores recent modules in a rolling window, with the newest module in bit 0.
 #if HAS_SPAN
             columnState.Slice(0, size).Clear();
 #else
