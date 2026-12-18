@@ -20,13 +20,19 @@ public static partial class PayloadGenerator
         /// <param name="escapeHexStrings">Set flag if ssid/password is delivered as HEX string. Note: May not be supported on iOS devices.</param>
         public WiFi(string ssid, string password, Authentication authenticationMode, bool isHiddenSSID = false, bool escapeHexStrings = true)
         {
-            _ssid = EscapeInput(ssid);
+            _ssid = EscapeWiFiInput(ssid);
             _ssid = escapeHexStrings && isHexStyle(_ssid) ? $"\"{_ssid}\"" : _ssid;
-            _password = EscapeInput(password);
+            _password = EscapeWiFiInput(password);
             _password = escapeHexStrings && isHexStyle(_password) ? $"\"{_password}\"" : _password;
             _authenticationMode = authenticationMode.ToString();
             _isHiddenSsid = isHiddenSSID;
         }
+
+        /// <summary>
+        /// Escapes the special characters of a WiFi field value: backslash, semicolon, comma, colon and double quote.
+        /// </summary>
+        private static string EscapeWiFiInput(string inp)
+            => EscapeInput(inp).Replace("\"", "\\\"");
 
         /// <summary>
         /// Returns the WiFi payload as a string.
