@@ -159,7 +159,7 @@ public class NanoAddressTests
         generator.ToString().ShouldBe($"nano:{SAMPLE_ADDRESS}?amount={amount}");
     }
 
-#if NET8_0_OR_GREATER
+#if NET7_0_OR_GREATER
     [Fact]
     public void nano_address_generator_omits_null_uint128_amount()
     {
