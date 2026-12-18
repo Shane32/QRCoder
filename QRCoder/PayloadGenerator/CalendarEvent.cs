@@ -37,7 +37,7 @@ public static partial class PayloadGenerator
         /// <param name="encoding">Type of encoding (universal or iCal).</param>
         public CalendarEvent(string subject, string? description, string? location, DateTime start, DateTime end, bool allDayEvent, EventEncoding encoding = EventEncoding.Universal)
         {
-            _subject = EscapeText(subject);
+            _subject = EscapeText(subject ?? string.Empty);
             _description = description == null ? null : EscapeText(description);
             _location = location == null ? null : EscapeText(location);
             _encoding = encoding;

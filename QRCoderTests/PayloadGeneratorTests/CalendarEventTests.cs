@@ -132,4 +132,15 @@ public class CalendarEventTests
 
         generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party\\; v2.0{Environment.NewLine}DESCRIPTION:Line one\\nLine two\\, with a \\\\ backslash{Environment.NewLine}LOCATION:Room 1\\; Building A\\, Beachtown{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT");
     }
+
+    [Fact]
+    public void calendarevent_should_serialize_null_subject_as_empty_summary()
+    {
+        var begin = new DateTime(2016, 01, 03, 12, 00, 00);
+        var end = new DateTime(2016, 01, 03, 14, 30, 00);
+
+        var generator = new PayloadGenerator.CalendarEvent(null!, null, null, begin, end, false);
+
+        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT");
+    }
 }
