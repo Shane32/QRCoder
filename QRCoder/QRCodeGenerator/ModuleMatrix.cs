@@ -9,7 +9,7 @@ namespace QRCoder;
 
 public partial class QRCodeGenerator
 {
-    private sealed class ModuleMatrix : IDisposable
+    internal sealed class ModuleMatrix : IDisposable
     {
         public byte[] Bytes { get; }
         public int Size { get; }
