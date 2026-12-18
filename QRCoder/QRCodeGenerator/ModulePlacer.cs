@@ -153,17 +153,17 @@ public partial class QRCodeGenerator
 
             int size = qrCode.ModuleMatrix.Count - 8;
 
-            // Temporary QRCodeData object to test different mask patterns without altering the original.
-            using var copy = new ModuleMatrix(qrCode.ModuleMatrix.Count - 8);
+            // Temporary ModuleMatrix object to test different mask patterns without altering the original.
+            using var copy = new ModuleMatrix(size);
 
 #if HAS_SPAN
             Debug.Assert(size <= 177, "Standard QR codes have at most 177 columns.");
-            Span<int> columnState = ((Span<int>)stackalloc int[256]).Slice(0, size);
+            Span<int> columnState = stackalloc int[256].Slice(0, size);
 #else
             int[] columnState = new int[size];
 #endif
 
-            for (int maskPattern = 0; maskPattern < 8; maskPattern++)
+            for (int maskPattern = 0; maskPattern < MaskPattern.Patterns.Length; maskPattern++)
             {
                 // Reset the temporary QR code to the current state of the actual QR code.
                 copy.CopyFrom(qrCode);
