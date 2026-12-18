@@ -69,6 +69,19 @@ public class WiFiTests
 
 
     [Fact]
+    public void wifi_should_escape_double_quotes()
+    {
+        string ssid = "\"foo;bar\\baz\"";
+        string password = "7he\"P4ss\"w0rd";
+        PayloadGenerator.WiFi.Authentication authmode = PayloadGenerator.WiFi.Authentication.WPA;
+
+        var generator = new PayloadGenerator.WiFi(ssid, password, authmode);
+
+        generator.ToString().ShouldBe("WIFI:T:WPA;S:\\\"foo\\;bar\\\\baz\\\";P:7he\\\"P4ss\\\"w0rd;;");
+    }
+
+
+    [Fact]
     public void wifi_should_escape_input()
     {
         string ssid = "MyWiFiSSID";
