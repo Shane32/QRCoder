@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using static QRCoder.ArtQRCode;
 using static QRCoder.QRCodeGenerator;
+using Rectangle = System.Drawing.Rectangle;
 
 // pull request raised to extend library used. 
 namespace QRCoder;
