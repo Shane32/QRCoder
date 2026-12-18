@@ -2,6 +2,7 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using static QRCoder.QRCodeGenerator;
+using Rectangle = System.Drawing.Rectangle;
 
 namespace QRCoder;
 
