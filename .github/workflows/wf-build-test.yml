@@ -22,7 +22,9 @@ jobs:
           - { name: ".NET Core 3.1", framework: "netcoreapp3.1", coverage: true, no-build: true, sdk: "3.1.x" }
           - { name: ".NET 5.0 Windows", framework: "net5.0-windows", coverage: true, no-build: true, sdk: "5.0.x" }
           - { name: ".NET 6.0 Windows", framework: "net6.0-windows", coverage: true, no-build: true, sdk: "6.0.x" }
-          - { name: ".NET 7.0 Windows", framework: "net7.0-windows", coverage: true, no-build: true, sdk: "7.0.x" }
+          - { name: ".NET 8.0 Windows", framework: "net8.0-windows", coverage: true, no-build: true, sdk: "8.0.x" }
+          - { name: ".NET 10.0 Windows", framework: "net10.0-windows", coverage: true, no-build: true, sdk: "10.0.x" }
+          - { name: ".NET 11.0 Windows", framework: "net11.0-windows", coverage: true, no-build: true, sdk: "11.0.x" }
 
     steps:
     - name: Checkout code
@@ -33,7 +35,7 @@ jobs:
       with:
         dotnet-version: |
           ${{ matrix.dotnet-framework.sdk }}
-          10.0.x
+          11.0.x
 
     - name: Run tests for ${{ matrix.dotnet-framework.name }}
       working-directory: QRCoderTests
@@ -48,7 +50,7 @@ jobs:
     - name: Install .NET SDK
       uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 10.0.x
+        global-json-file: global.json
 
     - name: Run trim analysis
       working-directory: QRCoderTrimAnalysis
