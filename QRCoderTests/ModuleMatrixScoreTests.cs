@@ -33,7 +33,7 @@ public class ModuleMatrixScoreTests
 
     private static void AssertLineScore(string pattern, int offset, int expectedScore)
     {
-        var line = new bool[MATRIX_SIZE];
+        bool[] line = new bool[MATRIX_SIZE];
         for (int i = 0; i < pattern.Length; i++)
             line[offset + i] = pattern[i] == '1';
 
@@ -56,7 +56,7 @@ public class ModuleMatrixScoreTests
             }
         }
 
-        var columnState = new int[MATRIX_SIZE];
+        int[] columnState = new int[MATRIX_SIZE];
         horizontal.Score(columnState).ShouldBe(expectedScore, $"Horizontal pattern {pattern} at offset {offset}");
         vertical.Score(columnState).ShouldBe(expectedScore, $"Vertical pattern {pattern} at offset {offset}");
     }
