@@ -172,7 +172,7 @@ public static class BitmapByteQRCodeHelper
         string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false,
         EciMode eciMode = EciMode.Default, int requestedVersion = -1)
     {
-        var qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
                 requestedVersion);
         var qrCode = new BitmapByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHtmlHex, lightColorHtmlHex);
@@ -187,7 +187,7 @@ public static class BitmapByteQRCodeHelper
     /// <returns>Returns the QR code graphic as a bitmap byte array.</returns>
     public static byte[] GetQRCode(string txt, QRCodeGenerator.ECCLevel eccLevel, int size)
     {
-        var qrCode = QRCodeGenerator.GenerateQrCode(txt, eccLevel);
+        QRCodeData qrCode = QRCodeGenerator.GenerateQrCode(txt, eccLevel);
         var qrBmp = new BitmapByteQRCode(qrCode);
         return qrBmp.GetGraphic(size);
 

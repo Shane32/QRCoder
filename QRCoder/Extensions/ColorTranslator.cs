@@ -181,7 +181,7 @@ internal static class ColorTranslator
         htmlColor = htmlColor.Trim();
 
         // Check if it's a named color first
-        if (_knownColors.TryGetValue(htmlColor, out var namedColor))
+        if (_knownColors.TryGetValue(htmlColor, out System.Drawing.Color namedColor))
             return namedColor;
 
         // Remove leading '#' if present

@@ -61,7 +61,7 @@ public static partial class PayloadGenerator
             _encoding = encoding;
             if (!IsValidIban(iban))
                 throw new GirocodeException("The IBAN entered isn't valid.");
-            _iban = iban.Replace(" ", "").ToUpperInvariant();
+            _iban = iban.Replace(" ", "").Replace("-", "").ToUpperInvariant();
             if (!IsValidBic(bic, _version == GirocodeVersion.Version1))
                 throw new GirocodeException("The BIC entered isn't valid.");
             _bic = bic?.Replace(" ", "").ToUpperInvariant() ?? string.Empty;

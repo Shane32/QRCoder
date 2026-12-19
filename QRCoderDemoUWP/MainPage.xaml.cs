@@ -31,7 +31,7 @@ public sealed partial class MainPage : Page
 
             //Create raw qr code data
             var qrGenerator = new QRCodeGenerator();
-            var qrCodeData = qrGenerator.CreateQrCode("The text which should be encoded.", eccLevel);
+            QRCodeData qrCodeData = qrGenerator.CreateQrCode("The text which should be encoded.", eccLevel);
 
             //Create byte/raw bitmap qr code
             var qrCodeBmp = new BitmapByteQRCode(qrCodeData);

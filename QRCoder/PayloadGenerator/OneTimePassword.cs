@@ -209,6 +209,10 @@ public static partial class PayloadGenerator
             {
                 label = escapedIssuer;
             }
+            else if (escapedLabel != null)
+            {
+                label = escapedLabel;
+            }
 
             if (label != null)
             {

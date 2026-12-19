@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace QRCoder;
 
 /// <summary>
@@ -108,9 +106,9 @@ public partial class QRCodeGenerator
         // Create data segment from plain text
         DataSegment segment = CreateDataSegment(plainText, forceUtf8, utf8BOM, eciMode);
         // Determine the appropriate version based on segment bit length
-        int version = DetermineVersion(segment, eccLevel, requestedVersion);
+        ECCInfo eccInfo = DetermineEccInfo(segment, eccLevel, requestedVersion);
         // Use the selected version's data capacity and error correction blocks to build the symbol.
-        return GenerateQrCode(segment, CapacityTables.GetEccInfo(version, eccLevel));
+        return GenerateQrCode(segment, eccInfo);
     }
 
     /// <summary>
@@ -149,31 +147,32 @@ public partial class QRCodeGenerator
     /// Determines the appropriate QR code version based on the data segment and error correction level.
     /// Validates that the data fits within the requested version, or finds the minimum version if not specified.
     /// </summary>
-    private static int DetermineVersion(DataSegment segment, ECCLevel eccLevel, int version)
+    /// <returns>The selected version's error correction parameters.</returns>
+    private static ECCInfo DetermineEccInfo(DataSegment segment, ECCLevel eccLevel, int requestedVersion)
     {
-        if (!CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out int minVersion))
+        if (requestedVersion == -1)
         {
-            return Throw(eccLevel, segment.EncodingMode, version == -1 ? 40 : version);
-        }
-        else if (version == -1)
-        {
-            return minVersion;
-        }
-        else
-        {
-            //Version was passed as fixed version via parameter. Thus let's check if chosen version is valid.
-            if (minVersion > version)
-            {
-                // Use a throw-helper to avoid allocating a closure
-                return Throw(eccLevel, segment.EncodingMode, version);
-            }
-            return version;
+            if (CapacityTables.TryCalculateMinimumVersion(segment, eccLevel, out int minVersion))
+                return CapacityTables.GetEccInfo(minVersion, eccLevel);
+
+            throw DataTooLong(segment.EncodingMode, eccLevel, 40);
         }
 
-        static int Throw(ECCLevel eccLevel, EncodingMode encoding, int version)
+        // Validate the fixed version and check that the data fits at that version.
+        if (requestedVersion is < 1 or > 40)
+            throw new ArgumentOutOfRangeException(nameof(requestedVersion), requestedVersion, "Requested version must be 1 to 40, or -1 for automatic sizing.");
+
+        ECCInfo eccInfo = CapacityTables.GetEccInfo(requestedVersion, eccLevel);
+        if (segment.GetBitLength(requestedVersion) > eccInfo.TotalDataBits)
+            throw DataTooLong(segment.EncodingMode, eccLevel, requestedVersion);
+
+        return eccInfo;
+
+        // Use a static throw-helper to avoid allocating a closure on the success path.
+        static Exceptions.DataTooLongException DataTooLong(EncodingMode encoding, ECCLevel eccLevel, int version)
         {
-            int maxSizeByte = CapacityTables.GetVersionInfo(version).Details.First(x => x.ErrorCorrectionLevel == eccLevel).CapacityDict[encoding];
-            throw new Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
+            int capacity = CapacityTables.GetCharacterCapacity(version, eccLevel, encoding);
+            return new Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, capacity);
         }
     }
 
@@ -217,10 +216,8 @@ public partial class QRCodeGenerator
             //Version was passed as fixed version via parameter. Thus let's check if chosen version is valid.
             if (minVersion < version)
             {
-                bool matchedEncoding = CapacityTables.GetVersionInfo(version).Details
-                    .First(x => (x.ErrorCorrectionLevel == eccLevel || (eccLevel == ECCLevel.Default && x.ErrorCorrectionLevel == ECCLevel.L)))
-                    .CapacityDict.TryGetValue(encoding, out int maxSizeByte);
-                if (!matchedEncoding)
+                int maxSizeByte = CapacityTables.GetCharacterCapacity(version, eccLevel, encoding);
+                if (maxSizeByte < 0)
                     throw new InvalidOperationException("Required encoding is not supported for this version.");
                 throw new QRCoder.Exceptions.DataTooLongException(eccLevel.ToString(), encoding.ToString(), version, maxSizeByte);
             }
@@ -387,7 +384,6 @@ public partial class QRCodeGenerator
         {
             var qr = new QRCodeData(version, true);
             int size = qr.ModuleMatrix.Count - 8;
-            var tempBitArray = new BitArray(18); //version string requires 18 bits
             using (var blockedModules = new ModuleMatrix(size))
             {
                 ModulePlacer.PlaceFinderPatterns(qr, blockedModules);
@@ -397,178 +393,43 @@ public partial class QRCodeGenerator
                 ModulePlacer.PlaceDarkModule(qr, version, blockedModules);
                 ModulePlacer.ReserveVersionAreas(size, version, blockedModules);
                 ModulePlacer.PlaceDataWords(qr, interleavedData, blockedModules);
-                int maskVersion = ModulePlacer.MaskCode(qr, version, blockedModules, eccLevel);
-                GetFormatString(tempBitArray, version, eccLevel, maskVersion);
-                ModulePlacer.PlaceFormat(qr, tempBitArray);
-            }
 
-            if (version >= 7)
-            {
-                GetVersionString(tempBitArray, version);
-                ModulePlacer.PlaceVersion(qr, tempBitArray, true);
+                // Place the version bits once so every mask candidate includes them when scored.
+                // The reserved modules keep the data mask from changing these bits.
+                if (version >= 7)
+                    ModulePlacer.PlaceVersion(qr, VersionCodeword.Create(version));
+
+                int maskVersion = ModulePlacer.MaskCode(qr, version, blockedModules, eccLevel);
+                ModulePlacer.PlaceFormat(qr, FormatCodeword.Create(version, eccLevel, maskVersion));
             }
 
             return qr;
         }
     }
 
-    private static readonly BitArray _getFormatGenerator = new BitArray(new bool[] { true, false, true, false, false, true, true, false, true, true, true });
-    private static readonly BitArray _getFormatMask = new BitArray(new bool[] { true, false, true, false, true, false, false, false, false, false, true, false, false, true, false });
-    private static readonly BitArray _getFormatMicroMask = new BitArray(new bool[] { true, false, false, false, true, false, false, false, true, false, false, false, true, false, true });
-
     /// <summary>
-    /// Generates a BitArray containing the format string for a QR code based on the error correction level and mask pattern version.
-    /// The format string includes the error correction level, mask pattern version, and error correction coding.
+    /// Encodes data with BCH parity using polynomial long division over GF(2).
     /// </summary>
-    /// <param name="fStrEcc">The <see cref="BitArray"/> to write to, or null to create a new one.</param>
-    /// <param name="version">The version number of the QR Code (1-40, or -1 to -4 for Micro QR codes).</param>
-    /// <param name="level">The error correction level to be encoded in the format string.</param>
-    /// <param name="maskVersion">The mask pattern version to be encoded in the format string.</param>
-    /// <returns>A BitArray containing the 15-bit format string used in QR code generation.</returns>
-    private static void GetFormatString(BitArray fStrEcc, int version, ECCLevel level, int maskVersion)
+    /// <param name="data">The data to encode, starting at the least significant bit.</param>
+    /// <param name="dataBits">The bit width of the data.</param>
+    /// <param name="parityBits">The bit width of the remainder, equal to the degree of the generator polynomial.</param>
+    /// <param name="generator">The generator polynomial as bits, with the coefficient of x^k in bit k.</param>
+    /// <returns>The original data bits followed by the BCH remainder in the low bits.</returns>
+    private static int GetBchCodeword(int data, int dataBits, int parityBits, int generator)
     {
-        fStrEcc.Length = 15;
-        fStrEcc.SetAll(false);
-        if (version < 0)
-            WriteMicroEccLevelAndVersion();
-        else
-            WriteEccLevelAndVersion();
-
-        // Apply the format generator polynomial to add error correction to the format string.
-        int index = 0;
-        int count = 15;
-        TrimLeadingZeros(fStrEcc, ref index, ref count);
-        while (count > 10)
+        // Shift the data up to leave the low bits open for the remainder.
+        int shiftedData = data << parityBits;
+        int remainder = shiftedData;
+        for (int i = dataBits - 1; i >= 0; i--)
         {
-            for (int i = 0; i < _getFormatGenerator.Length; i++)
-                fStrEcc[index + i] ^= _getFormatGenerator[i];
-            TrimLeadingZeros(fStrEcc, ref index, ref count);
+            // Shifting the generator by i aligns its leading term with bit i + parityBits.
+            // Over GF(2), XOR subtracts the aligned generator and clears that bit when set.
+            if ((remainder & (1 << (i + parityBits))) != 0)
+                remainder ^= generator << i;
         }
 
-        // Align bits with the start of the array.
-        fStrEcc.ShiftTowardsBit0(index);
-
-        // Prefix the error correction bits with the ECC level and version number.
-        fStrEcc.Length = 10 + 5;
-        fStrEcc.ShiftAwayFromBit0((10 - count) + 5);
-        if (version < 0)
-            WriteMicroEccLevelAndVersion();
-        else
-            WriteEccLevelAndVersion();
-
-        // XOR the format string with a predefined mask to add robustness against errors.
-        fStrEcc.Xor(version < 0 ? _getFormatMicroMask : _getFormatMask);
-
-        void WriteEccLevelAndVersion()
-        {
-            switch (level)
-            {
-                case ECCLevel.L: // 01
-                    fStrEcc[1] = true;
-                    break;
-                case ECCLevel.H: // 10
-                    fStrEcc[0] = true;
-                    break;
-                case ECCLevel.Q: // 11
-                    fStrEcc[0] = true;
-                    fStrEcc[1] = true;
-                    break;
-                default: // M: 00
-                    break;
-            }
-
-            // Insert the 3-bit mask version directly after the error correction level bits.
-            DecToBin(maskVersion, 3, fStrEcc, 2);
-        }
-
-        void WriteMicroEccLevelAndVersion()
-        {
-            switch (version)
-            {
-                case -1: // M1
-                    break;
-                case -2: // M2
-                    fStrEcc[level == ECCLevel.L ? 2 : 1] = true; // 001 for L and 010 for M
-                    break;
-                case -3: // M3
-                    if (level == ECCLevel.L)
-                    {
-                        fStrEcc[1] = true; // 011 for L
-                        fStrEcc[2] = true;
-                    }
-                    else
-                        fStrEcc[0] = true; // 100 for M
-                    break;
-                default: // M4
-                    fStrEcc[0] = true;
-                    if (level == ECCLevel.L) // 101 for L
-                        fStrEcc[2] = true;
-                    else if (level == ECCLevel.M) // 110 for M
-                        fStrEcc[1] = true;
-                    else // 111 for Q
-                    {
-                        fStrEcc[1] = true;
-                        fStrEcc[2] = true;
-                    }
-                    break;
-            }
-
-            // Insert the 2-bit mask version directly after the version / error correction level bits.
-            int microMaskVersion = maskVersion switch
-            {
-                1 => 0,
-                4 => 1,
-                6 => 2,
-                _ => 3
-            };
-            DecToBin(microMaskVersion, 2, fStrEcc, 3);
-        }
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void TrimLeadingZeros(BitArray fStrEcc, ref int index, ref int count)
-    {
-        while (count > 0 && !fStrEcc[index])
-        {
-            index++;
-            count--;
-        }
-    }
-
-    private static readonly BitArray _getVersionGenerator = new BitArray(new bool[] { true, true, true, true, true, false, false, true, false, false, true, false, true });
-
-    /// <summary>
-    /// Encodes the version information of a QR code into a BitArray using error correction coding similar to format information encoding.
-    /// This method is used for QR codes version 7 and above.
-    /// </summary>
-    /// <param name="vStr">A <see cref="BitArray"/> to write the version string to.</param>
-    /// <param name="version">The version number of the QR code (7-40).</param>
-    /// <returns>A BitArray containing the encoded version information, which includes error correction bits.</returns>
-    private static void GetVersionString(BitArray vStr, int version)
-    {
-        vStr.Length = 18;
-        vStr.SetAll(false);
-        DecToBin(version, 6, vStr, 0); // Convert the version number to a 6-bit binary representation.
-
-        int count = vStr.Length;
-        int index = 0;
-        TrimLeadingZeros(vStr, ref index, ref count); // Trim leading zeros to normalize the version bit sequence.
-
-        // Perform error correction encoding using a polynomial generator (specified by _getVersionGenerator).
-        while (count > 12) // The target length of the version information error correction information is 12 bits.
-        {
-            for (int i = 0; i < _getVersionGenerator.Length; i++)
-                vStr[index + i] ^= _getVersionGenerator[i]; // XOR the current bits with the generator sequence.
-
-            TrimLeadingZeros(vStr, ref index, ref count); // Trim leading zeros after each XOR operation to maintain the proper sequence.
-        }
-
-        vStr.ShiftTowardsBit0(index); // Align the bit array so the data starts at index 0.
-
-        // Prefix the error correction encoding with 6 bits containing the version number
-        vStr.Length = 12 + 6;
-        vStr.ShiftAwayFromBit0((12 - count) + 6);
-        DecToBin(version, 6, vStr, 0);
+        // The division leaves only the low parityBits bits, so they fit beneath the original data.
+        return shiftedData | remainder;
     }
 
     /// <summary>

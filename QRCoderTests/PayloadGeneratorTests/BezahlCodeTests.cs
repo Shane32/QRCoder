@@ -287,6 +287,22 @@ public class BezahlCodeTests
 
 
     [Fact]
+    public void bezahlcode_generator_should_handle_iban_hyphens()
+    {
+        string iban = "DE33-1002-0500-0001-1947-00";
+        string bic = "BFSWDE33BER";
+        string name = "Wikimedia Fördergesellschaft";
+        decimal amount = 10.00m;
+
+        var generator = new PayloadGenerator.BezahlCode(AuthorityType.singlepaymentsepa, name, iban: iban, bic: bic, amount: amount);
+
+        generator
+            .ToString()
+            .ShouldBe("bank://singlepaymentsepa?name=Wikimedia%20F%C3%B6rdergesellschaft&iban=DE33100205000001194700&bic=BFSWDE33BER&amount=10,00&currency=EUR&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
+    }
+
+
+    [Fact]
     public void bezahlcode_generator_should_handle_bic_whitespaces()
     {
         string iban = "DE33100205000001194700";

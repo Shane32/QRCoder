@@ -27,11 +27,11 @@ namespace QRCoder
         public string GetGraphic(int pixelsPerModule) { }
         public string GetGraphic(int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, bool drawQuietZones = true) { }
         public string GetGraphic(int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, bool drawQuietZones = true) { }
-        [System.Obsolete("The imgType parameter is obsolete. Only PNG format is supported. Use the overload" +
-            " without the imgType parameter.")]
+        [System.Obsolete(("The imgType parameter is obsolete. Only PNG format is supported. Use the overload" +
+            " without the imgType parameter."))]
         public string GetGraphic(int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, bool drawQuietZones, QRCoder.Base64QRCode.ImageType imgType) { }
-        [System.Obsolete("The imgType parameter is obsolete. Only PNG format is supported. Use the overload" +
-            " without the imgType parameter.")]
+        [System.Obsolete(("The imgType parameter is obsolete. Only PNG format is supported. Use the overload" +
+            " without the imgType parameter."))]
         public string GetGraphic(int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, bool drawQuietZones, QRCoder.Base64QRCode.ImageType imgType) { }
         [System.Obsolete("ImageType enum is obsolete. Only PNG format is supported.")]
         public enum ImageType
@@ -44,8 +44,8 @@ namespace QRCoder
     public static class Base64QRCodeHelper
     {
         public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, bool drawQuietZones = true) { }
-        [System.Obsolete("The imgType parameter is obsolete. Only PNG format is supported. Use the overload" +
-            " without the imgType parameter.")]
+        [System.Obsolete(("The imgType parameter is obsolete. Only PNG format is supported. Use the overload" +
+            " without the imgType parameter."))]
         public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion, bool drawQuietZones, QRCoder.Base64QRCode.ImageType imgType) { }
     }
     public class BitmapByteQRCode : QRCoder.AbstractQRCode

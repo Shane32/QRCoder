@@ -370,7 +370,7 @@ public static class PngByteQRCodeHelper
     /// <returns>Returns the QR code graphic as a PNG byte array.</returns>
     public static byte[] GetQRCode(string plainText, int pixelsPerModule, byte[] darkColorRgba, byte[] lightColorRgba, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true)
     {
-        var qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
         var qrCode = new PngByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorRgba, lightColorRgba, drawQuietZones);
     }
@@ -387,7 +387,7 @@ public static class PngByteQRCodeHelper
     /// <returns>Returns the QR code graphic as a PNG byte array.</returns>
     public static byte[] GetQRCode(string txt, QRCodeGenerator.ECCLevel eccLevel, int size, bool drawQuietZones = true)
     {
-        var qrCode = QRCodeGenerator.GenerateQrCode(txt, eccLevel);
+        QRCodeData qrCode = QRCodeGenerator.GenerateQrCode(txt, eccLevel);
         var qrPng = new PngByteQRCode(qrCode);
         return qrPng.GetGraphic(size, drawQuietZones);
     }

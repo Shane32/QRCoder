@@ -350,6 +350,32 @@ public class OneTimePasswordTests
     }
 
     [Fact]
+    public void one_time_password_generator_totp_with_only_label()
+    {
+        var pg = new PayloadGenerator.OneTimePassword
+        {
+            Secret = "pwq6 5q55",
+            Label = "test@google.com",
+        };
+
+        pg.ToString().ShouldBe("otpauth://totp/test%40google.com?secret=pwq65q55");
+    }
+
+    [Fact]
+    public void one_time_password_generator_hotp_with_only_label()
+    {
+        var pg = new PayloadGenerator.OneTimePassword
+        {
+            Secret = "pwq6 5q55",
+            Label = "test@google.com",
+            Type = PayloadGenerator.OneTimePassword.OneTimePasswordAuthType.HOTP,
+            Counter = 100,
+        };
+
+        pg.ToString().ShouldBe("otpauth://hotp/test%40google.com?secret=pwq65q55&counter=100");
+    }
+
+    [Fact]
     public void one_time_password_generator_totp_with_no_issuer_or_label()
     {
         var pg = new PayloadGenerator.OneTimePassword

@@ -37,9 +37,9 @@ public static partial class PayloadGenerator
         /// <param name="encoding">Type of encoding (universal or iCal).</param>
         public CalendarEvent(string subject, string? description, string? location, DateTime start, DateTime end, bool allDayEvent, EventEncoding encoding = EventEncoding.Universal)
         {
-            _subject = subject;
-            _description = description;
-            _location = location;
+            _subject = EscapeText(subject ?? string.Empty);
+            _description = description == null ? null : EscapeText(description);
+            _location = location == null ? null : EscapeText(location);
             _encoding = encoding;
             string dtFormatStart = "yyyyMMdd", dtFormatEnd = "yyyyMMdd";
             if (!allDayEvent)
@@ -53,6 +53,21 @@ public static partial class PayloadGenerator
             _start = start.ToString(dtFormatStart, CultureInfo.InvariantCulture);
             _end = end.ToString(dtFormatEnd, CultureInfo.InvariantCulture);
         }
+
+        /// <summary>
+        /// Escapes a TEXT property value as required by RFC 5545, section 3.3.11:
+        /// backslash, semicolon and comma are prefixed with a backslash, and line breaks are written as \n.
+        /// </summary>
+        /// <param name="value">The unescaped value.</param>
+        /// <returns>The escaped value.</returns>
+        private static string EscapeText(string value)
+            => value
+                .Replace("\\", "\\\\")
+                .Replace(";", "\\;")
+                .Replace(",", "\\,")
+                .Replace("\r\n", "\\n")
+                .Replace("\r", "\\n")
+                .Replace("\n", "\\n");
 
         /// <summary>
         /// Returns a string representation of the calendar event payload.

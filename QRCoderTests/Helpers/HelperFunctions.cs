@@ -1,5 +1,6 @@
 using System.IO;
 using System.Reflection;
+using ZXing.Common;
 #if TEST_XAML
 using SW = System.Windows;
 using System.Windows.Media;
@@ -10,6 +11,19 @@ namespace QRCoderTests.Helpers;
 
 public static class HelperFunctions
 {
+
+    public static BitMatrix GetQrSymbol(QRCodeData qr)
+    {
+        const int QuietZone = 4;
+        int size = qr.ModuleMatrix.Count - 2 * QuietZone;
+        var matrix = new BitMatrix(size);
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+                matrix[x, y] = qr.ModuleMatrix[y + QuietZone][x + QuietZone];
+        }
+        return matrix;
+    }
 
 #if TEST_XAML
     public static BitmapSource ToBitmapSource(DrawingImage source)

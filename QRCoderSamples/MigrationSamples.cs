@@ -13,11 +13,11 @@ public static class MigrationSamples
     public static string ConvertQRCodeToBase64Jpeg()
     {
         // Generate QR code data
-        var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
 
         // Use the BitmapQRCode renderer to get a bitmap
         var qrCode = new BitmapQRCode(qrCodeData);
-        using var bitmap = qrCode.GetGraphic(20);
+        using System.Drawing.Bitmap bitmap = qrCode.GetGraphic(20);
 
         // Convert bitmap to JPEG byte array
         using var ms = new MemoryStream();
@@ -46,7 +46,7 @@ public static class MigrationSamples
         var logo = new SvgQRCode.SvgLogo(pngBytes, iconSizePercent: 15);
 
         // Generate QR code with logo
-        var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
         var qrCode = new SvgQRCode(qrCodeData);
         string svg = qrCode.GetGraphic(20, "#000000", "#ffffff", true, SvgQRCode.SizingMode.WidthHeightAttribute, logo);
 
