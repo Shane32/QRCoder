@@ -45,59 +45,59 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Writes this data segment to an existing BitArray at the specified index.
+        /// Writes this data segment to an existing DataBuffer at the specified index.
         /// </summary>
-        /// <param name="bitArray">The target BitArray to write to</param>
-        /// <param name="startIndex">The starting index in the BitArray</param>
+        /// <param name="dataBuffer">The target DataBuffer to write to</param>
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// <returns>The next index in the BitArray after the last bit written</returns>
-        public override int WriteTo(BitArray bitArray, int startIndex, int version)
+        /// 
+        /// <returns>The next index in the DataBuffer after the last bit written</returns>
+        public override int WriteTo(DataBuffer dataBuffer, int version)
         {
-            return WriteTo(Text, 0, Text.Length, bitArray, startIndex, version);
+            return WriteTo(Text, 0, Text.Length, dataBuffer, 0, version);
         }
 
         /// <summary>
-        /// Writes a portion of numeric text to a BitArray at the specified index.
+        /// Writes a portion of numeric text to a DataBuffer at the specified index.
         /// Includes mode indicator, count indicator, and data bits.
         /// </summary>
         /// <param name="text">The full numeric text</param>
         /// <param name="startIndex">The starting index in the text to encode from</param>
         /// <param name="length">The number of characters to encode</param>
-        /// <param name="bitArray">The target BitArray to write to</param>
-        /// <param name="bitIndex">The starting index in the BitArray</param>
+        /// <param name="dataBuffer">The target DataBuffer to write to</param>
+        /// <param name="bitIndex">The starting index in the DataBuffer</param>
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// <returns>The next index in the BitArray after the last bit written</returns>
-        public static int WriteTo(string text, int startIndex, int length, BitArray bitArray, int bitIndex, int version)
+        /// <returns>The next index in the DataBuffer after the last bit written</returns>
+        public static int WriteTo(string text, int startIndex, int length, DataBuffer dataBuffer, int bitIndex, int version)
         {
-            bitIndex = WriteSegmentHeader(EncodingMode.Numeric, length, version, bitArray, bitIndex);
-            return PlainTextToBinaryNumeric(text, startIndex, length, bitArray, bitIndex);
+            bitIndex = WriteSegmentHeader(EncodingMode.Numeric, length, version, dataBuffer, bitIndex);
+            return PlainTextToBinaryNumeric(text, startIndex, length, dataBuffer, bitIndex);
         }
     }
 
     /// <summary>
-    /// Converts a portion of numeric plain text into a binary format specifically optimized for QR codes, writing directly to an existing BitArray.
+    /// Converts a portion of numeric plain text into a binary format specifically optimized for QR codes, writing directly to an existing DataBuffer.
     /// Numeric compression groups up to 3 digits into 10 bits, less for remaining digits if they do not complete a group of three.
     /// </summary>
     /// <param name="plainText">The numeric text to be encoded, which should only contain digit characters.</param>
     /// <param name="offset">The starting index in the text to encode from.</param>
     /// <param name="length">The number of characters to encode.</param>
-    /// <param name="bitArray">The target BitArray to write to.</param>
-    /// <param name="bitIndex">The starting index in the BitArray where bits will be written.</param>
-    /// <returns>The next index in the BitArray after the last bit written.</returns>
-    private static int PlainTextToBinaryNumeric(string plainText, int offset, int length, BitArray bitArray, int bitIndex)
+    /// <param name="dataBuffer">The target DataBuffer to write to.</param>
+    /// <param name="bitIndex">The starting index in the DataBuffer where bits will be written.</param>
+    /// <returns>The next index in the DataBuffer after the last bit written.</returns>
+    private static int PlainTextToBinaryNumeric(string plainText, int offset, int length, DataBuffer dataBuffer, int bitIndex)
     {
         while (length >= 3)
         {
             int value = (plainText[offset] - '0') * 100 + (plainText[offset + 1] - '0') * 10 + (plainText[offset + 2] - '0');
-            bitIndex = DecToBin(value, 10, bitArray, bitIndex);
+            bitIndex = dataBuffer.WriteBits(bitIndex, value, 10);
             offset += 3;
             length -= 3;
         }
 
         if (length == 2)
-            return DecToBin((plainText[offset] - '0') * 10 + (plainText[offset + 1] - '0'), 7, bitArray, bitIndex);
+            return dataBuffer.WriteBits(bitIndex, (plainText[offset] - '0') * 10 + (plainText[offset + 1] - '0'), 7);
         if (length == 1)
-            return DecToBin(plainText[offset] - '0', 4, bitArray, bitIndex);
+            return dataBuffer.WriteBits(bitIndex, plainText[offset] - '0', 4);
 
         return bitIndex;
     }

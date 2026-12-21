@@ -47,32 +47,32 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Writes a portion of alphanumeric plain text directly into an existing BitArray at the specified index.
+        /// Writes a portion of alphanumeric plain text directly into an existing DataBuffer at the specified index.
         /// Alphanumeric encoding packs characters into 11-bit groups for each pair of characters,
         /// and 6 bits for a single remaining character if the total count is odd.
         /// </summary>
         /// <param name="plainText">The alphanumeric text to be encoded, which should only contain characters valid in QR alphanumeric mode.</param>
         /// <param name="index">The starting index in the text to encode from.</param>
         /// <param name="count">The number of characters to encode.</param>
-        /// <param name="codeText">The target BitArray to write to.</param>
-        /// <param name="codeIndex">The starting index in the BitArray where writing should begin.</param>
-        /// <returns>The next index in the BitArray after the last bit written.</returns>
-        public static int WriteToBitArray(string plainText, int index, int count, BitArray codeText, int codeIndex)
+        /// <param name="codeText">The target DataBuffer to write to.</param>
+        /// <param name="codeIndex">The starting index in the DataBuffer where writing should begin.</param>
+        /// <returns>The next index in the DataBuffer after the last bit written.</returns>
+        public static int WriteToBitArray(string plainText, int index, int count, DataBuffer codeText, int codeIndex)
         {
             // Process each pair of characters.
             while (count >= 2)
             {
                 // Convert each pair of characters to a number by looking them up in the alphanumeric dictionary and calculating.
                 int dec = _map[plainText[index++]] * 45 + _map[plainText[index++]];
-                // Convert the number to binary and store it in the BitArray.
-                codeIndex = DecToBin(dec, 11, codeText, codeIndex);
+                // Convert the number to binary and store it in the DataBuffer.
+                codeIndex = codeText.WriteBits(codeIndex, dec, 11);
                 count -= 2;
             }
 
             // Handle the last character if the length is odd.
             if (count > 0)
             {
-                codeIndex = DecToBin(_map[plainText[index]], 6, codeText, codeIndex);
+                codeIndex = codeText.WriteBits(codeIndex, _map[plainText[index]], 6);
             }
 
             return codeIndex;

@@ -42,8 +42,8 @@ public class QRGeneratorTests
     public void validate_generator_polynomial_coefficients()
     {
         // Dividing x^numEccWords by the monic generator yields its non-leading coefficients.
-        var data = new BitArray(8);
-        data[7] = true; // one data codeword with value 1
+        var data = new QRCodeGenerator.DataBuffer(8);
+        data.SetBit(7); // one data codeword with value 1
 
         for (int numEccWords = 1; numEccWords < 32; numEccWords++)
         {
@@ -687,7 +687,7 @@ public class QRGeneratorTests
     [InlineData(16)]
     public void both_version_40_h_block_sizes_write_all_30_zero_parity_bytes(int dataCodewords)
     {
-        var data = new BitArray(dataCodewords * 8);
+        var data = new QRCodeGenerator.DataBuffer(dataCodewords * 8);
         // Start with a dirty scratch buffer to verify that the active parity bytes are cleared.
         byte[] remainder = Enumerable.Repeat((byte)0xff, 30).ToArray();
 
@@ -706,9 +706,10 @@ public class QRGeneratorTests
             0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x14, 0x10,
             0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11, 0xec, 0x11
         ];
-        var data = new BitArray(codewords.Length * 8);
-        for (int bit = 0; bit < data.Length; bit++)
-            data[bit] = (codewords[bit / 8] & (0x80 >> (bit % 8))) != 0;
+
+        var data = new QRCodeGenerator.DataBuffer(codewords.Length * 8);
+        Array.Copy(codewords, data.Bytes, codewords.Length);
+
         byte[] remainder = new byte[18];
 
         QRCodeGenerator.CalculateECCWords(data, 0, data.Length, remainder);
