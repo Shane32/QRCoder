@@ -261,7 +261,7 @@ public class ContactDataTests
     [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4, ";")]
     public void contactdata_generator_should_escape_semicolons_by_value_type_vcard(PayloadGenerator.ContactData.ContactOutputType outputType, string textSemicolon)
     {
-        var payload = new PayloadGenerator.ContactData(outputType, "Jane", "Doe; Smith", nickname: "J;D", note: "One; two", orgTitle: "Buyer; Seller").ToString();
+        string payload = new PayloadGenerator.ContactData(outputType, "Jane", "Doe; Smith", nickname: "J;D", note: "One; two", orgTitle: "Buyer; Seller").ToString();
 
         payload.ShouldContain("\r\nN:Doe\\; Smith;Jane;;;\r\n");
         payload.ShouldContain($"\r\nFN:Jane Doe{textSemicolon} Smith\r\n");
