@@ -163,12 +163,12 @@ public static partial class PayloadGenerator
             payload.Append("BEGIN:VCARD\r\n");
             payload.AppendInvariant($"VERSION:{version}\r\n");
 
-            payload.AppendInvariant($"N:{(!string.IsNullOrEmpty(_lastname) ? _lastname : "")};{(!string.IsNullOrEmpty(_firstname) ? _firstname : "")};;;\r\n");
-            payload.AppendInvariant($"FN:{(!string.IsNullOrEmpty(_firstname) ? $"{_firstname} " : "")}{(!string.IsNullOrEmpty(_lastname) ? _lastname : "")}\r\n");
+            payload.AppendInvariant($"N:{EscapeComponent(_lastname)};{EscapeComponent(_firstname)};;;\r\n");
+            payload.AppendInvariant($"FN:{(!string.IsNullOrEmpty(_firstname) ? $"{EscapeText(_firstname)} " : "")}{EscapeText(_lastname)}\r\n");
             if (!string.IsNullOrEmpty(_org))
-                payload.AppendInvariant($"ORG:{_org}\r\n");
+                payload.AppendInvariant($"ORG:{EscapeComponent(_org)}\r\n");
             if (!string.IsNullOrEmpty(_orgTitle))
-                payload.AppendInvariant($"TITLE:{_orgTitle}\r\n");
+                payload.AppendInvariant($"TITLE:{EscapeText(_orgTitle)}\r\n");
             if (!string.IsNullOrEmpty(_phone))
             {
                 payload.Append("TEL;");
@@ -215,11 +215,11 @@ public static partial class PayloadGenerator
                 payload.AppendInvariant($"TYPE={GetAddressTypeString4()}:");
             if (_addressOrder == AddressOrder.Default)
             {
-                payload.AppendInvariant($";;{(!string.IsNullOrEmpty(_street) ? $"{_street} " : "")}{(!string.IsNullOrEmpty(_houseNumber) ? _houseNumber : "")};{(!string.IsNullOrEmpty(_city) ? _city : "")};{(!string.IsNullOrEmpty(_stateRegion) ? _stateRegion : "")};{(!string.IsNullOrEmpty(_zipCode) ? _zipCode : "")};{(!string.IsNullOrEmpty(_country) ? _country : "")}\r\n");
+                payload.AppendInvariant($";;{(!string.IsNullOrEmpty(_street) ? $"{EscapeComponent(_street)} " : "")}{EscapeComponent(_houseNumber)};{EscapeComponent(_city)};{EscapeComponent(_stateRegion)};{EscapeComponent(_zipCode)};{EscapeComponent(_country)}\r\n");
             }
             else
             {
-                payload.AppendInvariant($";;{(!string.IsNullOrEmpty(_houseNumber) ? $"{_houseNumber} " : "")}{(!string.IsNullOrEmpty(_street) ? _street : "")};{(!string.IsNullOrEmpty(_city) ? _city : "")};{(!string.IsNullOrEmpty(_stateRegion) ? _stateRegion : "")};{(!string.IsNullOrEmpty(_zipCode) ? _zipCode : "")};{(!string.IsNullOrEmpty(_country) ? _country : "")}\r\n");
+                payload.AppendInvariant($";;{(!string.IsNullOrEmpty(_houseNumber) ? $"{EscapeComponent(_houseNumber)} " : "")}{EscapeComponent(_street)};{EscapeComponent(_city)};{EscapeComponent(_stateRegion)};{EscapeComponent(_zipCode)};{EscapeComponent(_country)}\r\n");
             }
 
             if (_birthday != null)
@@ -227,15 +227,44 @@ public static partial class PayloadGenerator
             if (!string.IsNullOrEmpty(_website))
                 payload.AppendInvariant($"URL:{_website}\r\n");
             if (!string.IsNullOrEmpty(_email))
-                payload.AppendInvariant($"EMAIL:{_email}\r\n");
+                payload.AppendInvariant($"EMAIL:{EscapeText(_email)}\r\n");
             if (!string.IsNullOrEmpty(_note))
-                payload.AppendInvariant($"NOTE:{_note}\r\n");
+                payload.AppendInvariant($"NOTE:{EscapeText(_note)}\r\n");
             if (_outputType != ContactOutputType.VCard21 && !string.IsNullOrEmpty(_nickname))
-                payload.AppendInvariant($"NICKNAME:{_nickname}\r\n");
+                payload.AppendInvariant($"NICKNAME:{EscapeText(_nickname)}\r\n");
 
             payload.Append("END:VCARD");
             return payload.ToString();
         }
+
+        /// <summary>
+        /// Escapes a vCard text value. vCard 3.0 (RFC 2426, section 4) and vCard 4.0 (RFC 6350, section 3.4) require a
+        /// backslash before backslashes, semicolons and commas, and line breaks written as \n.
+        /// vCard 2.1 has no such escaping for plain text values, so they are returned unchanged.
+        /// </summary>
+        private string EscapeText(string? value)
+        {
+            if (value == null)
+                return string.Empty;
+            if (_outputType == ContactOutputType.VCard21)
+                return value;
+            return value
+                .Replace("\\", "\\\\")
+                .Replace(";", "\\;")
+                .Replace(",", "\\,")
+                .Replace("\r\n", "\\n")
+                .Replace("\r", "\\n")
+                .Replace("\n", "\\n");
+        }
+
+        /// <summary>
+        /// Escapes one component of a structured vCard value (N, ORG, ADR).
+        /// Semicolons separate the components, so they have to be escaped in vCard 2.1 as well.
+        /// </summary>
+        private string EscapeComponent(string? value)
+            => _outputType == ContactOutputType.VCard21
+                ? (value ?? string.Empty).Replace(";", "\\;")
+                : EscapeText(value);
 
         /// <summary>
         /// Gets the address type string for vCard 2.1 format.
