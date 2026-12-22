@@ -238,19 +238,22 @@ public static partial class PayloadGenerator
         }
 
         /// <summary>
-        /// Escapes a vCard text value. vCard 3.0 (RFC 2426, section 4) and vCard 4.0 (RFC 6350, section 3.4) require a
-        /// backslash before backslashes, semicolons and commas, and line breaks written as \n.
-        /// vCard 2.1 has no such escaping for plain text values, so they are returned unchanged.
+        /// Escapes a vCard text value or structured component.
+        /// Use literal semicolons in vCard 4.0 plain text to match the grammar in RFC 6350, section 4.
+        /// vCard 2.1 plain text is returned unchanged.
         /// </summary>
-        private string EscapeText(string? value)
+        private string EscapeText(string? value, bool isComponent = false)
         {
             if (value == null)
                 return string.Empty;
             if (_outputType == ContactOutputType.VCard21)
                 return value;
+
+            value = value.Replace("\\", "\\\\");
+            if (isComponent || _outputType == ContactOutputType.VCard3)
+                value = value.Replace(";", "\\;");
+
             return value
-                .Replace("\\", "\\\\")
-                .Replace(";", "\\;")
                 .Replace(",", "\\,")
                 .Replace("\r\n", "\\n")
                 .Replace("\r", "\\n")
@@ -264,7 +267,7 @@ public static partial class PayloadGenerator
         private string EscapeComponent(string? value)
             => _outputType == ContactOutputType.VCard21
                 ? (value ?? string.Empty).Replace(";", "\\;")
-                : EscapeText(value);
+                : EscapeText(value, isComponent: true);
 
         /// <summary>
         /// Gets the address type string for vCard 2.1 format.

@@ -249,11 +249,25 @@ public class ContactDataTests
     [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4, "4.0", "home,pref")]
     public void contactdata_generator_should_escape_text_values_vcard(PayloadGenerator.ContactData.ContactOutputType outputType, string version, string addressType)
     {
-        var generator = new PayloadGenerator.ContactData(outputType, "John", "Doe, Jr.", nickname: "J;D", email: "me@john.doe", website: "http://john.doe/a,b;c", street: "Long street; Building", houseNumber: "4,2", city: "Super\\Town", zipCode: "12345", country: "Country", note: "Line one\r\nLine two\nLine three\rEnd", org: "Doe; Sons, Inc.", orgTitle: "Buyer, Seller");
+        var generator = new PayloadGenerator.ContactData(outputType, "John", "Doe, Jr.", nickname: "J,D", email: "me@john.doe", website: "http://john.doe/a,b;c", street: "Long street; Building", houseNumber: "4,2", city: "Super\\Town", zipCode: "12345", country: "Country", note: "Line one\r\nLine two\nLine three\rEnd", org: "Doe; Sons, Inc.", orgTitle: "Buyer, Seller");
 
         generator
             .ToString()
-            .ShouldBe($"BEGIN:VCARD\r\nVERSION:{version}\r\nN:Doe\\, Jr.;John;;;\r\nFN:John Doe\\, Jr.\r\nORG:Doe\\; Sons\\, Inc.\r\nTITLE:Buyer\\, Seller\r\nADR;TYPE={addressType}:;;Long street\\; Building 4\\,2;Super\\\\Town;;12345;Country\r\nURL:http://john.doe/a,b;c\r\nEMAIL:me@john.doe\r\nNOTE:Line one\\nLine two\\nLine three\\nEnd\r\nNICKNAME:J\\;D\r\nEND:VCARD");
+            .ShouldBe($"BEGIN:VCARD\r\nVERSION:{version}\r\nN:Doe\\, Jr.;John;;;\r\nFN:John Doe\\, Jr.\r\nORG:Doe\\; Sons\\, Inc.\r\nTITLE:Buyer\\, Seller\r\nADR;TYPE={addressType}:;;Long street\\; Building 4\\,2;Super\\\\Town;;12345;Country\r\nURL:http://john.doe/a,b;c\r\nEMAIL:me@john.doe\r\nNOTE:Line one\\nLine two\\nLine three\\nEnd\r\nNICKNAME:J\\,D\r\nEND:VCARD");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3, "\\;")]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4, ";")]
+    public void contactdata_generator_should_escape_semicolons_by_value_type_vcard(PayloadGenerator.ContactData.ContactOutputType outputType, string textSemicolon)
+    {
+        var payload = new PayloadGenerator.ContactData(outputType, "Jane", "Doe; Smith", nickname: "J;D", note: "One; two", orgTitle: "Buyer; Seller").ToString();
+
+        payload.ShouldContain("\r\nN:Doe\\; Smith;Jane;;;\r\n");
+        payload.ShouldContain($"\r\nFN:Jane Doe{textSemicolon} Smith\r\n");
+        payload.ShouldContain($"\r\nTITLE:Buyer{textSemicolon} Seller\r\n");
+        payload.ShouldContain($"\r\nNOTE:One{textSemicolon} two\r\n");
+        payload.ShouldContain($"\r\nNICKNAME:J{textSemicolon}D\r\n");
     }
 
     [Fact]
