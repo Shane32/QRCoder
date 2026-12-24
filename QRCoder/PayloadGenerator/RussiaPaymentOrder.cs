@@ -146,7 +146,7 @@ public static partial class PayloadGenerator
                     .Select(field =>
                     {
                         object objValue = field.GetValue(_oFields, null);
-                        string value = field.PropertyType.Equals(typeof(DateTime?)) ? ((DateTime)objValue).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : objValue.ToString();
+                        string? value = FormatOptionalFieldValue(objValue);
                         return $"{field.Name}={value}";
                     })
                     .ToList();
@@ -156,11 +156,25 @@ public static partial class PayloadGenerator
                     .Select(field =>
                     {
                         object? objValue = field.GetValue(_oFields, null);
-                        string? value = field.PropertyType.Equals(typeof(DateTime?)) ? ((DateTime)objValue!).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : objValue!.ToString();
+                        string? value = FormatOptionalFieldValue(objValue!);
                         return $"{field.Name}={value}";
                     })
                     .ToList();
 #endif
+        }
+
+
+        private static string? FormatOptionalFieldValue(object value)
+        {
+            if (value is TechCode techCode)
+            {
+                if (!Enum.IsDefined(typeof(TechCode), techCode))
+                    throw new RussiaPaymentOrderException($"Unknown payment technical code: {(int)techCode}.");
+
+                return ((int)techCode).ToString("D2", CultureInfo.InvariantCulture);
+            }
+
+            return value is DateTime date ? date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : value.ToString();
         }
 
 

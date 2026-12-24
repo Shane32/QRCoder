@@ -1,3 +1,5 @@
+using TechCode = QRCoder.PayloadGenerator.RussiaPaymentOrder.TechCode;
+
 namespace QRCoderTests.PayloadGeneratorTests;
 
 public class RussiaPaymentOrderTests
@@ -303,6 +305,44 @@ public class RussiaPaymentOrderTests
             .ShouldBe($"ST00012|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}|Purpose=Test|PersonalAccount=3333|PersAcc=2222|Phone=0012345|ServiceName=Bank|QuittId=7|QuittDate=01.02.2021|RuleId=2|RegType=y");
     }
 
+    [Theory]
+    [InlineData(TechCode.Мобильная_связь_стационарный_телефон, "01")]
+    [InlineData(TechCode.Коммунальные_услуги_ЖКХAFN, "02")]
+    [InlineData(TechCode.ГИБДД_налоги_пошлины_бюджетные_платежи, "03")]
+    [InlineData(TechCode.Охранные_услуги, "04")]
+    [InlineData(TechCode.Услуги_оказываемые_УФМС, "05")]
+    [InlineData(TechCode.ПФР, "06")]
+    [InlineData(TechCode.Погашение_кредитов, "07")]
+    [InlineData(TechCode.Образовательные_учреждения, "08")]
+    [InlineData(TechCode.Интернет_и_ТВ, "09")]
+    [InlineData(TechCode.Электронные_деньги, "10")]
+    [InlineData(TechCode.Отдых_и_путешествия, "11")]
+    [InlineData(TechCode.Инвестиции_и_страхование, "12")]
+    [InlineData(TechCode.Спорт_и_здоровье, "13")]
+    [InlineData(TechCode.Благотворительные_и_общественные_организации, "14")]
+    [InlineData(TechCode.Прочие_услуги, "15")]
+    public void russiapayment_generator_serializes_technical_code_from_gost_table(TechCode code, string expected)
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields { TechCode = code };
+        var generator = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "30101810400000000225", fields);
+
+        generator.ToString().Split('|').ShouldContain($"TechCode={expected}");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(16)]
+    public void russiapayment_generator_rejects_unknown_technical_code(int code)
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields
+        {
+            TechCode = (TechCode)code
+        };
+        var generator = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "30101810400000000225", fields);
+
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => generator.ToString());
+    }
+
     [Fact]
     public void russiapayment_generator_can_generate_payload_all_additional_fields_pt5()
     {
@@ -324,6 +364,6 @@ public class RussiaPaymentOrderTests
 
         generator
             .ToString()
-            .ShouldBe($"ST00012|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}|TaxPeriod=31|TaxPaytKind=99|SpecFio=T. Eacher|UIN=1a2b|TechCode=ГИБДД_налоги_пошлины_бюджетные_платежи");
+            .ShouldBe($"ST00012|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}|TaxPeriod=31|TaxPaytKind=99|SpecFio=T. Eacher|UIN=1a2b|TechCode=03");
     }
 }
