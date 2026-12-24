@@ -224,6 +224,24 @@ public class SwissQrCodeTests
         contact.ToString().ShouldContain(name);
     }
 
+    // Inclusive ranges accepted by the previous contact character validator.
+    [Theory]
+    [InlineData(0x0020, 0x007E)]
+    [InlineData(0x00A1, 0x00AC)]
+    [InlineData(0x00AE, 0x017F)]
+    [InlineData(0x0218, 0x021B)]
+    [InlineData(0x20AC, 0x20AC)]
+    public void swissqrcode_generator_should_preserve_previously_accepted_contact_characters(int first, int last)
+    {
+        for (int codePoint = first; codePoint <= last; codePoint++)
+        {
+            string name = $"A{(char)codePoint}Z";
+            var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, "3003", "Bern", "CH");
+
+            contact.ToString().ShouldBe($"S\r\n{name}\r\n\r\n\r\n3003\r\nBern\r\nCH\r\n", $"U+{codePoint:X4}");
+        }
+    }
+
 
     [Fact]
     public void swissqrcode_generator_should_throw_name_empty()
