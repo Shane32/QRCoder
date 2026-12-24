@@ -219,7 +219,7 @@ public class SwissQrCodeTests
     [InlineData("Jean\u00ADLuc")]
     public void swissqrcode_generator_should_allow_latin1_supplement_in_contact(string name)
     {
-        var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, "3003", "Bern", "CH");
+        PayloadGenerator.SwissQrCode.Contact contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, "3003", "Bern", "CH");
 
         contact.ToString().ShouldContain(name);
     }
