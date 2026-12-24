@@ -36,6 +36,12 @@ public static partial class PayloadGenerator
                 sumBuilder.Append(c);
         }
         string sum = sumBuilder.ToString();
+
+        // ISO 13616-1 limits check digits to 02 through 98.
+        int checkDigits = (ibanCleared[2] - '0') * 10 + (ibanCleared[3] - '0');
+        if (checkDigits is < 2 or > 98)
+            return false;
+
         int m = 0;
         for (int i = 0; i < (int)Math.Ceiling((sum.Length - 2) / 7d); i++)
         {
