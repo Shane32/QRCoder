@@ -394,8 +394,8 @@ public static partial class PayloadGenerator
 
             private Contact(string name, string? zipCode, string? city, string country, string? streetOrAddressline1, string? houseNumberOrAddressline2, AddressType addressType)
             {
-                //Pattern extracted from https://qr-validation.iso-payments.ch as explained in https://github.com/Shane32/QRCoder/issues/97
-                string charsetPattern = @"\A([a-zA-Z0-9\.,;:'\ \+\-/\(\)?\*\[\]\{\}\\`´~ ^|]|[!""#%&<>÷=@_$£¡¢¤¥¦§¨©ª«¬®¯°±²³µ¶·¸¹º»¼½¾¿×Ø€]|[àáâäãåāăąçćĉċčďđèéêëēĕėęěĝğġģĥħìíîïĩīĭįıĳķĸĺļľŀłñńņňŉŋòóôöōŏőõŕŗřśŝşšșţťŧțùúûüũūŭůűųŵýÿŷźżžßÀÁÂÄÃÅĀĂĄÇĆĈĊČĎĐÈÉÊËĒĔĖĘĚĜĞĠĢĤĦÌÍÎÏĨĪĬĮİĲĴĵĶĹĻĽĿŁÑŃŅŇŊÒÓÔÖÕŌŎŐŔŖŘŚŜŞŠȘŢŤŦȚÙÚÛÜŨŪŬŮŰŲŴÝŶŸŹŻŽÆÐÞæðøþŒœſ])*\z";
+                // SIX Swiss QR-bill implementation guidelines, section 4.1.1.
+                const string charsetPattern = @"\A[\u0020-\u007E\u00A0-\u00FF\u0100-\u017F\u0218-\u021B\u20AC]*\z";
 
                 _adrType = addressType;
 
@@ -404,7 +404,7 @@ public static partial class PayloadGenerator
                 if (name.Length > 70)
                     throw new SwissQrCodeContactException("Name must be shorter than 71 chars.");
                 if (!Regex.IsMatch(name, charsetPattern))
-                    throw new SwissQrCodeContactException($"Name must match the following pattern as defined in pain.001: {charsetPattern}");
+                    throw new SwissQrCodeContactException("Name contains characters outside the Swiss QR Code character set.");
                 _name = name;
 
                 if (AddressType.StructuredAddress == _adrType)
@@ -412,7 +412,7 @@ public static partial class PayloadGenerator
                     if (!string.IsNullOrEmpty(streetOrAddressline1) && (streetOrAddressline1!.Length > 70))
                         throw new SwissQrCodeContactException("Street must be shorter than 71 chars.");
                     if (!string.IsNullOrEmpty(streetOrAddressline1) && !Regex.IsMatch(streetOrAddressline1, charsetPattern))
-                        throw new SwissQrCodeContactException($"Street must match the following pattern as defined in pain.001: {charsetPattern}");
+                        throw new SwissQrCodeContactException("Street contains characters outside the Swiss QR Code character set.");
                     _streetOrAddressline1 = streetOrAddressline1;
 
                     if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && houseNumberOrAddressline2!.Length > 16)
@@ -424,7 +424,7 @@ public static partial class PayloadGenerator
                     if (!string.IsNullOrEmpty(streetOrAddressline1) && (streetOrAddressline1!.Length > 70))
                         throw new SwissQrCodeContactException("Address line 1 must be shorter than 71 chars.");
                     if (!string.IsNullOrEmpty(streetOrAddressline1) && !Regex.IsMatch(streetOrAddressline1, charsetPattern))
-                        throw new SwissQrCodeContactException($"Address line 1 must match the following pattern as defined in pain.001: {charsetPattern}");
+                        throw new SwissQrCodeContactException("Address line 1 contains characters outside the Swiss QR Code character set.");
                     _streetOrAddressline1 = streetOrAddressline1;
 
                     if (string.IsNullOrEmpty(houseNumberOrAddressline2))
@@ -432,7 +432,7 @@ public static partial class PayloadGenerator
                     if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && (houseNumberOrAddressline2!.Length > 70))
                         throw new SwissQrCodeContactException("Address line 2 must be shorter than 71 chars.");
                     if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && !Regex.IsMatch(houseNumberOrAddressline2, charsetPattern))
-                        throw new SwissQrCodeContactException($"Address line 2 must match the following pattern as defined in pain.001: {charsetPattern}");
+                        throw new SwissQrCodeContactException("Address line 2 contains characters outside the Swiss QR Code character set.");
                     _houseNumberOrAddressline2 = houseNumberOrAddressline2;
                 }
 
@@ -443,7 +443,7 @@ public static partial class PayloadGenerator
                     if (zipCode!.Length > 16)
                         throw new SwissQrCodeContactException("Zip code must be shorter than 17 chars.");
                     if (!Regex.IsMatch(zipCode, charsetPattern))
-                        throw new SwissQrCodeContactException($"Zip code must match the following pattern as defined in pain.001: {charsetPattern}");
+                        throw new SwissQrCodeContactException("Zip code contains characters outside the Swiss QR Code character set.");
                     _zipCode = zipCode;
 
                     if (string.IsNullOrEmpty(city))
@@ -451,7 +451,7 @@ public static partial class PayloadGenerator
                     if (city!.Length > 35)
                         throw new SwissQrCodeContactException("City name must be shorter than 36 chars.");
                     if (!Regex.IsMatch(city, charsetPattern))
-                        throw new SwissQrCodeContactException($"City name must match the following pattern as defined in pain.001: {charsetPattern}");
+                        throw new SwissQrCodeContactException("City name contains characters outside the Swiss QR Code character set.");
                     _city = city;
                 }
                 else

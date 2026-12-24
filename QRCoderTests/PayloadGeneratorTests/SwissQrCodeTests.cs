@@ -214,6 +214,16 @@ public class SwissQrCodeTests
             .ShouldBe("S\r\nJohn Doe\r\nParlamentsgebäude\r\n1\r\n3003\r\nBern\r\nCH\r\n");
     }
 
+    [Theory]
+    [InlineData("Jean\u00A0Luc")]
+    [InlineData("Jean\u00ADLuc")]
+    public void swissqrcode_generator_should_allow_latin1_supplement_in_contact(string name)
+    {
+        var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, "3003", "Bern", "CH");
+
+        contact.ToString().ShouldContain(name);
+    }
+
 
     [Fact]
     public void swissqrcode_generator_should_throw_name_empty()
@@ -276,7 +286,7 @@ public class SwissQrCodeTests
 
         PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() => PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, zip, city, country, street, houseNumber));
 
-        exception.Message.ShouldBe(@"Street must match the following pattern as defined in pain.001: \A([a-zA-Z0-9\.,;:'\ \+\-/\(\)?\*\[\]\{\}\\`´~ ^|]|[!""#%&<>÷=@_$£¡¢¤¥¦§¨©ª«¬®¯°±²³µ¶·¸¹º»¼½¾¿×Ø€]|[àáâäãåāăąçćĉċčďđèéêëēĕėęěĝğġģĥħìíîïĩīĭįıĳķĸĺļľŀłñńņňŉŋòóôöōŏőõŕŗřśŝşšșţťŧțùúûüũūŭůűųŵýÿŷźżžßÀÁÂÄÃÅĀĂĄÇĆĈĊČĎĐÈÉÊËĒĔĖĘĚĜĞĠĢĤĦÌÍÎÏĨĪĬĮİĲĴĵĶĹĻĽĿŁÑŃŅŇŊÒÓÔÖÕŌŎŐŔŖŘŚŜŞŠȘŢŤŦȚÙÚÛÜŨŪŬŮŰŲŴÝŶŸŹŻŽÆÐÞæðøþŒœſ])*\z");
+        exception.Message.ShouldBe("Street contains characters outside the Swiss QR Code character set.");
     }
 
 
@@ -339,7 +349,7 @@ public class SwissQrCodeTests
 
         PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() => PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, zip, city, country, street, houseNumber));
 
-        exception.Message.ShouldBe(@"Zip code must match the following pattern as defined in pain.001: \A([a-zA-Z0-9\.,;:'\ \+\-/\(\)?\*\[\]\{\}\\`´~ ^|]|[!""#%&<>÷=@_$£¡¢¤¥¦§¨©ª«¬®¯°±²³µ¶·¸¹º»¼½¾¿×Ø€]|[àáâäãåāăąçćĉċčďđèéêëēĕėęěĝğġģĥħìíîïĩīĭįıĳķĸĺļľŀłñńņňŉŋòóôöōŏőõŕŗřśŝşšșţťŧțùúûüũūŭůűųŵýÿŷźżžßÀÁÂÄÃÅĀĂĄÇĆĈĊČĎĐÈÉÊËĒĔĖĘĚĜĞĠĢĤĦÌÍÎÏĨĪĬĮİĲĴĵĶĹĻĽĿŁÑŃŅŇŊÒÓÔÖÕŌŎŐŔŖŘŚŜŞŠȘŢŤŦȚÙÚÛÜŨŪŬŮŰŲŴÝŶŸŹŻŽÆÐÞæðøþŒœſ])*\z");
+        exception.Message.ShouldBe("Zip code contains characters outside the Swiss QR Code character set.");
     }
 
 
