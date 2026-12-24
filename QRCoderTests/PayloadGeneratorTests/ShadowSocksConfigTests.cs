@@ -73,6 +73,40 @@ public class ShadowSocksConfigTests
 
         generator
             .ToString()
-            .ShouldBe("ss://YmYtY2ZiOnRlc3Q@192.168.100.1:8888/?plugin=obfs-local%3bobfs%3dhttp%3bobfs-host%3dgoogle.com");
+            .ShouldBe("ss://YmYtY2ZiOnRlc3Q@192.168.100.1:8888/?plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dgoogle.com");
+    }
+
+    [Fact]
+    public void shadowsocks_generator_should_encode_plugin_options_once()
+    {
+        string host = "192.168.100.1";
+        int port = 8888;
+        string password = "test";
+        PayloadGenerator.ShadowSocksConfig.Method method = PayloadGenerator.ShadowSocksConfig.Method.BfCfb;
+        string plugin = "v2ray-plugin";
+        string pluginOption = "path=/a b#c$d+e%f\"g;host=bücher.example";
+        var generator = new PayloadGenerator.ShadowSocksConfig(host, port, password, method, plugin, pluginOption);
+
+        generator
+            .ToString()
+            .ShouldBe("ss://YmYtY2ZiOnRlc3Q@192.168.100.1:8888/?plugin=v2ray-plugin%3Bpath%3D%2Fa%20b%23c%24d%2Be%25f%22g%3Bhost%3Db%C3%BCcher.example");
+    }
+
+    [Fact]
+    public void shadowsocks_generator_should_encode_tag()
+    {
+        string host = "192.168.100.1";
+        int port = 8888;
+        string password = "test";
+        PayloadGenerator.ShadowSocksConfig.Method method = PayloadGenerator.ShadowSocksConfig.Method.BfCfb;
+        string tag = "shadowsocks server #1";
+
+        new PayloadGenerator.ShadowSocksConfig(host, port, password, method, tag)
+            .ToString()
+            .ShouldBe("ss://YmYtY2ZiOnRlc3RAMTkyLjE2OC4xMDAuMTo4ODg4#shadowsocks%20server%20%231");
+
+        new PayloadGenerator.ShadowSocksConfig(host, port, password, method, "obfs-local", "obfs=http", tag)
+            .ToString()
+            .ShouldBe("ss://YmYtY2ZiOnRlc3Q@192.168.100.1:8888/?plugin=obfs-local%3Bobfs%3Dhttp#shadowsocks%20server%20%231");
     }
 }
