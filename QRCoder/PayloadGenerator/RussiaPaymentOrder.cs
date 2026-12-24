@@ -297,7 +297,7 @@ public static partial class PayloadGenerator
 
             internal List<string> ApplyFieldOrder(List<string> fields)
             {
-                var fieldOrder = _fieldOrder;
+                Dictionary<string, int>? fieldOrder = _fieldOrder;
                 return fieldOrder == null
                     ? fields
                     : fields.OrderBy(field => fieldOrder.TryGetValue(field.Substring(0, field.IndexOf('=')), out int priority) ? priority : int.MaxValue).ToList();
