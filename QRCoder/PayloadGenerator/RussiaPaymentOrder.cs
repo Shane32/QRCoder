@@ -288,7 +288,7 @@ public static partial class PayloadGenerator
             public string? Purpose
             {
                 get => _purpose;
-                set => _purpose = value == null ? null : ValidateInput(value, "Purpose", @"^.{1,160}$");
+                set => _purpose = value == null ? null : ValidateInput(value, "Purpose", @"^.{1,210}\z");
             }
 
             private string? _payeeInn;
