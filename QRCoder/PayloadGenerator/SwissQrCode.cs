@@ -417,6 +417,8 @@ public static partial class PayloadGenerator
 
                     if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && houseNumberOrAddressline2!.Length > 16)
                         throw new SwissQrCodeContactException("House number must be shorter than 17 chars.");
+                    if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && !Regex.IsMatch(houseNumberOrAddressline2, charsetPattern))
+                        throw new SwissQrCodeContactException("House number contains characters outside the Swiss QR Code character set.");
                     _houseNumberOrAddressline2 = houseNumberOrAddressline2;
                 }
                 else

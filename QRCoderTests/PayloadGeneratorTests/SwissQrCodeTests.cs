@@ -295,6 +295,17 @@ public class SwissQrCodeTests
         exception.Message.ShouldBe("House number must be shorter than 17 chars.");
     }
 
+    [Theory]
+    [InlineData("1\n")]
+    [InlineData("1♥")]
+    public void swissqrcode_generator_should_throw_housenumber_with_illegal_char(string houseNumber)
+    {
+        var exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() =>
+            PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH", houseNumber: houseNumber));
+
+        exception.Message.ShouldBe("House number contains characters outside the Swiss QR Code character set.");
+    }
+
 
     [Fact]
     public void swissqrcode_generator_should_throw_zip_empty()
