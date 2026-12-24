@@ -296,6 +296,18 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
+    public void russiapayment_generator_rejects_unknown_technical_code()
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields
+        {
+            TechCode = (PayloadGenerator.RussiaPaymentOrder.TechCode)0
+        };
+        var generator = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "30101810400000000225", fields);
+
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => generator.ToString());
+    }
+
+    [Fact]
     public void russiapayment_generator_can_generate_payload_all_additional_fields_pt5()
     {
         string account = "40702810138250123017";
@@ -316,6 +328,6 @@ public class RussiaPaymentOrderTests
 
         generator
             .ToString()
-            .ShouldBe($"ST00012|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}|TaxPeriod=31|TaxPaytKind=99|SpecFio=T. Eacher|UIN=1a2b|TechCode=ГИБДД_налоги_пошлины_бюджетные_платежи|");
+            .ShouldBe($"ST00012|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}|TaxPeriod=31|TaxPaytKind=99|SpecFio=T. Eacher|UIN=1a2b|TechCode=03|");
     }
 }
