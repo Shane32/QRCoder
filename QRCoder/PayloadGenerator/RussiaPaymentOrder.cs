@@ -1,6 +1,4 @@
-#if NETSTANDARD1_3
 using System.Reflection;
-#endif
 
 namespace QRCoder;
 
@@ -39,7 +37,7 @@ public static partial class PayloadGenerator
         /// <param name="personalAcc">Beneficiary account number (Номер счета получателя платежа)</param>
         /// <param name="bankName">Name of the beneficiary's bank (Наименование банка получателя платежа)</param>
         /// <param name="BIC">BIC (БИК)</param>
-        /// <param name="correspAcc">Box number / account payee's bank (Номер кор./сч. банка получателя платежа)</param>
+        /// <param name="correspAcc">Correspondent account of the payee's bank (Номер кор./сч. банка получателя платежа). Use <c>0</c> when the bank has no correspondent account.</param>
         /// <param name="optionalFields">An (optional) object of additional fields</param>
         /// <param name="characterSet">Type of encoding (default UTF-8)</param>
         public RussiaPaymentOrder(string name, string personalAcc, string bankName, string BIC, string correspAcc, OptionalFields? optionalFields = null, CharacterSets characterSet = CharacterSets.utf_8) : this()
@@ -48,8 +46,8 @@ public static partial class PayloadGenerator
             _mFields.Name = ValidateInput(name, "Name", @"^.{1,160}$");
             _mFields.PersonalAcc = ValidateInput(personalAcc, "PersonalAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
             _mFields.BankName = ValidateInput(bankName, "BankName", @"^.{1,45}$");
-            _mFields.BIC = ValidateInput(BIC, "BIC", @"^\d{9}$");
-            _mFields.CorrespAcc = ValidateInput(correspAcc, "CorrespAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
+            _mFields.BIC = ValidateInput(BIC, "BIC", @"\A[0-9]{9}\z");
+            _mFields.CorrespAcc = correspAcc == "0" ? correspAcc : ValidateInput(correspAcc, "CorrespAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
 
             if (optionalFields != null)
                 _oFields = optionalFields;
@@ -58,7 +56,7 @@ public static partial class PayloadGenerator
         /// <summary>
         /// Returns the payload as a string.
         /// </summary>
-        /// <remarks>⚠ Attention: If CharacterSets was set to windows-1251 or koi8-r you should use ToBytes() instead of ToString() and pass the bytes to CreateQrCode()!</remarks>
+        /// <remarks>To create the QR code, pass this payload object or the result of <see cref="ToBytes"/> to the QR code generator.</remarks>
         /// <returns>The payload as a string.</returns>
         public override string ToString()
         {
@@ -74,7 +72,7 @@ public static partial class PayloadGenerator
         /// <summary>
         /// Returns the payload as a byte array.
         /// </summary>
-        /// <remarks>Should be used if CharacterSets equals windows-1251 or koi8-r.</remarks>
+        /// <remarks>Pass these bytes to the byte-array QR code generator overload to preserve the selected character set.</remarks>
         /// <returns>The payload as a byte array.</returns>
 
         public byte[] ToBytes()
@@ -87,7 +85,7 @@ public static partial class PayloadGenerator
             string cp = _characterSet.ToString().Replace("_", "-");
 
             //Calculate the seperator
-            _separator = DetermineSeparator();
+            _separator = DetermineSeparator(Encoding.GetEncoding(cp));
 
             //Create the payload string
             var retBuilder = new StringBuilder($"ST0001{(int)_characterSet}");
@@ -98,38 +96,56 @@ public static partial class PayloadGenerator
             retBuilder.AppendInvariant($"{_separator}CorrespAcc={_mFields.CorrespAcc}");
             string ret = retBuilder.ToString();
 
-            //Check length of mandatory field block (-8 => Removing service data block bytes from ret length)
-            int bytesMandatoryLen = Encoding.Convert(Encoding.UTF8, Encoding.GetEncoding(cp), Encoding.UTF8.GetBytes(ret)).Length - 8;
-            if (bytesMandatoryLen > 300)
-                throw new RussiaPaymentOrderException($"Data too long. Mandatory data must not exceed 300 bytes, but actually is {bytesMandatoryLen} bytes long. Remove additional data fields or shorten strings/values.");
+            // GOST R 56042-2014 §5.2.3 limits mandatory data to 300 characters after the service block.
+            const int serviceBlockLength = 8;
+            bool isUtf8 = _characterSet == CharacterSets.utf_8;
+            int mandatoryLength = (isUtf8 ? CountCharacters(ret) : Encoding.GetEncoding(cp).GetByteCount(ret)) - serviceBlockLength;
+            if (mandatoryLength > 300)
+            {
+                string unit = isUtf8 ? "characters" : "bytes";
+                throw new RussiaPaymentOrderException($"Data too long. Mandatory data must not exceed 300 {unit}, but actually is {mandatoryLength} {unit} long. Shorten the mandatory field values.");
+            }
 
 
             //Add optional fields, if filled
-            List<string> optionalFieldsList = GetOptionalFieldsAsList();
+            List<string> optionalFieldsList = _oFields.ApplyFieldOrder(GetOptionalFieldsAsList());
             if (optionalFieldsList.Count > 0)
-                ret += $"|{string.Join("|", optionalFieldsList.ToArray())}";
-            ret += _separator;
+                ret += $"{_separator}{string.Join(_separator, optionalFieldsList.ToArray())}";
 
             return Encoding.Convert(Encoding.UTF8, Encoding.GetEncoding(cp), Encoding.UTF8.GetBytes(ret));
         }
 
 
+        private static int CountCharacters(string value)
+        {
+            int count = value.Length;
+            for (int i = 0; i < value.Length - 1; i++)
+            {
+                // A surrogate pair represents one Unicode character.
+                if (char.IsSurrogatePair(value, i))
+                    count--;
+            }
+            return count;
+        }
+
         /// <summary>
         /// Determines a valid separator
         /// </summary>
         /// <returns></returns>
-        private string DetermineSeparator()
+        private string DetermineSeparator(Encoding encoding)
         {
             // See chapter 5.2.1 of Standard (https://sbqr.ru/standard/files/standart.pdf)
-
-            List<string> mandatoryValues = GetMandatoryFieldsAsList();
-            List<string> optionalValues = GetOptionalFieldsAsList();
+            // A legacy encoding can replace a character with one of the separator candidates.
+            byte[][] encodedFields = GetMandatoryFieldsAsList()
+                .Concat(GetOptionalFieldsAsList())
+                .Select(field => Encoding.Convert(Encoding.UTF8, encoding, Encoding.UTF8.GetBytes(field)))
+                .ToArray();
 
             // Possible candidates for field separation
             string[] separatorCandidates = new string[] { "|", "#", ";", ":", "^", "_", "~", "{", "}", "!", "#", "$", "%", "&", "(", ")", "*", "+", ",", "/", "@" };
             foreach (string sepCandidate in separatorCandidates)
             {
-                if (!mandatoryValues.Any(x => x.Contains(sepCandidate)) && !optionalValues.Any(x => x.Contains(sepCandidate)))
+                if (!encodedFields.Any(field => Array.IndexOf(field, (byte)sepCandidate[0]) >= 0))
                     return sepCandidate;
             }
             throw new RussiaPaymentOrderException("No valid separator found.");
@@ -142,26 +158,42 @@ public static partial class PayloadGenerator
         private List<string> GetOptionalFieldsAsList()
         {
 #if NETSTANDARD1_3
-            return typeof(OptionalFields).GetRuntimeProperties()
+            var fields = typeof(OptionalFields).GetRuntimeProperties()
                     .Where(field => field.GetValue(_oFields) != null)
                     .Select(field =>
                     {
                         object objValue = field.GetValue(_oFields, null);
-                        string value = field.PropertyType.Equals(typeof(DateTime?)) ? ((DateTime)objValue).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : objValue.ToString();
+                        string? value = FormatOptionalFieldValue(objValue);
                         return $"{field.Name}={value}";
                     })
                     .ToList();
 #else
-            return typeof(OptionalFields).GetProperties()
+            var fields = typeof(OptionalFields).GetProperties()
                     .Where(field => field.GetValue(_oFields, null) != null)
                     .Select(field =>
                     {
                         object? objValue = field.GetValue(_oFields, null);
-                        string? value = field.PropertyType.Equals(typeof(DateTime?)) ? ((DateTime)objValue!).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : objValue!.ToString();
+                        string? value = FormatOptionalFieldValue(objValue!);
                         return $"{field.Name}={value}";
                     })
                     .ToList();
 #endif
+            _oFields.AppendCustomFieldsTo(fields);
+            return fields;
+        }
+
+
+        private static string? FormatOptionalFieldValue(object value)
+        {
+            if (value is TechCode techCode)
+            {
+                if (!Enum.IsDefined(typeof(TechCode), techCode))
+                    throw new RussiaPaymentOrderException($"Unknown payment technical code: {(int)techCode}.");
+
+                return ((int)techCode).ToString("D2", CultureInfo.InvariantCulture);
+            }
+
+            return value is DateTime date ? date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : value.ToString();
         }
 
 
@@ -239,6 +271,38 @@ public static partial class PayloadGenerator
         /// </summary>
         public class OptionalFields
         {
+            private Dictionary<string, int>? _fieldOrder;
+
+            /// <summary>
+            /// Sets the order in which the listed optional fields appear in the payment payload.
+            /// </summary>
+            /// <param name="aliases">The field aliases, from highest to lowest priority. Aliases are case-insensitive.</param>
+            /// <remarks>
+            /// Aliases with no value are skipped. Fields omitted from the list follow in their usual order.
+            /// An empty list restores the default order.
+            /// </remarks>
+            /// <exception cref="ArgumentNullException"><paramref name="aliases"/> or one of its elements is null.</exception>
+            /// <exception cref="ArgumentException">An alias appears more than once in <paramref name="aliases"/>, ignoring case.</exception>
+            public void SetFieldOrder(params string[] aliases)
+            {
+                if (aliases == null)
+                    throw new ArgumentNullException(nameof(aliases));
+
+                var fieldOrder = new Dictionary<string, int>(aliases.Length, StringComparer.OrdinalIgnoreCase);
+                for (int index = 0; index < aliases.Length; index++)
+                    fieldOrder.Add(aliases[index], index);
+
+                _fieldOrder = fieldOrder.Count == 0 ? null : fieldOrder;
+            }
+
+            internal List<string> ApplyFieldOrder(List<string> fields)
+            {
+                Dictionary<string, int>? fieldOrder = _fieldOrder;
+                return fieldOrder == null
+                    ? fields
+                    : fields.OrderBy(field => fieldOrder.TryGetValue(field.Substring(0, field.IndexOf('=')), out int priority) ? priority : int.MaxValue).ToList();
+            }
+
             private string? _sum;
             /// <summary>
             /// Payment amount, in kopecks (FTI’s Amount.)
@@ -258,7 +322,7 @@ public static partial class PayloadGenerator
             public string? Purpose
             {
                 get => _purpose;
-                set => _purpose = value == null ? null : ValidateInput(value, "Purpose", @"^.{1,160}$");
+                set => _purpose = value == null ? null : ValidateInput(value, "Purpose", @"^.{1,210}\z");
             }
 
             private string? _payeeInn;
@@ -574,6 +638,48 @@ public static partial class PayloadGenerator
             /// <para>Технический код, рекомендуемый для заполнения поставщиком услуг. Может использоваться принимающей организацией для вызова соответствующей обрабатывающей ИТ-системы.</para>
             /// </summary>
             public TechCode? TechCode { get; set; }
+
+            private List<string>? _customFields;
+
+            /// <summary>
+            /// Adds a provider-defined optional field to the payment payload.
+            /// </summary>
+            /// <param name="alias">A nonempty name made up of ASCII letters, digits, or underscores. Built-in field aliases are reserved.</param>
+            /// <param name="value">The field value.</param>
+            /// <remarks>
+            /// Custom fields follow the built-in optional fields in the order they were added.
+            /// A recipient uses the last occurrence when a custom alias is repeated, ignoring case.
+            /// </remarks>
+            /// <exception cref="ArgumentNullException"><paramref name="alias"/> or <paramref name="value"/> is null.</exception>
+            /// <exception cref="ArgumentException"><paramref name="alias"/> is invalid or matches a built-in alias, ignoring case.</exception>
+            public void AddCustomField(string alias, string value)
+            {
+                if (alias == null)
+                    throw new ArgumentNullException(nameof(alias));
+                if (value == null)
+                    throw new ArgumentNullException(nameof(value));
+                if (!Regex.IsMatch(alias, @"\A[A-Za-z0-9_]+\z"))
+                    throw new ArgumentException("The alias must contain only ASCII letters, digits, or underscores.", nameof(alias));
+
+#if NETSTANDARD1_3
+                IEnumerable<FieldInfo> mandatoryFields = typeof(MandatoryFields).GetRuntimeFields();
+                IEnumerable<PropertyInfo> optionalFields = typeof(OptionalFields).GetRuntimeProperties();
+#else
+                FieldInfo[] mandatoryFields = typeof(MandatoryFields).GetFields();
+                PropertyInfo[] optionalFields = typeof(OptionalFields).GetProperties();
+#endif
+                if (mandatoryFields.Any(field => field.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)) ||
+                    optionalFields.Any(field => field.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)))
+                    throw new ArgumentException("The alias matches a built-in payment field.", nameof(alias));
+
+                (_customFields ??= new List<string>()).Add($"{alias}={value}");
+            }
+
+            internal void AppendCustomFieldsTo(List<string> fields)
+            {
+                if (_customFields != null)
+                    fields.AddRange(_customFields);
+            }
         }
 
 #pragma warning disable CA1707 // Underscore in identifier
