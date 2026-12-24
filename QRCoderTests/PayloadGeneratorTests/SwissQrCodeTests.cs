@@ -56,6 +56,15 @@ public class SwissQrCodeTests
         exception.Message.ShouldBe("QR-reference must exist out of digits only.");
     }
 
+    [Fact]
+    public void swissqrcode_generator_should_throw_qrr_ref_too_short()
+    {
+        SwissQrCodeReferenceException exception = Should.Throw<SwissQrCodeReferenceException>(() =>
+            new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR, "00", ReferenceTextType.QrReference));
+
+        exception.Message.ShouldBe("QR-references must be 27 digits long.");
+    }
+
 
     [Fact]
     public void swissqrcode_generator_should_throw_qrr_ref_checksum_invalid()

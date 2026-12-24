@@ -171,6 +171,8 @@ public static partial class PayloadGenerator
                     throw new SwissQrCodeReferenceException("QR-references have to be shorter than 28 chars.");
                 if (referenceTextType == ReferenceTextType.QrReference && reference != null && !Regex.IsMatch(reference, @"\A[0-9]+\z"))
                     throw new SwissQrCodeReferenceException("QR-reference must exist out of digits only.");
+                if (referenceTextType == ReferenceTextType.QrReference && reference != null && reference.Length < 27)
+                    throw new SwissQrCodeReferenceException("QR-references must be 27 digits long.");
                 if (referenceTextType == ReferenceTextType.QrReference && reference != null && !ChecksumMod10(reference))
                     throw new SwissQrCodeReferenceException("QR-references is invalid. Checksum error.");
                 if (referenceTextType == ReferenceTextType.CreditorReferenceIso11649 && reference != null && (reference.Length > 25))
