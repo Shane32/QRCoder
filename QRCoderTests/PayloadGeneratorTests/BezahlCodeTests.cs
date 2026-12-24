@@ -555,14 +555,15 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_creditorid_exception()
+    [Theory]
+    [InlineData("12DE 02 TSV 01234567890")]
+    [InlineData("DE 02 TSV 01234|67890")]
+    public void bezahlcode_generator_should_throw_invalid_creditorid_exception(string creditorId)
     {
         string iban = "DE33100205000001194700";
         string bic = "BFSWDE33BER";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
-        string creditorId = "12DE 02 TSV 01234567890";
         string mandateId = "987543CB2";
         string sepaReference = "Fake SEPA reference.";
         decimal amount = 10.00m;
@@ -574,15 +575,16 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_mandateid_exception()
+    [Theory]
+    [InlineData("ÄÖ987543CB2 1990 2017")]
+    [InlineData("98754|CB2")]
+    public void bezahlcode_generator_should_throw_invalid_mandateid_exception(string mandateId)
     {
         string iban = "DE33100205000001194700";
         string bic = "BFSWDE33BER";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
         string creditorId = "DE 02 TSV 01234567890";
-        string mandateId = "ÄÖ987543CB2 1990 2017";
         string sepaReference = "Fake SEPA reference.";
         decimal amount = 10.00m;
         Currency currency = Currency.USD;
