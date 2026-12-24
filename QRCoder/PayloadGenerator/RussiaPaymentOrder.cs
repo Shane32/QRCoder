@@ -1,6 +1,4 @@
-#if NETSTANDARD1_3
 using System.Reflection;
-#endif
 
 namespace QRCoder;
 
@@ -600,11 +598,11 @@ public static partial class PayloadGenerator
                     throw new ArgumentException("The alias must contain only ASCII letters, digits, or underscores.", nameof(alias));
 
 #if NETSTANDARD1_3
-                var mandatoryFields = typeof(MandatoryFields).GetRuntimeFields();
-                var optionalFields = typeof(OptionalFields).GetRuntimeProperties();
+                IEnumerable<FieldInfo> mandatoryFields = typeof(MandatoryFields).GetRuntimeFields();
+                IEnumerable<PropertyInfo> optionalFields = typeof(OptionalFields).GetRuntimeProperties();
 #else
-                var mandatoryFields = typeof(MandatoryFields).GetFields();
-                var optionalFields = typeof(OptionalFields).GetProperties();
+                FieldInfo[] mandatoryFields = typeof(MandatoryFields).GetFields();
+                PropertyInfo[] optionalFields = typeof(OptionalFields).GetProperties();
 #endif
                 if (mandatoryFields.Any(field => field.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)) ||
                     optionalFields.Any(field => field.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)))
