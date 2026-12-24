@@ -16,40 +16,25 @@ public static partial class PayloadGenerator
     /// <returns>True if the IBAN is valid; otherwise, false.</returns>
     internal static bool IsValidIban(string iban)
     {
-        //Clean IBAN
-        string ibanCleared = iban.ToUpperInvariant().Replace(" ", "").Replace("-", "");
+        string ibanCleared = iban.Replace(" ", "").Replace("-", "");
+        // Norway has the shortest registered IBAN (15 characters). ISO 13616 allows up to 34.
+        if (!Regex.IsMatch(ibanCleared, @"\A[A-Za-z]{2}[0-9]{2}[A-Za-z0-9]{11,30}\z"))
+            return false;
 
-        //Check for general structure
-        bool structurallyValid = Regex.IsMatch(ibanCleared, @"^[a-zA-Z]{2}[0-9]{2}([a-zA-Z0-9]?){16,30}$");
+        // Process the account number first, then wrap around to the two-letter country code.
+        int remainder = 0;
+        for (int i = 4; i < ibanCleared.Length + 2; i++)
+        {
+            char c = char.ToUpperInvariant(ibanCleared[i % ibanCleared.Length]);
+            // Letters are encoded as two digits from 10 (A) to 35 (Z).
+            remainder = c >= 'A'
+                ? (remainder * 100 + (c - 'A' + 10)) % 97
+                : (remainder * 10 + (c - '0')) % 97;
+        }
 
-        //Check IBAN checksum
-        bool checksumValid = false;
-        string reorderedIban = $"{ibanCleared.Substring(4)}{ibanCleared.Substring(0, 4)}";
-        var sumBuilder = new StringBuilder(reorderedIban.Length * 2);
-        foreach (char c in reorderedIban)
-        {
-            if (char.IsLetter(c))
-                sumBuilder.Append((c - 55).ToString(CultureInfo.InvariantCulture));
-            else
-                sumBuilder.Append(c);
-        }
-        string sum = sumBuilder.ToString();
-        int m = 0;
-        for (int i = 0; i < (int)Math.Ceiling((sum.Length - 2) / 7d); i++)
-        {
-            int offset = (i == 0 ? 0 : 2);
-            int start = i * 7 + offset;
-#if NET5_0_OR_GREATER
-            string n = string.Concat(i == 0 ? "" : m.ToString(CultureInfo.InvariantCulture), sum.AsSpan(start, Math.Min(9 - offset, sum.Length - start)));
-#else
-            string n = (i == 0 ? "" : m.ToString(CultureInfo.InvariantCulture)) + sum.Substring(start, Math.Min(9 - offset, sum.Length - start));
-#endif
-            if (!int.TryParse(n, NumberStyles.Any, CultureInfo.InvariantCulture, out m))
-                break;
-            m %= 97;
-        }
-        checksumValid = m == 1;
-        return structurallyValid && checksumValid;
+        // Append 00 to calculate the expected check digits.
+        int checkDigits = (ibanCleared[2] - '0') * 10 + (ibanCleared[3] - '0');
+        return checkDigits == 98 - (remainder * 100) % 97;
     }
 
     /// <summary>
@@ -76,7 +61,7 @@ public static partial class PayloadGenerator
     /// <param name="bic">The BIC to validate.</param>
     /// <returns>True if the BIC is valid; otherwise, false.</returns>
     private static bool IsValidBic(string bic)
-        => Regex.IsMatch(bic.Replace(" ", ""), @"^([a-zA-Z]{4}[a-zA-Z]{2}[a-zA-Z0-9]{2}([a-zA-Z0-9]{3})?)$");
+        => Regex.IsMatch(bic.Replace(" ", ""), @"\A[A-Za-z0-9]{4}[A-Za-z]{2}[A-Za-z0-9]{2}(?:[A-Za-z0-9]{3})?\z");
 
     /// <summary>
     /// Validates the structure of a BIC with optional requirement check.
@@ -154,6 +139,6 @@ public static partial class PayloadGenerator
     /// </summary>
     /// <param name="inp">The input string.</param>
     /// <returns>True if the string is in hexadecimal format; otherwise, false.</returns>
-    private static bool isHexStyle(string inp)
-        => System.Text.RegularExpressions.Regex.IsMatch(inp, @"\A\b[0-9a-fA-F]+\b\Z") || System.Text.RegularExpressions.Regex.IsMatch(inp, @"\A\b(0[xX])?[0-9a-fA-F]+\b\Z");
+    private static bool IsHexStyle(string inp)
+        => Regex.IsMatch(inp, @"\A(?:0[xX])?[0-9A-Fa-f]+\z");
 }

@@ -461,10 +461,11 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_account_exception()
+    [Theory]
+    [InlineData("1194700AD")]
+    [InlineData("001194700\n")]
+    public void bezahlcode_generator_should_throw_invalid_account_exception(string account)
     {
-        string account = "1194700AD";
         string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         decimal amount = 10.00m;
@@ -475,11 +476,12 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_bnc_exception()
+    [Theory]
+    [InlineData("10020500023545626226262")]
+    [InlineData("100205000\n")]
+    public void bezahlcode_generator_should_throw_invalid_bnc_exception(string bnc)
     {
         string account = "001194700";
-        string bnc = "10020500023545626226262";
         string name = "Wikimedia Fördergesellschaft";
         decimal amount = 10.00m;
 #pragma warning disable CS0618
@@ -554,14 +556,16 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_creditorid_exception()
+    [Theory]
+    [InlineData("12DE 02 TSV 01234567890")]
+    [InlineData("DE 02 TSV 01234567890\n")]
+    [InlineData("DE 02 TSV 01234|67890")]
+    public void bezahlcode_generator_should_throw_invalid_creditorid_exception(string creditorId)
     {
         string iban = "DE33100205000001194700";
         string bic = "BFSWDE33BER";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
-        string creditorId = "12DE 02 TSV 01234567890";
         string mandateId = "987543CB2";
         string sepaReference = "Fake SEPA reference.";
         decimal amount = 10.00m;
@@ -573,15 +577,18 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_mandateid_exception()
+    [Theory]
+    [InlineData("ÄÖ987543CB2 1990 2017")]
+    [InlineData("987543CB2\n")]
+    [InlineData("98754|CB2")]
+    [InlineData("1234567890 1234567890 1234567890 123")]
+    public void bezahlcode_generator_should_throw_invalid_mandateid_exception(string mandateId)
     {
         string iban = "DE33100205000001194700";
         string bic = "BFSWDE33BER";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
         string creditorId = "DE 02 TSV 01234567890";
-        string mandateId = "ÄÖ987543CB2 1990 2017";
         string sepaReference = "Fake SEPA reference.";
         decimal amount = 10.00m;
         Currency currency = Currency.USD;

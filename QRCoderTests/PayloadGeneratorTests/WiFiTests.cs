@@ -149,4 +149,15 @@ public class WiFiTests
 
         generator.ToString().ShouldBe($"WIFI:T:WPA;S:\"0XA9B7F18CCE\";P:\"0X00105F0E6\";H:true;");
     }
+
+    [Theory]
+    [InlineData("ABC123\n")]
+    [InlineData("0xABC123\n")]
+    [InlineData("0x")]
+    public void wifi_should_only_quote_complete_hex_strings(string value)
+    {
+        var generator = new PayloadGenerator.WiFi(value, value, PayloadGenerator.WiFi.Authentication.WPA);
+
+        generator.ToString().ShouldBe($"WIFI:T:WPA;S:{value};P:{value};;");
+    }
 }

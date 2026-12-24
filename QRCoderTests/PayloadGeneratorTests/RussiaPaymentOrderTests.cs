@@ -213,6 +213,37 @@ public class RussiaPaymentOrderTests
         exception.Message.ShouldStartWith($"The input for 'BIC' ({bic}) doesn't match the pattern ");
     }
 
+    [Theory]
+    [InlineData("40702810138250123017\n")]
+    [InlineData("4\u0660702810138250123017")]
+    public void russiapayment_generator_rejects_invalid_account_characters(string account)
+    {
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() =>
+            new PayloadGenerator.RussiaPaymentOrder("Payee", account, "Bank", "044525225", "30101810400000000225"));
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() =>
+            new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", account));
+    }
+
+    [Theory]
+    [InlineData("125000\n")]
+    [InlineData("12500\u0660")]
+    public void russiapayment_generator_rejects_invalid_sum_characters(string sum)
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
+
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => fields.Sum = sum);
+    }
+
+    [Fact]
+    public void russiapayment_generator_rejects_trailing_line_feeds_in_validated_text()
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
+
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() =>
+            new PayloadGenerator.RussiaPaymentOrder("Payee\n", "40702810138250123017", "Bank", "044525225", "30101810400000000225"));
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => fields.PayeeINN = "123\n");
+    }
+
     [Fact]
     public void russiapayment_generator_limits_purpose_to_210_characters()
     {

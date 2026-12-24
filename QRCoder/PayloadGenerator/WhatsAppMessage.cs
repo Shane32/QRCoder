@@ -14,7 +14,7 @@ public static partial class PayloadGenerator
         /// </summary>
         /// <param name="number">
         /// Receiver phone number in full international format. 
-        /// Omit any zeroes, brackets, or dashes. Use format: 1XXXXXXXXXX. Don't use: +001-(XXX)XXXXXXX.
+        /// Omit the leading plus sign and international access prefix, as well as spaces, brackets, and dashes.
         /// </param>
         /// <param name="message">The message to be sent.</param>
         public WhatsAppMessage(string number, string message)
@@ -40,7 +40,7 @@ public static partial class PayloadGenerator
         /// <returns>The WhatsApp message URL as a string.</returns>
         public override string ToString()
         {
-            string cleanedPhone = Regex.Replace(_number, @"^[0+]+|[ ()-]", string.Empty);
+            string cleanedPhone = Regex.Replace(_number, @"[ ()-]", string.Empty).TrimStart('+', '0');
             return ($"https://wa.me/{cleanedPhone}?text={Uri.EscapeDataString(_message)}");
         }
     }

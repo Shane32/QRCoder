@@ -42,12 +42,13 @@ public static partial class PayloadGenerator
         /// <param name="characterSet">Type of encoding (default UTF-8)</param>
         public RussiaPaymentOrder(string name, string personalAcc, string bankName, string BIC, string correspAcc, OptionalFields? optionalFields = null, CharacterSets characterSet = CharacterSets.utf_8) : this()
         {
+            const string accountNumberPattern = @"\A[1-9][0-9]{4}[0-9ABCEHKMPTX][0-9]{14}\z";
             _characterSet = characterSet;
-            _mFields.Name = ValidateInput(name, "Name", @"^.{1,160}$");
-            _mFields.PersonalAcc = ValidateInput(personalAcc, "PersonalAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
-            _mFields.BankName = ValidateInput(bankName, "BankName", @"^.{1,45}$");
+            _mFields.Name = ValidateInput(name, "Name", @"\A.{1,160}\z");
+            _mFields.PersonalAcc = ValidateInput(personalAcc, "PersonalAcc", accountNumberPattern);
+            _mFields.BankName = ValidateInput(bankName, "BankName", @"\A.{1,45}\z");
             _mFields.BIC = ValidateInput(BIC, "BIC", @"\A[0-9]{9}\z");
-            _mFields.CorrespAcc = correspAcc == "0" ? correspAcc : ValidateInput(correspAcc, "CorrespAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
+            _mFields.CorrespAcc = correspAcc == "0" ? correspAcc : ValidateInput(correspAcc, "CorrespAcc", accountNumberPattern);
 
             if (optionalFields != null)
                 _oFields = optionalFields;
@@ -311,7 +312,7 @@ public static partial class PayloadGenerator
             public string? Sum
             {
                 get => _sum;
-                set => _sum = value == null ? null : ValidateInput(value, "Sum", @"^\d{1,18}$");
+                set => _sum = value == null ? null : ValidateInput(value, "Sum", @"\A[0-9]{1,18}\z");
             }
 
             private string? _purpose;
@@ -333,7 +334,7 @@ public static partial class PayloadGenerator
             public string? PayeeINN
             {
                 get => _payeeInn;
-                set => _payeeInn = value == null ? null : ValidateInput(value, "PayeeINN", @"^.{1,12}$");
+                set => _payeeInn = value == null ? null : ValidateInput(value, "PayeeINN", @"\A.{1,12}\z");
             }
 
             private string? _payerInn;
@@ -344,7 +345,7 @@ public static partial class PayloadGenerator
             public string? PayerINN
             {
                 get => _payerInn;
-                set => _payerInn = value == null ? null : ValidateInput(value, "PayerINN", @"^.{1,12}$");
+                set => _payerInn = value == null ? null : ValidateInput(value, "PayerINN", @"\A.{1,12}\z");
             }
 
             private string? _drawerStatus;
@@ -355,7 +356,7 @@ public static partial class PayloadGenerator
             public string? DrawerStatus
             {
                 get => _drawerStatus;
-                set => _drawerStatus = value == null ? null : ValidateInput(value, "DrawerStatus", @"^.{1,2}$");
+                set => _drawerStatus = value == null ? null : ValidateInput(value, "DrawerStatus", @"\A.{1,2}\z");
             }
 
             private string? _kpp;
@@ -366,7 +367,7 @@ public static partial class PayloadGenerator
             public string? KPP
             {
                 get => _kpp;
-                set => _kpp = value == null ? null : ValidateInput(value, "KPP", @"^.{1,9}$");
+                set => _kpp = value == null ? null : ValidateInput(value, "KPP", @"\A.{1,9}\z");
             }
 
             private string? _cbc;
@@ -377,7 +378,7 @@ public static partial class PayloadGenerator
             public string? CBC
             {
                 get => _cbc;
-                set => _cbc = value == null ? null : ValidateInput(value, "CBC", @"^.{1,20}$");
+                set => _cbc = value == null ? null : ValidateInput(value, "CBC", @"\A.{1,20}\z");
             }
 
             private string? _oktmo;
@@ -388,7 +389,7 @@ public static partial class PayloadGenerator
             public string? OKTMO
             {
                 get => _oktmo;
-                set => _oktmo = value == null ? null : ValidateInput(value, "OKTMO", @"^.{1,11}$");
+                set => _oktmo = value == null ? null : ValidateInput(value, "OKTMO", @"\A.{1,11}\z");
             }
 
             private string? _paytReason;
@@ -399,7 +400,7 @@ public static partial class PayloadGenerator
             public string? PaytReason
             {
                 get => _paytReason;
-                set => _paytReason = value == null ? null : ValidateInput(value, "PaytReason", @"^.{1,2}$");
+                set => _paytReason = value == null ? null : ValidateInput(value, "PaytReason", @"\A.{1,2}\z");
             }
 
             private string? _taxPeriod;
@@ -410,7 +411,7 @@ public static partial class PayloadGenerator
             public string? TaxPeriod
             {
                 get => _taxPeriod;
-                set => _taxPeriod = value == null ? null : ValidateInput(value, "ТaxPeriod", @"^.{1,10}$");
+                set => _taxPeriod = value == null ? null : ValidateInput(value, "ТaxPeriod", @"\A.{1,10}\z");
             }
 
             private string? _docNo;
@@ -421,7 +422,7 @@ public static partial class PayloadGenerator
             public string? DocNo
             {
                 get => _docNo;
-                set => _docNo = value == null ? null : ValidateInput(value, "DocNo", @"^.{1,15}$");
+                set => _docNo = value == null ? null : ValidateInput(value, "DocNo", @"\A.{1,15}\z");
             }
 
             /// <summary>
@@ -438,7 +439,7 @@ public static partial class PayloadGenerator
             public string? TaxPaytKind
             {
                 get => _taxPaytKind;
-                set => _taxPaytKind = value == null ? null : ValidateInput(value, "TaxPaytKind", @"^.{1,2}$");
+                set => _taxPaytKind = value == null ? null : ValidateInput(value, "TaxPaytKind", @"\A.{1,2}\z");
             }
 
             /**************************************************************************

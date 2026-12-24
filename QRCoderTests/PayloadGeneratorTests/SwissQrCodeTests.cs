@@ -43,16 +43,26 @@ public class SwissQrCodeTests
     }
 
 
-    [Fact]
-    public void swissqrcode_generator_should_throw_qrr_ref_wrong_char()
+    [Theory]
+    [InlineData("99000ABCDF5000032007101230")]
+    [InlineData("99000500000000032007101230\n")]
+    public void swissqrcode_generator_should_throw_qrr_ref_wrong_char(string reference)
     {
         ReferenceType refType = ReferenceType.QRR;
-        string reference = "99000ABCDF5000032007101230";
         ReferenceTextType refTextType = ReferenceTextType.QrReference;
 
         SwissQrCodeReferenceException exception = Should.Throw<SwissQrCodeReferenceException>(() => new PayloadGenerator.SwissQrCode.Reference(refType, reference, refTextType));
 
         exception.Message.ShouldBe("QR-reference must exist out of digits only.");
+    }
+
+    [Fact]
+    public void swissqrcode_generator_should_throw_qrr_ref_too_short()
+    {
+        SwissQrCodeReferenceException exception = Should.Throw<SwissQrCodeReferenceException>(() =>
+            new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR, "00", ReferenceTextType.QrReference));
+
+        exception.Message.ShouldBe("QR-references must be 27 digits long.");
     }
 
 
@@ -262,19 +272,30 @@ public class SwissQrCodeTests
     }
 
 
-    [Fact]
-    public void swissqrcode_generator_should_throw_street_with_illegal_char()
+    [Theory]
+    [InlineData("Parlamentsgebäude 1 ♥")]
+    [InlineData("Parlamentsgebäude\n")]
+    public void swissqrcode_generator_should_throw_street_with_illegal_char(string street)
     {
         string name = "John Doe";
         string zip = "3003";
         string city = "Bern";
         string country = "CH";
-        string street = "Parlamentsgebäude 1 ♥";
         string houseNumber = "1";
 
         PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() => PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, zip, city, country, street, houseNumber));
 
-        exception.Message.ShouldBe(@"Street must match the following pattern as defined in pain.001: ^([a-zA-Z0-9\.,;:'\ \+\-/\(\)?\*\[\]\{\}\\`´~ ^|]|[!""#%&<>÷=@_$£¡¢¤¥¦§¨©ª«¬®¯°±²³µ¶·¸¹º»¼½¾¿×Ø€]|[àáâäãåāăąçćĉċčďđèéêëēĕėęěĝğġģĥħìíîïĩīĭįıĳķĸĺļľŀłñńņňŉŋòóôöōŏőõŕŗřśŝşšșţťŧțùúûüũūŭůűųŵýÿŷźżžßÀÁÂÄÃÅĀĂĄÇĆĈĊČĎĐÈÉÊËĒĔĖĘĚĜĞĠĢĤĦÌÍÎÏĨĪĬĮİĲĴĵĶĹĻĽĿŁÑŃŅŇŊÒÓÔÖÕŌŎŐŔŖŘŚŜŞŠȘŢŤŦȚÙÚÛÜŨŪŬŮŰŲŴÝŶŸŹŻŽÆÐÞæðøþŒœſ])*$");
+        exception.Message.ShouldBe("Street contains characters outside the Swiss QR Code character set.");
+    }
+
+    [Fact]
+    public void swissqrcode_generator_should_allow_latin_supplement_in_contact()
+    {
+        const string name = "Jean\u00ADLuc\u00A0Picard";
+
+        var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, "3003", "Bern", "CH");
+
+        contact.ToString().ShouldContain(name);
     }
 
 
@@ -291,6 +312,15 @@ public class SwissQrCodeTests
         PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() => PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, zip, city, country, street, houseNumber));
 
         exception.Message.ShouldBe("House number must be shorter than 17 chars.");
+    }
+
+    [Fact]
+    public void swissqrcode_generator_should_throw_housenumber_with_illegal_char()
+    {
+        var exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() =>
+            PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH", houseNumber: "1\n"));
+
+        exception.Message.ShouldBe("House number contains characters outside the Swiss QR Code character set.");
     }
 
 
@@ -337,7 +367,7 @@ public class SwissQrCodeTests
 
         PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() => PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, zip, city, country, street, houseNumber));
 
-        exception.Message.ShouldBe(@"Zip code must match the following pattern as defined in pain.001: ^([a-zA-Z0-9\.,;:'\ \+\-/\(\)?\*\[\]\{\}\\`´~ ^|]|[!""#%&<>÷=@_$£¡¢¤¥¦§¨©ª«¬®¯°±²³µ¶·¸¹º»¼½¾¿×Ø€]|[àáâäãåāăąçćĉċčďđèéêëēĕėęěĝğġģĥħìíîïĩīĭįıĳķĸĺļľŀłñńņňŉŋòóôöōŏőõŕŗřśŝşšșţťŧțùúûüũūŭůűųŵýÿŷźżžßÀÁÂÄÃÅĀĂĄÇĆĈĊČĎĐÈÉÊËĒĔĖĘĚĜĞĠĢĤĦÌÍÎÏĨĪĬĮİĲĴĵĶĹĻĽĿŁÑŃŅŇŊÒÓÔÖÕŌŎŐŔŖŘŚŜŞŠȘŢŤŦȚÙÚÛÜŨŪŬŮŰŲŴÝŶŸŹŻŽÆÐÞæðøþŒœſ])*$");
+        exception.Message.ShouldBe("Zip code contains characters outside the Swiss QR Code character set.");
     }
 
 
