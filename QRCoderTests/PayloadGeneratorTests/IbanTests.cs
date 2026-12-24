@@ -33,6 +33,10 @@ public class IbanTests
     }
 
     [Fact]
+    public void iban_validator_rejects_trailing_line_feed()
+        => PayloadGenerator.IsValidIban("DE15268500010154131577\n").ShouldBeFalse();
+
+    [Fact]
     public void qriban_validator_validates_iban()
     {
         string iban = "CH2430043000000789012";

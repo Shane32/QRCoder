@@ -214,6 +214,16 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
+    public void russiapayment_generator_rejects_trailing_line_feeds_in_validated_fields()
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
+
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() =>
+            new PayloadGenerator.RussiaPaymentOrder("Payee\n", "40702810138250123017", "Bank", "044525225", "30101810400000000225"));
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => fields.Sum = "125000\n");
+    }
+
+    [Fact]
     public void russiapayment_generator_limits_purpose_to_210_characters()
     {
         string purpose = new string('A', 210);
