@@ -89,49 +89,6 @@ public static partial class PayloadGenerator
             )
             }, tag)
         { }
-        private readonly Dictionary<string, string> _urlEncodeTable = new Dictionary<string, string>
-        {
-            [" "] = "+",
-            ["\0"] = "%00",
-            ["\t"] = "%09",
-            ["\n"] = "%0a",
-            ["\r"] = "%0d",
-            ["\""] = "%22",
-            ["#"] = "%23",
-            ["$"] = "%24",
-            ["%"] = "%25",
-            ["&"] = "%26",
-            ["'"] = "%27",
-            ["+"] = "%2b",
-            [","] = "%2c",
-            ["/"] = "%2f",
-            [":"] = "%3a",
-            [";"] = "%3b",
-            ["<"] = "%3c",
-            ["="] = "%3d",
-            [">"] = "%3e",
-            ["?"] = "%3f",
-            ["@"] = "%40",
-            ["["] = "%5b",
-            ["\\"] = "%5c",
-            ["]"] = "%5d",
-            ["^"] = "%5e",
-            ["`"] = "%60",
-            ["{"] = "%7b",
-            ["|"] = "%7c",
-            ["}"] = "%7d",
-            ["~"] = "%7e",
-        };
-
-        private string UrlEncode(string i)
-        {
-            string j = i;
-            foreach (KeyValuePair<string, string> kv in _urlEncodeTable)
-            {
-                j = j.Replace(kv.Key, kv.Value);
-            }
-            return j;
-        }
 
         /// <summary>
         /// Generates a ShadowSocks proxy config payload with additional parameters.
@@ -153,13 +110,13 @@ public static partial class PayloadGenerator
             _password = password;
             _method = method;
             _methodStr = _encryptionTexts[method.ToString()];
-            _tag = tag;
+            _tag = string.IsNullOrEmpty(tag) ? null : Uri.EscapeDataString(tag);
 
             if (parameters != null)
                 _parameter =
                     string.Join("&",
                     parameters.Select(
-                        kv => $"{UrlEncode(kv.Key)}={UrlEncode(kv.Value)}"
+                        kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"
                     ).ToArray());
         }
 
