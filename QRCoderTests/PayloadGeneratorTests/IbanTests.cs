@@ -22,6 +22,19 @@ public class IbanTests
         result.ShouldBe<bool>(true);
     }
 
+    [Theory]
+    [InlineData("NO9386011117947")]
+    [InlineData("be68 5390-0754 7034")]
+    public void iban_validator_accepts_short_registered_formats(string iban)
+        => PayloadGenerator.IsValidIban(iban).ShouldBeTrue();
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("DE1")]
+    [InlineData("NO698601111794")]
+    public void iban_validator_rejects_undersized_inputs(string iban)
+        => PayloadGenerator.IsValidIban(iban).ShouldBeFalse();
+
     [Fact]
     public void iban_validator_invalidates_iban()
     {
