@@ -42,12 +42,13 @@ public static partial class PayloadGenerator
         /// <param name="characterSet">Type of encoding (default UTF-8)</param>
         public RussiaPaymentOrder(string name, string personalAcc, string bankName, string BIC, string correspAcc, OptionalFields? optionalFields = null, CharacterSets characterSet = CharacterSets.utf_8) : this()
         {
+            const string accountNumberPattern = @"\A[1-9][0-9]{4}[0-9ABCEHKMPTX][0-9]{14}\z";
             _characterSet = characterSet;
             _mFields.Name = ValidateInput(name, "Name", @"\A.{1,160}\z");
-            _mFields.PersonalAcc = ValidateInput(personalAcc, "PersonalAcc", @"\A[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}\z");
+            _mFields.PersonalAcc = ValidateInput(personalAcc, "PersonalAcc", accountNumberPattern);
             _mFields.BankName = ValidateInput(bankName, "BankName", @"\A.{1,45}\z");
             _mFields.BIC = ValidateInput(BIC, "BIC", @"\A[0-9]{9}\z");
-            _mFields.CorrespAcc = correspAcc == "0" ? correspAcc : ValidateInput(correspAcc, "CorrespAcc", @"\A[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}\z");
+            _mFields.CorrespAcc = correspAcc == "0" ? correspAcc : ValidateInput(correspAcc, "CorrespAcc", accountNumberPattern);
 
             if (optionalFields != null)
                 _oFields = optionalFields;
@@ -311,7 +312,7 @@ public static partial class PayloadGenerator
             public string? Sum
             {
                 get => _sum;
-                set => _sum = value == null ? null : ValidateInput(value, "Sum", @"\A\d{1,18}\z");
+                set => _sum = value == null ? null : ValidateInput(value, "Sum", @"\A[0-9]{1,18}\z");
             }
 
             private string? _purpose;
