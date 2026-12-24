@@ -404,11 +404,12 @@ public class GirocodeTests
             .ShouldBe("BCD\n002\n1\nSCT\nINGBNL2A\na name\nNL86INGB0002445588\nEUR1337.99\n\n\nsome info");
     }
 
-    [Fact]
-    public void girocode_generator_version2_with_invalid_bic_should_throw_exception()
+    [Theory]
+    [InlineData("INVALID")]
+    [InlineData("INGBNL2A\n")]
+    public void girocode_generator_version2_with_invalid_bic_should_throw_exception(string bic)
     {
         string iban = "NL86INGB0002445588";
-        string bic = "INVALID";
         string name = "a name";
         string remittanceInformation = "some info";
         decimal amount = 1337.99m;

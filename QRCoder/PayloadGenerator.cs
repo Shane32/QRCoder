@@ -20,7 +20,7 @@ public static partial class PayloadGenerator
         string ibanCleared = iban.ToUpperInvariant().Replace(" ", "").Replace("-", "");
 
         //Check for general structure
-        bool structurallyValid = Regex.IsMatch(ibanCleared, @"^[a-zA-Z]{2}[0-9]{2}([a-zA-Z0-9]?){16,30}$");
+        bool structurallyValid = Regex.IsMatch(ibanCleared, @"\A[a-zA-Z]{2}[0-9]{2}([a-zA-Z0-9]?){16,30}\z");
 
         //Check IBAN checksum
         bool checksumValid = false;
@@ -76,7 +76,7 @@ public static partial class PayloadGenerator
     /// <param name="bic">The BIC to validate.</param>
     /// <returns>True if the BIC is valid; otherwise, false.</returns>
     private static bool IsValidBic(string bic)
-        => Regex.IsMatch(bic.Replace(" ", ""), @"^([a-zA-Z]{4}[a-zA-Z]{2}[a-zA-Z0-9]{2}([a-zA-Z0-9]{3})?)$");
+        => Regex.IsMatch(bic.Replace(" ", ""), @"\A([a-zA-Z]{4}[a-zA-Z]{2}[a-zA-Z0-9]{2}([a-zA-Z0-9]{3})?)\z");
 
     /// <summary>
     /// Validates the structure of a BIC with optional requirement check.

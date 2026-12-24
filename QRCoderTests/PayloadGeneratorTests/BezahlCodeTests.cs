@@ -461,10 +461,11 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_account_exception()
+    [Theory]
+    [InlineData("1194700AD")]
+    [InlineData("001194700\n")]
+    public void bezahlcode_generator_should_throw_invalid_account_exception(string account)
     {
-        string account = "1194700AD";
         string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         decimal amount = 10.00m;
