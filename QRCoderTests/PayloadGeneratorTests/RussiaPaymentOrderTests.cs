@@ -79,6 +79,36 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
+    public void russiapayment_generator_can_add_custom_optional_fields()
+    {
+        var optionalFields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields { Purpose = "Rent" };
+        optionalFields.AddCustomField("Order_Id", "|#;:^=value");
+        optionalFields.AddCustomField("order_id", "updated");
+        optionalFields.AddCustomField("Branch2", "west");
+
+        var order = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "30101810400000000225", optionalFields);
+        string payload = order.ToString();
+
+        payload.ShouldStartWith("ST00012~");
+        payload.ShouldContain("~CorrespAcc=30101810400000000225~Purpose=Rent~Order_Id=|#;:^=value~order_id=updated~Branch2=west");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Order id")]
+    [InlineData("OrderId=1")]
+    [InlineData("OrderId\n")]
+    [InlineData("Заказ")]
+    [InlineData("bIc")]
+    [InlineData("PURPOSE")]
+    public void russiapayment_generator_rejects_invalid_or_reserved_custom_aliases(string alias)
+    {
+        var optionalFields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
+
+        Should.Throw<ArgumentException>(() => optionalFields.AddCustomField(alias, "value"));
+    }
+
+    [Fact]
     public void russiapayment_generator_should_throw_no_separator_exception()
     {
         string account = "40702810138250123017";
