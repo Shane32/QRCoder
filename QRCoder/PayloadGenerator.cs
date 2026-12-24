@@ -155,5 +155,5 @@ public static partial class PayloadGenerator
     /// <param name="inp">The input string.</param>
     /// <returns>True if the string is in hexadecimal format; otherwise, false.</returns>
     private static bool isHexStyle(string inp)
-        => System.Text.RegularExpressions.Regex.IsMatch(inp, @"\A\b[0-9a-fA-F]+\b\Z") || System.Text.RegularExpressions.Regex.IsMatch(inp, @"\A\b(0[xX])?[0-9a-fA-F]+\b\Z");
+        => Regex.IsMatch(inp, @"\A(?:0[xX])?[0-9a-fA-F]+\z");
 }
