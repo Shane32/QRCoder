@@ -642,6 +642,7 @@ namespace QRCoder
                 public string? TaxPeriod { get; set; }
                 public QRCoder.PayloadGenerator.RussiaPaymentOrder.TechCode? TechCode { get; set; }
                 public string? UIN { get; set; }
+                public void AddCustomField(string alias, string value) { }
             }
             public class RussiaPaymentOrderException : System.Exception
             {

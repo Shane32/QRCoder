@@ -1,6 +1,4 @@
-#if NETSTANDARD1_3
 using System.Reflection;
-#endif
 
 namespace QRCoder;
 
@@ -160,7 +158,7 @@ public static partial class PayloadGenerator
         private List<string> GetOptionalFieldsAsList()
         {
 #if NETSTANDARD1_3
-            return typeof(OptionalFields).GetRuntimeProperties()
+            var fields = typeof(OptionalFields).GetRuntimeProperties()
                     .Where(field => field.GetValue(_oFields) != null)
                     .Select(field =>
                     {
@@ -170,7 +168,7 @@ public static partial class PayloadGenerator
                     })
                     .ToList();
 #else
-            return typeof(OptionalFields).GetProperties()
+            var fields = typeof(OptionalFields).GetProperties()
                     .Where(field => field.GetValue(_oFields, null) != null)
                     .Select(field =>
                     {
@@ -180,6 +178,8 @@ public static partial class PayloadGenerator
                     })
                     .ToList();
 #endif
+            _oFields.AppendCustomFieldsTo(fields);
+            return fields;
         }
 
 
@@ -606,6 +606,48 @@ public static partial class PayloadGenerator
             /// <para>Технический код, рекомендуемый для заполнения поставщиком услуг. Может использоваться принимающей организацией для вызова соответствующей обрабатывающей ИТ-системы.</para>
             /// </summary>
             public TechCode? TechCode { get; set; }
+
+            private List<string>? _customFields;
+
+            /// <summary>
+            /// Adds a provider-defined optional field to the payment payload.
+            /// </summary>
+            /// <param name="alias">A nonempty name made up of ASCII letters, digits, or underscores. Built-in field aliases are reserved.</param>
+            /// <param name="value">The field value.</param>
+            /// <remarks>
+            /// Custom fields follow the built-in optional fields in the order they were added.
+            /// A recipient uses the last occurrence when a custom alias is repeated, ignoring case.
+            /// </remarks>
+            /// <exception cref="ArgumentNullException"><paramref name="alias"/> or <paramref name="value"/> is null.</exception>
+            /// <exception cref="ArgumentException"><paramref name="alias"/> is invalid or matches a built-in alias, ignoring case.</exception>
+            public void AddCustomField(string alias, string value)
+            {
+                if (alias == null)
+                    throw new ArgumentNullException(nameof(alias));
+                if (value == null)
+                    throw new ArgumentNullException(nameof(value));
+                if (!Regex.IsMatch(alias, @"\A[A-Za-z0-9_]+\z"))
+                    throw new ArgumentException("The alias must contain only ASCII letters, digits, or underscores.", nameof(alias));
+
+#if NETSTANDARD1_3
+                IEnumerable<FieldInfo> mandatoryFields = typeof(MandatoryFields).GetRuntimeFields();
+                IEnumerable<PropertyInfo> optionalFields = typeof(OptionalFields).GetRuntimeProperties();
+#else
+                FieldInfo[] mandatoryFields = typeof(MandatoryFields).GetFields();
+                PropertyInfo[] optionalFields = typeof(OptionalFields).GetProperties();
+#endif
+                if (mandatoryFields.Any(field => field.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)) ||
+                    optionalFields.Any(field => field.Name.Equals(alias, StringComparison.OrdinalIgnoreCase)))
+                    throw new ArgumentException("The alias matches a built-in payment field.", nameof(alias));
+
+                (_customFields ??= new List<string>()).Add($"{alias}={value}");
+            }
+
+            internal void AppendCustomFieldsTo(List<string> fields)
+            {
+                if (_customFields != null)
+                    fields.AddRange(_customFields);
+            }
         }
 
 #pragma warning disable CA1707 // Underscore in identifier
