@@ -602,7 +602,7 @@ public class BezahlCodeTests
         var generator = new PayloadGenerator.BezahlCode(AuthorityType.singledirectdebitsepa, "Payee", iban, bic, 10.00m, mandateId: mandateId);
         generator.ToString().ShouldContain($"mandateid={Uri.EscapeDataString(mandateId)}&");
 
-        var exception = Should.Throw<BezahlCodeException>(() =>
+        BezahlCodeException exception = Should.Throw<BezahlCodeException>(() =>
             new PayloadGenerator.BezahlCode(AuthorityType.singledirectdebitsepa, "Payee", iban, bic, 10.00m, mandateId: mandateId + "3"));
         exception.Message.ShouldBe("The mandateId entered isn't valid.");
     }
