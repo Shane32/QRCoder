@@ -108,7 +108,6 @@ public static partial class PayloadGenerator
             List<string> optionalFieldsList = GetOptionalFieldsAsList();
             if (optionalFieldsList.Count > 0)
                 ret += $"{_separator}{string.Join(_separator, optionalFieldsList.ToArray())}";
-            ret += _separator;
 
             return Encoding.Convert(Encoding.UTF8, Encoding.GetEncoding(cp), Encoding.UTF8.GetBytes(ret));
         }
