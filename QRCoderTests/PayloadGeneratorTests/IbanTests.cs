@@ -55,4 +55,14 @@ public class IbanTests
 
         result.ShouldBe<bool>(false);
     }
+
+    [Theory]
+    [InlineData("DE00000000000000000066", false)]
+    [InlineData("DE97000000000000000066", true)]
+    [InlineData("DE01000000000000000048", false)]
+    [InlineData("DE98000000000000000048", true)]
+    [InlineData("DE99000000000000000030", false)]
+    [InlineData("DE02000000000000000030", true)]
+    public void iban_validator_rejects_out_of_range_check_digits(string iban, bool expected)
+        => PayloadGenerator.IsValidIban(iban).ShouldBe(expected);
 }
