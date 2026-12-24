@@ -92,20 +92,21 @@ public class RussiaPaymentOrderTests
         exception.Message.ShouldBe("No valid separator found.");
     }
 
-    [Fact]
-    public void russiapayment_generator_should_throw_data_too_long_exception()
+    [Theory]
+    [InlineData(PayloadGenerator.RussiaPaymentOrder.CharacterSets.utf_8)]
+    [InlineData(PayloadGenerator.RussiaPaymentOrder.CharacterSets.windows_1251)]
+    [InlineData(PayloadGenerator.RussiaPaymentOrder.CharacterSets.koi8_r)]
+    public void russiapayment_generator_can_generate_payload_with_maximum_mandatory_field_lengths(PayloadGenerator.RussiaPaymentOrder.CharacterSets characterSet)
     {
         string account = "40702810138250123017";
         string bic = "044525225";
-        string bankName = "A very very very very very long bank name";
-        // We use € symbol for the test case, because it needs 2-bytes. Otherwise we couldn't generate more than 300 bytes
-        // of mandatory data to trigger the test case and stay at the same time within the 160 chars field validation limit
-        string name = "A very €€€€ €€€€ €€€€ €€€€ very very very very very very very very very very very very very very very very very very very very very very very very ver long name";
+        string name = new string('Ж', 160);
+        string bankName = new string('Б', 45);
         string correspAcc = "30101810400000000225";
-        var generator = new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc);
+        var generator = new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc, characterSet: characterSet);
 
-        PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException exception = Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => generator.ToString());
-        exception.Message.ShouldStartWith("Data too long");
+        // This block has 299 characters, but takes more than 300 bytes in UTF-8.
+        generator.ToString().ShouldStartWith($"ST0001{(int)characterSet}|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}");
     }
 
     [Fact]
@@ -125,7 +126,7 @@ public class RussiaPaymentOrderTests
         };
         var generator = new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc, optionalFields);
 
-        // Should throw no exception as the 300 byte limit applies only to the mandatory fields
+        // The 300-character limit applies only to the mandatory fields.
         // See https://github.com/Shane32/QRCoder/issues/392
         Should.NotThrow(() => generator.ToString());
     }

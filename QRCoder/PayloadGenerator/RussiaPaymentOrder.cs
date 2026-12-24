@@ -98,10 +98,15 @@ public static partial class PayloadGenerator
             retBuilder.AppendInvariant($"{_separator}CorrespAcc={_mFields.CorrespAcc}");
             string ret = retBuilder.ToString();
 
-            //Check length of mandatory field block (-8 => Removing service data block bytes from ret length)
-            int bytesMandatoryLen = Encoding.Convert(Encoding.UTF8, Encoding.GetEncoding(cp), Encoding.UTF8.GetBytes(ret)).Length - 8;
-            if (bytesMandatoryLen > 300)
-                throw new RussiaPaymentOrderException($"Data too long. Mandatory data must not exceed 300 bytes, but actually is {bytesMandatoryLen} bytes long. Remove additional data fields or shorten strings/values.");
+            // GOST R 56042-2014 §5.2.3 limits mandatory data to 300 characters after the service block.
+            const int serviceBlockLength = 8;
+            bool isUtf8 = _characterSet == CharacterSets.utf_8;
+            int mandatoryLength = (isUtf8 ? CountCharacters(ret) : Encoding.GetEncoding(cp).GetByteCount(ret)) - serviceBlockLength;
+            if (mandatoryLength > 300)
+            {
+                string unit = isUtf8 ? "characters" : "bytes";
+                throw new RussiaPaymentOrderException($"Data too long. Mandatory data must not exceed 300 {unit}, but actually is {mandatoryLength} {unit} long. Shorten the mandatory field values.");
+            }
 
 
             //Add optional fields, if filled
@@ -113,6 +118,18 @@ public static partial class PayloadGenerator
             return Encoding.Convert(Encoding.UTF8, Encoding.GetEncoding(cp), Encoding.UTF8.GetBytes(ret));
         }
 
+
+        private static int CountCharacters(string value)
+        {
+            int count = value.Length;
+            for (int i = 0; i < value.Length - 1; i++)
+            {
+                // A surrogate pair represents one Unicode character.
+                if (char.IsSurrogatePair(value, i))
+                    count--;
+            }
+            return count;
+        }
 
         /// <summary>
         /// Determines a valid separator
