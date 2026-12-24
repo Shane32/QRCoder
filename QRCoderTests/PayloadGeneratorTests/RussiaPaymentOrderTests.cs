@@ -18,6 +18,14 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
+    public void russiapayment_generator_can_generate_payload_without_correspondent_account()
+    {
+        var generator = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "0");
+
+        generator.ToString().Split('|').ShouldContain("CorrespAcc=0");
+    }
+
+    [Fact]
     public void russiapayment_generator_can_generate_payload_encoding_win1251()
     {
         string account = "40702810138250123017";

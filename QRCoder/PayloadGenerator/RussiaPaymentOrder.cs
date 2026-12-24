@@ -39,7 +39,7 @@ public static partial class PayloadGenerator
         /// <param name="personalAcc">Beneficiary account number (Номер счета получателя платежа)</param>
         /// <param name="bankName">Name of the beneficiary's bank (Наименование банка получателя платежа)</param>
         /// <param name="BIC">BIC (БИК)</param>
-        /// <param name="correspAcc">Box number / account payee's bank (Номер кор./сч. банка получателя платежа)</param>
+        /// <param name="correspAcc">Correspondent account of the payee's bank (Номер кор./сч. банка получателя платежа). Use <c>0</c> when the bank has no correspondent account.</param>
         /// <param name="optionalFields">An (optional) object of additional fields</param>
         /// <param name="characterSet">Type of encoding (default UTF-8)</param>
         public RussiaPaymentOrder(string name, string personalAcc, string bankName, string BIC, string correspAcc, OptionalFields? optionalFields = null, CharacterSets characterSet = CharacterSets.utf_8) : this()
@@ -49,7 +49,7 @@ public static partial class PayloadGenerator
             _mFields.PersonalAcc = ValidateInput(personalAcc, "PersonalAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
             _mFields.BankName = ValidateInput(bankName, "BankName", @"^.{1,45}$");
             _mFields.BIC = ValidateInput(BIC, "BIC", @"^\d{9}$");
-            _mFields.CorrespAcc = ValidateInput(correspAcc, "CorrespAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
+            _mFields.CorrespAcc = correspAcc == "0" ? correspAcc : ValidateInput(correspAcc, "CorrespAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
 
             if (optionalFields != null)
                 _oFields = optionalFields;
