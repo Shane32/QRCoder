@@ -580,6 +580,7 @@ namespace QRCoder
                 public QRCoder.PayloadGenerator.RussiaPaymentOrder.TechCode? TechCode { get; set; }
                 public string? UIN { get; set; }
                 public void AddCustomField(string alias, string value) { }
+                public void SetFieldOrder(params string[] aliases) { }
             }
             public class RussiaPaymentOrderException : System.Exception
             {
