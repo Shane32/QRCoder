@@ -198,17 +198,19 @@ public class RussiaPaymentOrderTests
         exception.Message.ShouldBe($"The input for 'PersonalAcc' must not be null.");
     }
 
-    [Fact]
-    public void russiapayment_generator_should_throw_unmatched_pattern_exception()
+    [Theory]
+    [InlineData("abcd")]
+    [InlineData("044525225\n")]
+    [InlineData("04452522\u0665")]
+    public void russiapayment_generator_should_throw_unmatched_pattern_exception(string bic)
     {
         string account = "40702810138250123017";
-        string bic = "abcd"; //Invalid BIC
         string bankName = "ОАО | \"БАНК\"";
         string name = "|@;:^_~{}!#$%&()*+,/";
         string correspAcc = "30101810400000000225";
 
         PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException exception = Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc));
-        exception.Message.ShouldBe("The input for 'BIC' (abcd) doesn't match the pattern ^\\d{9}$");
+        exception.Message.ShouldStartWith($"The input for 'BIC' ({bic}) doesn't match the pattern ");
     }
 
     [Fact]
