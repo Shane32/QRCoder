@@ -157,6 +157,17 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
+    public void russiapayment_generator_limits_purpose_to_210_characters()
+    {
+        string purpose = new string('A', 210);
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields { Purpose = purpose };
+        var generator = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "30101810400000000225", fields);
+
+        generator.ToString().Split('|').ShouldContain($"Purpose={purpose}");
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => fields.Purpose = purpose + 'A');
+    }
+
+    [Fact]
     public void russiapayment_generator_can_generate_payload_some_additional_fields()
     {
         string account = "40702810138250123017";
