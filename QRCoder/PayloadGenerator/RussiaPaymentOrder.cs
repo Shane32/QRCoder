@@ -87,7 +87,7 @@ public static partial class PayloadGenerator
             string cp = _characterSet.ToString().Replace("_", "-");
 
             //Calculate the seperator
-            _separator = DetermineSeparator();
+            _separator = DetermineSeparator(Encoding.GetEncoding(cp));
 
             //Create the payload string
             var retBuilder = new StringBuilder($"ST0001{(int)_characterSet}");
@@ -134,18 +134,20 @@ public static partial class PayloadGenerator
         /// Determines a valid separator
         /// </summary>
         /// <returns></returns>
-        private string DetermineSeparator()
+        private string DetermineSeparator(Encoding encoding)
         {
             // See chapter 5.2.1 of Standard (https://sbqr.ru/standard/files/standart.pdf)
-
-            List<string> mandatoryValues = GetMandatoryFieldsAsList();
-            List<string> optionalValues = GetOptionalFieldsAsList();
+            // A legacy encoding can replace a character with one of the separator candidates.
+            byte[][] encodedFields = GetMandatoryFieldsAsList()
+                .Concat(GetOptionalFieldsAsList())
+                .Select(field => Encoding.Convert(Encoding.UTF8, encoding, Encoding.UTF8.GetBytes(field)))
+                .ToArray();
 
             // Possible candidates for field separation
             string[] separatorCandidates = new string[] { "|", "#", ";", ":", "^", "_", "~", "{", "}", "!", "#", "$", "%", "&", "(", ")", "*", "+", ",", "/", "@" };
             foreach (string sepCandidate in separatorCandidates)
             {
-                if (!mandatoryValues.Any(x => x.Contains(sepCandidate)) && !optionalValues.Any(x => x.Contains(sepCandidate)))
+                if (!encodedFields.Any(field => Array.IndexOf(field, (byte)sepCandidate[0]) >= 0))
                     return sepCandidate;
             }
             throw new RussiaPaymentOrderException("No valid separator found.");

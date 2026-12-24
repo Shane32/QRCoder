@@ -88,6 +88,20 @@ public class RussiaPaymentOrderTests
             .ShouldBe($"ST00012#Name={name}#PersonalAcc={account}#BankName={bankName}#BIC={bic}#CorrespAcc={correspAcc}#Sum=125000#Purpose=Invoice 7 | March#LastName=Herrmann");
     }
 
+    [Theory]
+    [InlineData("Invoice \uFF5C March", "Invoice | March", '#')]
+    [InlineData("Invoice | \uFF03 March", "Invoice | # March", ';')]
+    public void russiapayment_generator_chooses_separator_from_encoded_values(string purpose, string encodedPurpose, char separator)
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields { Purpose = purpose };
+        var generator = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "30101810400000000225", fields,
+            PayloadGenerator.RussiaPaymentOrder.CharacterSets.windows_1251);
+
+        string payload = generator.ToString();
+        payload[7].ShouldBe(separator);
+        payload.Split(separator).ShouldContain($"Purpose={encodedPurpose}");
+    }
+
     [Fact]
     public void russiapayment_generator_should_throw_no_separator_exception()
     {
