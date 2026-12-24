@@ -245,6 +245,26 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
+    public void russiapayment_generator_orders_optional_fields_by_priority()
+    {
+        var optionalFields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields
+        {
+            FirstName = "Anna",
+            LastName = "Smith",
+            Purpose = "Rent",
+            Sum = "125000"
+        };
+        optionalFields.SetFieldOrder("lastName", "UIN", "PURPOSE");
+        var order = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "30101810400000000225", optionalFields);
+
+        order.ToString().ShouldContain("|CorrespAcc=30101810400000000225|LastName=Smith|Purpose=Rent|Sum=125000|FirstName=Anna");
+
+        optionalFields.SetFieldOrder();
+
+        order.ToString().ShouldContain("|CorrespAcc=30101810400000000225|Sum=125000|Purpose=Rent|LastName=Smith|FirstName=Anna");
+    }
+
+    [Fact]
     public void russiapayment_generator_can_generate_payload_all_additional_fields_pt1()
     {
         string account = "40702810138250123017";

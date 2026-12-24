@@ -108,7 +108,7 @@ public static partial class PayloadGenerator
 
 
             //Add optional fields, if filled
-            List<string> optionalFieldsList = GetOptionalFieldsAsList();
+            List<string> optionalFieldsList = _oFields.ApplyFieldOrder(GetOptionalFieldsAsList());
             if (optionalFieldsList.Count > 0)
                 ret += $"{_separator}{string.Join(_separator, optionalFieldsList.ToArray())}";
 
@@ -271,6 +271,38 @@ public static partial class PayloadGenerator
         /// </summary>
         public class OptionalFields
         {
+            private Dictionary<string, int>? _fieldOrder;
+
+            /// <summary>
+            /// Sets the order in which the listed optional fields appear in the payment payload.
+            /// </summary>
+            /// <param name="aliases">The field aliases, from highest to lowest priority. Aliases are case-insensitive.</param>
+            /// <remarks>
+            /// Aliases with no value are skipped. Fields omitted from the list follow in their usual order.
+            /// An empty list restores the default order.
+            /// </remarks>
+            /// <exception cref="ArgumentNullException"><paramref name="aliases"/> or one of its elements is null.</exception>
+            /// <exception cref="ArgumentException">An alias appears more than once in <paramref name="aliases"/>, ignoring case.</exception>
+            public void SetFieldOrder(params string[] aliases)
+            {
+                if (aliases == null)
+                    throw new ArgumentNullException(nameof(aliases));
+
+                var fieldOrder = new Dictionary<string, int>(aliases.Length, StringComparer.OrdinalIgnoreCase);
+                for (int index = 0; index < aliases.Length; index++)
+                    fieldOrder.Add(aliases[index], index);
+
+                _fieldOrder = fieldOrder.Count == 0 ? null : fieldOrder;
+            }
+
+            internal List<string> ApplyFieldOrder(List<string> fields)
+            {
+                Dictionary<string, int>? fieldOrder = _fieldOrder;
+                return fieldOrder == null
+                    ? fields
+                    : fields.OrderBy(field => fieldOrder.TryGetValue(field.Substring(0, field.IndexOf('=')), out int priority) ? priority : int.MaxValue).ToList();
+            }
+
             private string? _sum;
             /// <summary>
             /// Payment amount, in kopecks (FTI’s Amount.)
