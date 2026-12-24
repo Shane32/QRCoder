@@ -46,7 +46,7 @@ public static partial class PayloadGenerator
             _mFields.Name = ValidateInput(name, "Name", @"^.{1,160}$");
             _mFields.PersonalAcc = ValidateInput(personalAcc, "PersonalAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
             _mFields.BankName = ValidateInput(bankName, "BankName", @"^.{1,45}$");
-            _mFields.BIC = ValidateInput(BIC, "BIC", @"^\d{9}$");
+            _mFields.BIC = ValidateInput(BIC, "BIC", @"\A[0-9]{9}\z");
             _mFields.CorrespAcc = correspAcc == "0" ? correspAcc : ValidateInput(correspAcc, "CorrespAcc", @"^[1-9]\d{4}[0-9ABCEHKMPTX]\d{14}$");
 
             if (optionalFields != null)
