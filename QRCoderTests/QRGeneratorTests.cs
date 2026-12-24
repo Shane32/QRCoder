@@ -3,6 +3,8 @@
 using QRCoder.Exceptions;
 using ZXing.Common;
 using ECCLevel = QRCoder.QRCodeGenerator.ECCLevel;
+using QrDecoder = ZXing.QrCode.Internal.Decoder;
+using RussiaPaymentOrder = QRCoder.PayloadGenerator.RussiaPaymentOrder;
 
 namespace QRCoderTests;
 
@@ -818,6 +820,52 @@ public class QRGeneratorTests
         public override QRCodeGenerator.ECCLevel EccLevel => _eccLevel;
 
         public override string ToString() => _data;
+    }
+
+    [Theory]
+    [InlineData(RussiaPaymentOrder.CharacterSets.utf_8, "Café")]
+    [InlineData(RussiaPaymentOrder.CharacterSets.windows_1251, "Банк")]
+    [InlineData(RussiaPaymentOrder.CharacterSets.koi8_r, "Банк")]
+    public void russia_payment_order_object_preserves_payment_bytes(RussiaPaymentOrder.CharacterSets characterSet, string name)
+    {
+        var payment = new RussiaPaymentOrder(name, "40702810138250123017", "Bank", "044525225", "30101810400000000225", characterSet: characterSet);
+        byte[] expectedBytes = payment.ToBytes();
+        var decoder = new QrDecoder();
+
+        using QRCodeData defaultQrCode = QRCodeGenerator.GenerateQrCode(payment);
+        DecoderResult defaultResult = decoder.decode(HelperFunctions.GetQrSymbol(defaultQrCode), null);
+        defaultResult.ByteSegments.ShouldHaveSingleItem().ShouldBe(expectedBytes);
+        defaultResult.ECLevel.ShouldBe("M");
+
+        using QRCodeData explicitQrCode = QRCodeGenerator.GenerateQrCode(payment, ECCLevel.Q);
+        DecoderResult explicitResult = decoder.decode(HelperFunctions.GetQrSymbol(explicitQrCode), null);
+        explicitResult.ByteSegments.ShouldHaveSingleItem().ShouldBe(expectedBytes);
+        explicitResult.ECLevel.ShouldBe("Q");
+    }
+
+    [Fact]
+    public void russia_payment_order_object_preserves_fixed_version_and_ecc_level()
+    {
+        var payment = new FixedVersionRussiaPaymentOrder();
+
+        using QRCodeData qrCode = QRCodeGenerator.GenerateQrCode(payment);
+        qrCode.Version.ShouldBe(payment.Version);
+        DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qrCode), null);
+        decoded.ECLevel.ShouldBe("H");
+        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(payment.ToBytes());
+        Should.Throw<ArgumentOutOfRangeException>(() => QRCodeGenerator.GenerateQrCode(payment, ECCLevel.L));
+    }
+
+    private sealed class FixedVersionRussiaPaymentOrder : RussiaPaymentOrder
+    {
+        public FixedVersionRussiaPaymentOrder()
+            : base("Café", "40702810138250123017", "Bank", "044525225", "30101810400000000225")
+        {
+        }
+
+        public override int Version => 15;
+
+        public override ECCLevel EccLevel => ECCLevel.H;
     }
 
     [Theory]

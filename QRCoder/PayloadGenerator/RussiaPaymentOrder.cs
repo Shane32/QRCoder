@@ -58,7 +58,7 @@ public static partial class PayloadGenerator
         /// <summary>
         /// Returns the payload as a string.
         /// </summary>
-        /// <remarks>⚠ Attention: If CharacterSets was set to windows-1251 or koi8-r you should use ToBytes() instead of ToString() and pass the bytes to CreateQrCode()!</remarks>
+        /// <remarks>To create the QR code, pass this payload object or the result of <see cref="ToBytes"/> to the QR code generator.</remarks>
         /// <returns>The payload as a string.</returns>
         public override string ToString()
         {
@@ -74,7 +74,7 @@ public static partial class PayloadGenerator
         /// <summary>
         /// Returns the payload as a byte array.
         /// </summary>
-        /// <remarks>Should be used if CharacterSets equals windows-1251 or koi8-r.</remarks>
+        /// <remarks>Pass these bytes to the byte-array QR code generator overload to preserve the selected character set.</remarks>
         /// <returns>The payload as a byte array.</returns>
 
         public byte[] ToBytes()
