@@ -224,6 +224,26 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
+    public void russiapayment_generator_rejects_non_ascii_account_digits()
+    {
+        const string validAccount = "40702810138250123017";
+        const string nonAsciiAccount = "4\u0660702810138250123017";
+
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() =>
+            new PayloadGenerator.RussiaPaymentOrder("Payee", nonAsciiAccount, "Bank", "044525225", validAccount));
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() =>
+            new PayloadGenerator.RussiaPaymentOrder("Payee", validAccount, "Bank", "044525225", nonAsciiAccount));
+    }
+
+    [Fact]
+    public void russiapayment_generator_rejects_non_ascii_sum_digits()
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
+
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => fields.Sum = "12500\u0660");
+    }
+
+    [Fact]
     public void russiapayment_generator_limits_purpose_to_210_characters()
     {
         string purpose = new string('A', 210);

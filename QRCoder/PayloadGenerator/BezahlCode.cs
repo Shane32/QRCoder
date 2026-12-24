@@ -191,10 +191,10 @@ public static partial class PayloadGenerator
                         throw new BezahlCodeException("SEPA reference texts have to be shorter than 36 chars.");
                     _sepaReference = sepaReference;
 
-                    if (!string.IsNullOrEmpty(creditorId) && !Regex.IsMatch(creditorId.Replace(" ", ""), @"\A[a-zA-Z]{2,2}[0-9]{2,2}([A-Za-z0-9]|[\+|\?|/|\-|:|\(|\)|\.|,|']){3,3}([A-Za-z0-9]|[\+|\?|/|\-|:|\(|\)|\.|,|']){1,28}\z"))
+                    if (!string.IsNullOrEmpty(creditorId) && !Regex.IsMatch(creditorId.Replace(" ", ""), @"\A[A-Za-z]{2}[0-9]{2}[A-Za-z0-9+?/():.,'-]{4,31}\z"))
                         throw new BezahlCodeException("The creditorId entered isn't valid.");
                     _creditorId = creditorId;
-                    if (!string.IsNullOrEmpty(mandateId) && !Regex.IsMatch(mandateId.Replace(" ", ""), @"\A([A-Za-z0-9]|[\+|\?|/|\-|:|\(|\)|\.|,|']){1,35}\z"))
+                    if (!string.IsNullOrEmpty(mandateId) && !Regex.IsMatch(mandateId.Replace(" ", ""), @"\A[A-Za-z0-9+?/():.,'-]{1,35}\z"))
                         throw new BezahlCodeException("The mandateId entered isn't valid.");
                     if (mandateId?.Length > 35)
                         throw new BezahlCodeException("The mandateId entered isn't valid.");
