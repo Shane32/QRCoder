@@ -57,6 +57,28 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
+    public void russiapayment_generator_should_use_custom_separator_for_optional_fields()
+    {
+        string account = "40702810138250123017";
+        string bic = "044525225";
+        string bankName = "ОАО \"БАНК\"";
+        string name = "ООО «Три кита»";
+        string correspAcc = "30101810400000000225";
+        var optionalFields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields()
+        {
+            LastName = "Herrmann",
+            Purpose = "Invoice 7 | March",
+            Sum = "125000"
+        };
+
+        var generator = new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc, optionalFields);
+
+        generator
+            .ToString()
+            .ShouldBe($"ST00012#Name={name}#PersonalAcc={account}#BankName={bankName}#BIC={bic}#CorrespAcc={correspAcc}#Sum=125000#Purpose=Invoice 7 | March#LastName=Herrmann#");
+    }
+
+    [Fact]
     public void russiapayment_generator_should_throw_no_separator_exception()
     {
         string account = "40702810138250123017";
