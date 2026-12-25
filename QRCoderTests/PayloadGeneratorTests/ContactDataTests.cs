@@ -333,7 +333,7 @@ public class ContactDataTests
     public void contactdata_generator_mecard_should_reject_line_breaks_in_single_line_fields(string parameterName, string lineBreak)
     {
         string invalidValue = $"First{lineBreak}Second";
-        var exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard,
+        ArgumentException exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard,
             firstname: parameterName == "firstname" ? invalidValue : "John",
             lastname: parameterName == "lastname" ? invalidValue : "Doe",
             nickname: parameterName == "nickname" ? invalidValue : null,
