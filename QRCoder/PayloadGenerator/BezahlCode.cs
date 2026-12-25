@@ -196,6 +196,8 @@ public static partial class PayloadGenerator
                     _creditorId = creditorId;
                     if (!string.IsNullOrEmpty(mandateId) && !Regex.IsMatch(mandateId.Replace(" ", ""), @"\A[A-Za-z0-9+?/():.,'-]{1,35}\z"))
                         throw new BezahlCodeException("The mandateId entered isn't valid.");
+                    if (mandateId?.Length > 35)
+                        throw new BezahlCodeException("The mandateId entered isn't valid.");
                     _mandateId = mandateId;
                     if (dateOfSignature != null)
                         _dateOfSignature = (DateTime)dateOfSignature;

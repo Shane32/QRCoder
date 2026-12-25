@@ -595,6 +595,21 @@ public class BezahlCodeTests
     }
 
     [Fact]
+    public void bezahlcode_generator_should_count_spaces_towards_mandateid_length()
+    {
+        const string iban = "DE33100205000001194700";
+        const string bic = "BFSWDE33BER";
+        const string mandateId = "1234567890 1234567890 1234567890 12";
+
+        var generator = new PayloadGenerator.BezahlCode(AuthorityType.singledirectdebitsepa, "Payee", iban, bic, 10.00m, mandateId: mandateId);
+        generator.ToString().ShouldContain($"mandateid={Uri.EscapeDataString(mandateId)}&");
+
+        BezahlCodeException exception = Should.Throw<BezahlCodeException>(() =>
+            new PayloadGenerator.BezahlCode(AuthorityType.singledirectdebitsepa, "Payee", iban, bic, 10.00m, mandateId: mandateId + "3"));
+        exception.Message.ShouldBe("The mandateId entered isn't valid.");
+    }
+
+    [Fact]
     public void bezahlcode_generator_should_throw_amount_too_much_digits_exception()
     {
         string iban = "DE33100205000001194700";
