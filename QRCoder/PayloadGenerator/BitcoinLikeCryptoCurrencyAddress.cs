@@ -61,7 +61,9 @@ public static partial class PayloadGenerator
                     .ToArray())}";
             }
 
+#pragma warning disable CA2263 // Generic Enum.GetName is unavailable on legacy targets.
             return $"{Enum.GetName(typeof(BitcoinLikeCryptoCurrencyType), _currencyType)!.ToLowerInvariant()}:{_address}{query}";
+#pragma warning restore CA2263
         }
 
         /// <summary>
