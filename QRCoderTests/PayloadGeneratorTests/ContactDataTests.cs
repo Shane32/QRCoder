@@ -308,10 +308,13 @@ public class ContactDataTests
     }
 
     [Theory]
-    [InlineData(PayloadGenerator.ContactData.AddressOrder.Default, " \t\rMain\n", "42\n \t", "\r\nMain\r\n 42\r\n")]
-    [InlineData(PayloadGenerator.ContactData.AddressOrder.Reversed, "Main\r \t", " \t\n42\r", "\r\n42\r\n Main\r\n")]
-    public void contactdata_generator_mecard_should_keep_line_breaks_at_the_edges_of_the_street(
-        PayloadGenerator.ContactData.AddressOrder order, string street, string houseNumber, string expectedStreet)
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Default, "  \rMain\n", "42\n  ", "  \r\nMain\r\n 42\r\n  ")]
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Reversed, "Main\r  ", "  \n42\r", "  \r\n42\r\n Main\r\n  ")]
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Default, " Main Street ", null, " Main Street ")]
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Reversed, "", " 42 ", " 42 ")]
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Default, " ", "", " ")]
+    public void contactdata_generator_mecard_should_preserve_whitespace_in_street_components(
+        PayloadGenerator.ContactData.AddressOrder order, string? street, string? houseNumber, string expectedStreet)
     {
         var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, "John", "Doe",
             street: street, houseNumber: houseNumber, addressOrder: order);
