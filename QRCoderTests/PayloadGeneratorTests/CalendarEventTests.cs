@@ -86,6 +86,21 @@ public class CalendarEventTests
         generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103{Environment.NewLine}DTEND:20160103{Environment.NewLine}END:VEVENT");
     }
 
+    [Theory]
+    [InlineData(3.5, 0)] // midnight is still the previous day in UTC
+    [InlineData(-5, 20)] // the evening is already the next day in UTC
+    [InlineData(0, 0)]
+    public void calendarevent_should_keep_dates_of_allday_event_with_utc_offset(double offsetHours, int hour)
+    {
+        var offset = TimeSpan.FromHours(offsetHours);
+        var begin = new DateTimeOffset(2016, 01, 03, hour, 00, 00, offset);
+        var end = new DateTimeOffset(2016, 01, 04, hour, 00, 00, offset);
+
+        var generator = new PayloadGenerator.CalendarEvent("Release party", null, null, begin, end, true);
+
+        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DTSTART:20160103{Environment.NewLine}DTEND:20160104{Environment.NewLine}END:VEVENT");
+    }
+
 
     [Fact]
     public void calendarevent_should_care_empty_fields()
