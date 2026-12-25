@@ -13,7 +13,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("MECARD+\r\nN:Doe, John\r\nADR:,,,,,,");
+            .ShouldBe("MECARD:N:Doe,John;;");
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("MECARD+\r\nN:Doe, John\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL:+4253212222\r\nTEL:+421701234567\r\nTEL:+4253211337\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nBDAY:19700201\r\nADR:,,Long street 42,Super-Town,,12345,Starlight Country\r\nURL:http://john.doe\r\nNICKNAME:Johnny");
+            .ShouldBe("MECARD:N:Doe,John;ORG:Johnny's Badass Programming;TITLE:Badass Manager;TEL:+4253212222;TEL:+421701234567;TEL:+4253211337;EMAIL:me@john.doe;NOTE:Badass programmer.;BDAY:19700201;ADR:,,Long street 42,Super-Town,,12345,Starlight Country;URL:http\\://john.doe;NICKNAME:Johnny;;");
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("MECARD+\r\nN:Doe, John\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL:+4253212222\r\nTEL:+421701234567\r\nTEL:+4253211337\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nBDAY:19700201\r\nADR:,,42 Long street,Super-Town,,12345,Starlight Country\r\nURL:http://john.doe\r\nNICKNAME:Johnny");
+            .ShouldBe("MECARD:N:Doe,John;ORG:Johnny's Badass Programming;TITLE:Badass Manager;TEL:+4253212222;TEL:+421701234567;TEL:+4253211337;EMAIL:me@john.doe;NOTE:Badass programmer.;BDAY:19700201;ADR:,,42 Long street,Super-Town,,12345,Starlight Country;URL:http\\://john.doe;NICKNAME:Johnny;;");
     }
 
     [Fact]
@@ -279,4 +279,20 @@ public class ContactDataTests
             .ToString()
             .ShouldBe("BEGIN:VCARD\r\nVERSION:2.1\r\nN:Doe, Jr.;John;;;\r\nFN:John Doe, Jr.\r\nORG:Doe\\; Sons, Inc.\r\nTITLE:Buyer; Seller\r\nADR;HOME;PREF:;;42 Long street\\; Building;Super-Town;;;\r\nNOTE:One; two, three\r\nEND:VCARD");
     }
+
+    [Fact]
+    public void contactdata_generator_mecard_should_escape_special_characters()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, "John", "Doe, Jr.", email: "me@john.doe", website: "http://john.doe/a;b", street: "Long street; Building", houseNumber: "4,2", city: "Super\\Town", note: "Door code: 12;34");
+
+        generator
+            .ToString()
+            .ShouldBe("MECARD:N:Doe\\, Jr.,John;EMAIL:me@john.doe;NOTE:Door code\\: 12\\;34;ADR:,,Long street\\; Building 4\\,2,Super\\\\Town,,,;URL:http\\://john.doe/a\\;b;;");
+    }
+
+    [Theory]
+    [InlineData("John", "", "MECARD:N:John;;")]
+    [InlineData("", "Doe", "MECARD:N:Doe;;")]
+    public void contactdata_generator_mecard_should_support_a_single_name(string firstname, string lastname, string expected)
+        => new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, firstname, lastname).ToString().ShouldBe(expected);
 }

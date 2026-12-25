@@ -7,7 +7,6 @@ public static partial class PayloadGenerator
     /// </summary>
     public class ContactData : Payload
     {
-        private static readonly char[] _trimChars = { '\r', '\n' };
         private readonly string _firstname;
         private readonly string _lastname;
         private readonly string? _nickname;
@@ -114,46 +113,10 @@ public static partial class PayloadGenerator
         /// <returns>A string representation of the contact data in the specified format.</returns>
         public override string ToString()
         {
-            var payload = new StringBuilder();
             if (_outputType == ContactOutputType.MeCard)
-            {
-                payload.Append("MECARD+\r\n");
-                if (!string.IsNullOrEmpty(_firstname) && !string.IsNullOrEmpty(_lastname))
-                    payload.AppendInvariant($"N:{_lastname}, {_firstname}\r\n");
-                else if (!string.IsNullOrEmpty(_firstname) || !string.IsNullOrEmpty(_lastname))
-                    payload.AppendInvariant($"N:{_firstname}{_lastname}\r\n");
-                if (!string.IsNullOrEmpty(_org))
-                    payload.AppendInvariant($"ORG:{_org}\r\n");
-                if (!string.IsNullOrEmpty(_orgTitle))
-                    payload.AppendInvariant($"TITLE:{_orgTitle}\r\n");
-                if (!string.IsNullOrEmpty(_phone))
-                    payload.AppendInvariant($"TEL:{_phone}\r\n");
-                if (!string.IsNullOrEmpty(_mobilePhone))
-                    payload.AppendInvariant($"TEL:{_mobilePhone}\r\n");
-                if (!string.IsNullOrEmpty(_workPhone))
-                    payload.AppendInvariant($"TEL:{_workPhone}\r\n");
-                if (!string.IsNullOrEmpty(_email))
-                    payload.AppendInvariant($"EMAIL:{_email}\r\n");
-                if (!string.IsNullOrEmpty(_note))
-                    payload.AppendInvariant($"NOTE:{_note}\r\n");
-                if (_birthday != null)
-                    payload.AppendInvariant($"BDAY:{_birthday:yyyyMMdd}\r\n");
-                // RFC 2426 Section 3.2.1: ADR format is PO Box; Extended Address; Street; Locality (City); Region; Postal Code; Country
-                if (_addressOrder == AddressOrder.Default)
-                {
-                    payload.AppendInvariant($"ADR:,,{(!string.IsNullOrEmpty(_street) ? $"{_street} " : "")}{(!string.IsNullOrEmpty(_houseNumber) ? _houseNumber : "")},{(!string.IsNullOrEmpty(_city) ? _city : "")},{(!string.IsNullOrEmpty(_stateRegion) ? _stateRegion : "")},{(!string.IsNullOrEmpty(_zipCode) ? _zipCode : "")},{(!string.IsNullOrEmpty(_country) ? _country : "")}\r\n");
-                }
-                else
-                {
-                    payload.AppendInvariant($"ADR:,,{(!string.IsNullOrEmpty(_houseNumber) ? $"{_houseNumber} " : "")}{(!string.IsNullOrEmpty(_street) ? _street : "")},{(!string.IsNullOrEmpty(_city) ? _city : "")},{(!string.IsNullOrEmpty(_stateRegion) ? _stateRegion : "")},{(!string.IsNullOrEmpty(_zipCode) ? _zipCode : "")},{(!string.IsNullOrEmpty(_country) ? _country : "")}\r\n");
-                }
-                if (!string.IsNullOrEmpty(_website))
-                    payload.AppendInvariant($"URL:{_website}\r\n");
-                if (!string.IsNullOrEmpty(_nickname))
-                    payload.AppendInvariant($"NICKNAME:{_nickname}\r\n");
-                return payload.ToString().Trim(_trimChars);
-            }
+                return ToMeCardString();
 
+            var payload = new StringBuilder();
             string version = _outputType.ToString().Substring(5);
             if (version.Length > 1)
                 version = version.Insert(1, ".");
@@ -235,6 +198,46 @@ public static partial class PayloadGenerator
 
             payload.Append("END:VCARD");
             return payload.ToString();
+        }
+
+        /// <summary>
+        /// Returns the contact data in the NTT DoCoMo MeCard format: "MECARD:" followed by
+        /// "key:value;" fields and a closing semicolon.
+        /// </summary>
+        private string ToMeCardString()
+        {
+            var payload = new StringBuilder("MECARD:");
+            if (!string.IsNullOrEmpty(_firstname) && !string.IsNullOrEmpty(_lastname))
+                payload.AppendInvariant($"N:{EscapeInput(_lastname)},{EscapeInput(_firstname)};");
+            else
+                AppendMeCardField(payload, "N", _firstname + _lastname);
+            AppendMeCardField(payload, "ORG", _org);
+            AppendMeCardField(payload, "TITLE", _orgTitle);
+            AppendMeCardField(payload, "TEL", _phone);
+            AppendMeCardField(payload, "TEL", _mobilePhone);
+            AppendMeCardField(payload, "TEL", _workPhone);
+            AppendMeCardField(payload, "EMAIL", _email);
+            AppendMeCardField(payload, "NOTE", _note);
+            if (_birthday != null)
+                payload.AppendInvariant($"BDAY:{_birthday:yyyyMMdd};");
+
+            string street = _addressOrder == AddressOrder.Default
+                ? $"{_street} {_houseNumber}".Trim()
+                : $"{_houseNumber} {_street}".Trim();
+            // PO box, room number, house number, city, prefecture, zip code, country
+            string address = $",,{EscapeInput(street)},{EscapeInput(_city ?? "")},{EscapeInput(_stateRegion ?? "")},{EscapeInput(_zipCode ?? "")},{EscapeInput(_country ?? "")}";
+            if (address != ",,,,,,")
+                payload.AppendInvariant($"ADR:{address};");
+
+            AppendMeCardField(payload, "URL", _website);
+            AppendMeCardField(payload, "NICKNAME", _nickname);
+            return payload.Append(';').ToString();
+        }
+
+        private static void AppendMeCardField(StringBuilder payload, string key, string? value)
+        {
+            if (!string.IsNullOrEmpty(value))
+                payload.AppendInvariant($"{key}:{EscapeInput(value!)};");
         }
 
         /// <summary>
