@@ -7,6 +7,7 @@ public static partial class PayloadGenerator
     /// </summary>
     public class ContactData : Payload
     {
+        private static readonly char[] _meCardLineBreakChars = { '\r', '\n' };
         private readonly string _firstname;
         private readonly string _lastname;
         private readonly string? _nickname;
@@ -53,6 +54,7 @@ public static partial class PayloadGenerator
         /// <param name="note">Memo text / notes.</param>
         /// <param name="org">Organization/Company.</param>
         /// <param name="orgTitle">Organization/Company Title.</param>
+        /// <exception cref="ArgumentException">For MeCard output, a field other than the note or address contains a line break.</exception>
         public ContactData(ContactOutputType outputType, string firstname, string lastname, string? nickname = null, string? phone = null, string? mobilePhone = null, string? workPhone = null, string? email = null, DateTime? birthday = null, string? website = null, string? street = null, string? houseNumber = null, string? city = null, string? zipCode = null, string? country = null, string? note = null, string? stateRegion = null, AddressOrder addressOrder = AddressOrder.Default, string? org = null, string? orgTitle = null)
             : this(outputType, firstname, lastname, nickname, phone, mobilePhone, workPhone, email, birthday, website, street, houseNumber, city, zipCode, country, note, stateRegion, addressOrder, org, orgTitle, AddressType.HomePreferred)
         {
@@ -82,8 +84,23 @@ public static partial class PayloadGenerator
         /// <param name="org">Organization/Company.</param>
         /// <param name="orgTitle">Organization/Company Title.</param>
         /// <param name="addressType">The address type (Home, Work, HomePreferred, or WorkPreferred).</param>
+        /// <exception cref="ArgumentException">For MeCard output, a field other than the note or address contains a line break.</exception>
         public ContactData(ContactOutputType outputType, string firstname, string lastname, string? nickname, string? phone, string? mobilePhone, string? workPhone, string? email, DateTime? birthday, string? website, string? street, string? houseNumber, string? city, string? zipCode, string? country, string? note, string? stateRegion, AddressOrder addressOrder, string? org, string? orgTitle, AddressType addressType)
         {
+            if (outputType == ContactOutputType.MeCard)
+            {
+                RejectMeCardLineBreaks(firstname, nameof(firstname));
+                RejectMeCardLineBreaks(lastname, nameof(lastname));
+                RejectMeCardLineBreaks(nickname, nameof(nickname));
+                RejectMeCardLineBreaks(phone, nameof(phone));
+                RejectMeCardLineBreaks(mobilePhone, nameof(mobilePhone));
+                RejectMeCardLineBreaks(workPhone, nameof(workPhone));
+                RejectMeCardLineBreaks(email, nameof(email));
+                RejectMeCardLineBreaks(website, nameof(website));
+                RejectMeCardLineBreaks(org, nameof(org));
+                RejectMeCardLineBreaks(orgTitle, nameof(orgTitle));
+            }
+
             _firstname = firstname;
             _lastname = lastname;
             _nickname = nickname;
@@ -217,17 +234,17 @@ public static partial class PayloadGenerator
             AppendMeCardField(payload, "TEL", _mobilePhone);
             AppendMeCardField(payload, "TEL", _workPhone);
             AppendMeCardField(payload, "EMAIL", _email);
-            AppendMeCardField(payload, "NOTE", _note);
+            AppendMeCardField(payload, "NOTE", _note == null ? null : NormalizeMeCardLineBreaks(_note));
             if (_birthday != null)
                 payload.AppendInvariant($"BDAY:{_birthday:yyyyMMdd};");
 
             string street = _addressOrder == AddressOrder.Default
-                ? $"{_street} {_houseNumber}".Trim()
-                : $"{_houseNumber} {_street}".Trim();
+                ? $"{_street} {_houseNumber}"
+                : $"{_houseNumber} {_street}";
             // PO box, room number, house number, city, prefecture, zip code, country
-            string address = $",,{EscapeInput(street)},{EscapeInput(_city ?? "")},{EscapeInput(_stateRegion ?? "")},{EscapeInput(_zipCode ?? "")},{EscapeInput(_country ?? "")}";
+            string address = $",,{EscapeInput(TrimMeCardStreet(street))},{EscapeInput(_city ?? "")},{EscapeInput(_stateRegion ?? "")},{EscapeInput(_zipCode ?? "")},{EscapeInput(_country ?? "")}";
             if (address != ",,,,,,")
-                payload.AppendInvariant($"ADR:{address};");
+                payload.AppendInvariant($"ADR:{NormalizeMeCardLineBreaks(address)};");
 
             AppendMeCardField(payload, "URL", _website);
             AppendMeCardField(payload, "NICKNAME", _nickname);
@@ -238,6 +255,27 @@ public static partial class PayloadGenerator
         {
             if (!string.IsNullOrEmpty(value))
                 payload.AppendInvariant($"{key}:{EscapeInput(value!)};");
+        }
+
+        private static void RejectMeCardLineBreaks(string? value, string paramName)
+        {
+            if (value != null && value.IndexOfAny(_meCardLineBreakChars) >= 0)
+                throw new ArgumentException("MeCard only allows line breaks in notes and addresses.", paramName);
+        }
+
+        private static string NormalizeMeCardLineBreaks(string value)
+            => value.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", "\r\n");
+
+        private static string TrimMeCardStreet(string street)
+        {
+            // Preserve line breaks supplied as part of the address while trimming the joined street value.
+            int start = 0;
+            int end = street.Length;
+            while (start < end && char.IsWhiteSpace(street[start]) && street[start] is not ('\r' or '\n'))
+                start++;
+            while (end > start && char.IsWhiteSpace(street[end - 1]) && street[end - 1] is not ('\r' or '\n'))
+                end--;
+            return street.Substring(start, end - start);
         }
 
         /// <summary>
