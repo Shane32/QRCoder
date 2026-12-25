@@ -188,8 +188,10 @@ public static partial class PayloadGenerator
         {
             if (value is TechCode techCode)
             {
+#pragma warning disable CA2263 // Generic Enum.IsDefined is unavailable on legacy targets.
                 if (!Enum.IsDefined(typeof(TechCode), techCode))
                     throw new RussiaPaymentOrderException($"Unknown payment technical code: {(int)techCode}.");
+#pragma warning restore CA2263
 
                 return ((int)techCode).ToString("D2", CultureInfo.InvariantCulture);
             }

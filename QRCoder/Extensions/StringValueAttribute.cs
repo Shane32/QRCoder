@@ -46,10 +46,11 @@ public static class CustomExtensions
     {
 #if NETSTANDARD1_3
         FieldInfo fieldInfo = value.GetType().GetRuntimeField(value.ToString());
+        return fieldInfo.GetCustomAttributes<StringValueAttribute>(inherit: false).FirstOrDefault()?.StringValue;
 #else
         FieldInfo fieldInfo = value.GetType().GetField(value.ToString())!;
-#endif
         var attr = fieldInfo.GetCustomAttributes(typeof(StringValueAttribute), false) as StringValueAttribute[];
         return attr!.Length > 0 ? attr[0].StringValue : null;
+#endif
     }
 }

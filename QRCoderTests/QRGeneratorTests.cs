@@ -680,8 +680,11 @@ public class QRGeneratorTests
         using var sha256 = System.Security.Cryptography.SHA256.Create();
         byte[] hash = sha256.ComputeHash(data.GetRawData(QRCodeData.Compression.Uncompressed));
 
-        BitConverter.ToString(hash).Replace("-", string.Empty)
-            .ShouldBe("54F33F901765EF34CCA645ACF52CC25821D48BCBBC8F4E665E4AE5C5B653FBED");
+        byte[] expectedHash = [
+            0x54, 0xf3, 0x3f, 0x90, 0x17, 0x65, 0xef, 0x34, 0xcc, 0xa6, 0x45, 0xac, 0xf5, 0x2c, 0xc2, 0x58,
+            0x21, 0xd4, 0x8b, 0xcb, 0xbc, 0x8f, 0x4e, 0x66, 0x5e, 0x4a, 0xe5, 0xc5, 0xb6, 0x53, 0xfb, 0xed
+        ];
+        hash.ShouldBe(expectedHash);
     }
 
     [Theory]
@@ -794,7 +797,12 @@ public class QRGeneratorTests
         {
             var payload = new SamplePayload(stringValue, eccLevel);
             Encode(QRCodeGenerator.GenerateQrCode(payload)).ShouldBe(expected);
-            foreach (ECCLevel ecc in Enum.GetValues(typeof(QRCodeGenerator.ECCLevel)).Cast<QRCodeGenerator.ECCLevel>())
+#if NET5_0_OR_GREATER
+            ECCLevel[] eccLevels = Enum.GetValues<ECCLevel>();
+#else
+            var eccLevels = (ECCLevel[])Enum.GetValues(typeof(ECCLevel));
+#endif
+            foreach (ECCLevel ecc in eccLevels)
             {
                 if (ecc == eccLevel || ecc == QRCodeGenerator.ECCLevel.Default)
                     Encode(QRCodeGenerator.GenerateQrCode(payload, ecc)).ShouldBe(expected);

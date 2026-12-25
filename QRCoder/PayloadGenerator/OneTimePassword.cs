@@ -30,8 +30,10 @@ public static partial class PayloadGenerator
         [Obsolete("This property is obsolete, use " + nameof(AuthAlgorithm) + " instead", false)]
         public OoneTimePasswordAuthAlgorithm Algorithm
         {
+#pragma warning disable CA2263 // Generic Enum.Parse is unavailable on legacy targets.
             get => (OoneTimePasswordAuthAlgorithm)Enum.Parse(typeof(OoneTimePasswordAuthAlgorithm), AuthAlgorithm.ToString());
             set => AuthAlgorithm = (OneTimePasswordAuthAlgorithm)Enum.Parse(typeof(OneTimePasswordAuthAlgorithm), value.ToString());
+#pragma warning restore CA2263
         }
 
         /// <summary>
