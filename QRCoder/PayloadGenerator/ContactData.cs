@@ -238,11 +238,12 @@ public static partial class PayloadGenerator
             if (_birthday != null)
                 payload.AppendInvariant($"BDAY:{_birthday:yyyyMMdd};");
 
+            string separator = string.IsNullOrEmpty(_street) || string.IsNullOrEmpty(_houseNumber) ? "" : " ";
             string street = _addressOrder == AddressOrder.Default
-                ? $"{_street} {_houseNumber}"
-                : $"{_houseNumber} {_street}";
+                ? $"{_street}{separator}{_houseNumber}"
+                : $"{_houseNumber}{separator}{_street}";
             // PO box, room number, house number, city, prefecture, zip code, country
-            string address = $",,{EscapeInput(TrimMeCardStreet(street))},{EscapeInput(_city ?? "")},{EscapeInput(_stateRegion ?? "")},{EscapeInput(_zipCode ?? "")},{EscapeInput(_country ?? "")}";
+            string address = $",,{EscapeInput(street)},{EscapeInput(_city ?? "")},{EscapeInput(_stateRegion ?? "")},{EscapeInput(_zipCode ?? "")},{EscapeInput(_country ?? "")}";
             if (address != ",,,,,,")
                 payload.AppendInvariant($"ADR:{NormalizeMeCardLineBreaks(address)};");
 
@@ -265,18 +266,6 @@ public static partial class PayloadGenerator
 
         private static string NormalizeMeCardLineBreaks(string value)
             => value.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", "\r\n");
-
-        private static string TrimMeCardStreet(string street)
-        {
-            // Preserve line breaks supplied as part of the address while trimming the joined street value.
-            int start = 0;
-            int end = street.Length;
-            while (start < end && char.IsWhiteSpace(street[start]) && street[start] is not ('\r' or '\n'))
-                start++;
-            while (end > start && char.IsWhiteSpace(street[end - 1]) && street[end - 1] is not ('\r' or '\n'))
-                end--;
-            return street.Substring(start, end - start);
-        }
 
         /// <summary>
         /// Escapes a vCard text value or structured component.
