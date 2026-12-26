@@ -118,8 +118,11 @@ public static partial class PayloadGenerator
         /// <returns>The formatted amount string.</returns>
         private static string FormatAmount(double amount)
         {
-            int _amt = (int)Math.Round(amount * 100.0);
-            return string.Format(CultureInfo.InvariantCulture, "{0:00000000000}", _amt);
+            if (double.IsNaN(amount) || amount < 0 || amount > 999999999.99)
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must fit in eleven digits of cents.");
+
+            long cents = (long)Math.Round(amount * 100.0);
+            return cents.ToString("00000000000", CultureInfo.InvariantCulture);
         }
 
         /// <summary>
