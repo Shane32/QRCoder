@@ -109,8 +109,13 @@ public static partial class PayloadGenerator
             girocodePayload.AppendInvariant($"{(_typeOfRemittance == TypeOfRemittance.Unstructured ? _remittanceInformation : string.Empty)}{_br}");
             girocodePayload.Append(_messageToGirocodeUser);
 
-            return ConvertStringToEncoding(girocodePayload.ToString().TrimEnd('\n'), _encoding.ToString().Replace("_", "-"));
+            return ConvertStringToEncoding(girocodePayload.ToString().TrimEnd('\n'), EncodingName);
         }
+
+        private string EncodingName => _encoding.ToString().Replace("_", "-");
+
+        internal byte[] ToBytes()
+            => Encoding.GetEncoding(EncodingName).GetBytes(ToString());
 
         /// <summary>
         /// Defines the Girocode version.
