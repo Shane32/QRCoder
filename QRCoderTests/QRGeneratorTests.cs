@@ -3,6 +3,8 @@
 using QRCoder.Exceptions;
 using ZXing.Common;
 using ECCLevel = QRCoder.QRCodeGenerator.ECCLevel;
+using QrDecoder = ZXing.QrCode.Internal.Decoder;
+using RussiaPaymentOrder = QRCoder.PayloadGenerator.RussiaPaymentOrder;
 
 namespace QRCoderTests;
 
@@ -664,8 +666,11 @@ public class QRGeneratorTests
         using var sha256 = System.Security.Cryptography.SHA256.Create();
         byte[] hash = sha256.ComputeHash(data.GetRawData(QRCodeData.Compression.Uncompressed));
 
-        BitConverter.ToString(hash).Replace("-", string.Empty)
-            .ShouldBe("54F33F901765EF34CCA645ACF52CC25821D48BCBBC8F4E665E4AE5C5B653FBED");
+        byte[] expectedHash = [
+            0x54, 0xf3, 0x3f, 0x90, 0x17, 0x65, 0xef, 0x34, 0xcc, 0xa6, 0x45, 0xac, 0xf5, 0x2c, 0xc2, 0x58,
+            0x21, 0xd4, 0x8b, 0xcb, 0xbc, 0x8f, 0x4e, 0x66, 0x5e, 0x4a, 0xe5, 0xc5, 0xb6, 0x53, 0xfb, 0xed
+        ];
+        hash.ShouldBe(expectedHash);
     }
 
     [Theory]
@@ -778,7 +783,12 @@ public class QRGeneratorTests
         {
             var payload = new SamplePayload(stringValue, eccLevel);
             Encode(QRCodeGenerator.GenerateQrCode(payload)).ShouldBe(expected);
-            foreach (ECCLevel ecc in Enum.GetValues(typeof(QRCodeGenerator.ECCLevel)).Cast<QRCodeGenerator.ECCLevel>())
+#if NET5_0_OR_GREATER
+            ECCLevel[] eccLevels = Enum.GetValues<ECCLevel>();
+#else
+            var eccLevels = (ECCLevel[])Enum.GetValues(typeof(ECCLevel));
+#endif
+            foreach (ECCLevel ecc in eccLevels)
             {
                 if (ecc == eccLevel || ecc == QRCodeGenerator.ECCLevel.Default)
                     Encode(QRCodeGenerator.GenerateQrCode(payload, ecc)).ShouldBe(expected);
@@ -804,6 +814,56 @@ public class QRGeneratorTests
         public override QRCodeGenerator.ECCLevel EccLevel => _eccLevel;
 
         public override string ToString() => _data;
+    }
+
+    [Theory]
+    [InlineData(RussiaPaymentOrder.CharacterSets.utf_8, "Café")]
+    [InlineData(RussiaPaymentOrder.CharacterSets.windows_1251, "Банк")]
+    [InlineData(RussiaPaymentOrder.CharacterSets.koi8_r, "Банк")]
+    public void russia_payment_order_object_preserves_payment_bytes(RussiaPaymentOrder.CharacterSets characterSet, string name)
+    {
+#if !NETFRAMEWORK
+        if (characterSet != RussiaPaymentOrder.CharacterSets.utf_8)
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+#endif
+        var payment = new RussiaPaymentOrder(name, "40702810138250123017", "Bank", "044525225", "30101810400000000225", characterSet: characterSet);
+        byte[] expectedBytes = payment.ToBytes();
+        var decoder = new QrDecoder();
+
+        QRCodeData defaultQrCode = QRCodeGenerator.GenerateQrCode(payment);
+        DecoderResult defaultResult = decoder.decode(HelperFunctions.GetQrSymbol(defaultQrCode), null);
+        defaultResult.ByteSegments.ShouldHaveSingleItem().ShouldBe(expectedBytes);
+        defaultResult.ECLevel.ShouldBe("M");
+
+        QRCodeData explicitQrCode = QRCodeGenerator.GenerateQrCode(payment, ECCLevel.Q);
+        DecoderResult explicitResult = decoder.decode(HelperFunctions.GetQrSymbol(explicitQrCode), null);
+        explicitResult.ByteSegments.ShouldHaveSingleItem().ShouldBe(expectedBytes);
+        explicitResult.ECLevel.ShouldBe("Q");
+    }
+
+    [Fact]
+    public void russia_payment_order_object_preserves_fixed_version_and_ecc_level()
+    {
+        var payment = new FixedVersionRussiaPaymentOrder();
+
+        QRCodeData qrCode = QRCodeGenerator.GenerateQrCode(payment);
+        qrCode.Version.ShouldBe(payment.Version);
+        DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qrCode), null);
+        decoded.ECLevel.ShouldBe("H");
+        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(payment.ToBytes());
+        Should.Throw<ArgumentOutOfRangeException>(() => QRCodeGenerator.GenerateQrCode(payment, ECCLevel.L));
+    }
+
+    private sealed class FixedVersionRussiaPaymentOrder : RussiaPaymentOrder
+    {
+        public FixedVersionRussiaPaymentOrder()
+            : base("Café", "40702810138250123017", "Bank", "044525225", "30101810400000000225")
+        {
+        }
+
+        public override int Version => 15;
+
+        public override ECCLevel EccLevel => ECCLevel.H;
     }
 
     [Theory]

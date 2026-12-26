@@ -13,13 +13,15 @@ public static partial class PayloadGenerator
     internal static bool IsValidIban(string iban)
     {
         //Clean IBAN
-        string ibanCleared = iban.ToUpperInvariant().Replace(" ", "").Replace("-", "");
+        string ibanCleared = iban.Replace(" ", "").Replace("-", "");
 
-        //Check for general structure
-        bool structurallyValid = Regex.IsMatch(ibanCleared, @"^[a-zA-Z]{2}[0-9]{2}([a-zA-Z0-9]?){16,30}$");
+        // Norway's registered IBAN has 11 BBAN characters. ISO 13616 permits up to 30.
+        if (!Regex.IsMatch(ibanCleared, @"\A[A-Za-z]{2}[0-9]{2}[A-Za-z0-9]{11,30}\z"))
+            return false;
+
+        ibanCleared = ibanCleared.ToUpperInvariant();
 
         //Check IBAN checksum
-        bool checksumValid = false;
         string reorderedIban = $"{ibanCleared.Substring(4)}{ibanCleared.Substring(0, 4)}";
         var sumBuilder = new StringBuilder(reorderedIban.Length * 2);
         foreach (char c in reorderedIban)
@@ -30,6 +32,12 @@ public static partial class PayloadGenerator
                 sumBuilder.Append(c);
         }
         string sum = sumBuilder.ToString();
+
+        // ISO 13616-1 limits check digits to 02 through 98.
+        int checkDigits = (ibanCleared[2] - '0') * 10 + (ibanCleared[3] - '0');
+        if (checkDigits is < 2 or > 98)
+            return false;
+
         int m = 0;
         for (int i = 0; i < (int)Math.Ceiling((sum.Length - 2) / 7d); i++)
         {
@@ -44,8 +52,7 @@ public static partial class PayloadGenerator
                 break;
             m %= 97;
         }
-        checksumValid = m == 1;
-        return structurallyValid && checksumValid;
+        return m == 1;
     }
 
     /// <summary>
@@ -72,7 +79,7 @@ public static partial class PayloadGenerator
     /// <param name="bic">The BIC to validate.</param>
     /// <returns>True if the BIC is valid; otherwise, false.</returns>
     private static bool IsValidBic(string bic)
-        => Regex.IsMatch(bic.Replace(" ", ""), @"^([a-zA-Z]{4}[a-zA-Z]{2}[a-zA-Z0-9]{2}([a-zA-Z0-9]{3})?)$");
+        => Regex.IsMatch(bic.Replace(" ", ""), @"\A([a-zA-Z0-9]{4}[a-zA-Z]{2}[a-zA-Z0-9]{2}([a-zA-Z0-9]{3})?)\z");
 
     /// <summary>
     /// Validates the structure of a BIC with optional requirement check.
@@ -151,5 +158,5 @@ public static partial class PayloadGenerator
     /// <param name="inp">The input string.</param>
     /// <returns>True if the string is in hexadecimal format; otherwise, false.</returns>
     private static bool isHexStyle(string inp)
-        => System.Text.RegularExpressions.Regex.IsMatch(inp, @"\A\b[0-9a-fA-F]+\b\Z") || System.Text.RegularExpressions.Regex.IsMatch(inp, @"\A\b(0[xX])?[0-9a-fA-F]+\b\Z");
+        => Regex.IsMatch(inp, @"\A(?:0[xX])?[0-9a-fA-F]+\z");
 }

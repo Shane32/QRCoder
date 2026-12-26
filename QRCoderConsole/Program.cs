@@ -37,7 +37,9 @@ internal sealed class MainClass
                 value => eccLevel = OptionSetter.GetECCLevel(value)
             },
             {   "f|output-format=",
+#pragma warning disable CA2263 // Generic Enum.GetNames is unavailable on .NET Framework 4.5.
                 $"Image format for outputfile. Possible values: {string.Join(", ", Enum.GetNames(typeof(SupportedImageFormat)))} (default: png)",
+#pragma warning restore CA2263
                 value => Enum.TryParse(value, true, out imageFormat)
             },
             {
@@ -188,16 +190,7 @@ internal sealed class MainClass
     }
 
     private static string GetTextFromFile(FileInfo fileInfo)
-    {
-        byte[] buffer = new byte[fileInfo.Length];
-
-        using (var fileStream = new FileStream(fileInfo.FullName, FileMode.Open))
-        {
-            fileStream.Read(buffer, 0, buffer.Length);
-        }
-
-        return Encoding.UTF8.GetString(buffer);
-    }
+        => Encoding.UTF8.GetString(File.ReadAllBytes(fileInfo.FullName));
 
     private static string GetTextFromStream(Stream stream)
     {

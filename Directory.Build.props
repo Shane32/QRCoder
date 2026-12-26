@@ -41,7 +41,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);IDE0005;CA1510;CA1708</NoWarn>
     <EnableNETAnalyzers>True</EnableNETAnalyzers>
-    <AnalysisLevel>8-recommended</AnalysisLevel>
+    <AnalysisLevel>11-recommended</AnalysisLevel>
   </PropertyGroup>
 
   <!-- Include README for packable projects -->

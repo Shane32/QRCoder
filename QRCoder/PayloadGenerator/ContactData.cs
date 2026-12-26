@@ -7,7 +7,7 @@ public static partial class PayloadGenerator
     /// </summary>
     public class ContactData : Payload
     {
-        private static readonly char[] _trimChars = { '\r', '\n' };
+        private static readonly char[] _meCardLineBreakChars = { '\r', '\n' };
         private readonly string _firstname;
         private readonly string _lastname;
         private readonly string? _nickname;
@@ -54,6 +54,7 @@ public static partial class PayloadGenerator
         /// <param name="note">Memo text / notes.</param>
         /// <param name="org">Organization/Company.</param>
         /// <param name="orgTitle">Organization/Company Title.</param>
+        /// <exception cref="ArgumentException">For MeCard output, a field other than the note or address contains a line break.</exception>
         public ContactData(ContactOutputType outputType, string firstname, string lastname, string? nickname = null, string? phone = null, string? mobilePhone = null, string? workPhone = null, string? email = null, DateTime? birthday = null, string? website = null, string? street = null, string? houseNumber = null, string? city = null, string? zipCode = null, string? country = null, string? note = null, string? stateRegion = null, AddressOrder addressOrder = AddressOrder.Default, string? org = null, string? orgTitle = null)
             : this(outputType, firstname, lastname, nickname, phone, mobilePhone, workPhone, email, birthday, website, street, houseNumber, city, zipCode, country, note, stateRegion, addressOrder, org, orgTitle, AddressType.HomePreferred)
         {
@@ -83,8 +84,23 @@ public static partial class PayloadGenerator
         /// <param name="org">Organization/Company.</param>
         /// <param name="orgTitle">Organization/Company Title.</param>
         /// <param name="addressType">The address type (Home, Work, HomePreferred, or WorkPreferred).</param>
+        /// <exception cref="ArgumentException">For MeCard output, a field other than the note or address contains a line break.</exception>
         public ContactData(ContactOutputType outputType, string firstname, string lastname, string? nickname, string? phone, string? mobilePhone, string? workPhone, string? email, DateTime? birthday, string? website, string? street, string? houseNumber, string? city, string? zipCode, string? country, string? note, string? stateRegion, AddressOrder addressOrder, string? org, string? orgTitle, AddressType addressType)
         {
+            if (outputType == ContactOutputType.MeCard)
+            {
+                RejectMeCardLineBreaks(firstname, nameof(firstname));
+                RejectMeCardLineBreaks(lastname, nameof(lastname));
+                RejectMeCardLineBreaks(nickname, nameof(nickname));
+                RejectMeCardLineBreaks(phone, nameof(phone));
+                RejectMeCardLineBreaks(mobilePhone, nameof(mobilePhone));
+                RejectMeCardLineBreaks(workPhone, nameof(workPhone));
+                RejectMeCardLineBreaks(email, nameof(email));
+                RejectMeCardLineBreaks(website, nameof(website));
+                RejectMeCardLineBreaks(org, nameof(org));
+                RejectMeCardLineBreaks(orgTitle, nameof(orgTitle));
+            }
+
             _firstname = firstname;
             _lastname = lastname;
             _nickname = nickname;
@@ -114,46 +130,10 @@ public static partial class PayloadGenerator
         /// <returns>A string representation of the contact data in the specified format.</returns>
         public override string ToString()
         {
-            var payload = new StringBuilder();
             if (_outputType == ContactOutputType.MeCard)
-            {
-                payload.Append("MECARD+\r\n");
-                if (!string.IsNullOrEmpty(_firstname) && !string.IsNullOrEmpty(_lastname))
-                    payload.AppendInvariant($"N:{_lastname}, {_firstname}\r\n");
-                else if (!string.IsNullOrEmpty(_firstname) || !string.IsNullOrEmpty(_lastname))
-                    payload.AppendInvariant($"N:{_firstname}{_lastname}\r\n");
-                if (!string.IsNullOrEmpty(_org))
-                    payload.AppendInvariant($"ORG:{_org}\r\n");
-                if (!string.IsNullOrEmpty(_orgTitle))
-                    payload.AppendInvariant($"TITLE:{_orgTitle}\r\n");
-                if (!string.IsNullOrEmpty(_phone))
-                    payload.AppendInvariant($"TEL:{_phone}\r\n");
-                if (!string.IsNullOrEmpty(_mobilePhone))
-                    payload.AppendInvariant($"TEL:{_mobilePhone}\r\n");
-                if (!string.IsNullOrEmpty(_workPhone))
-                    payload.AppendInvariant($"TEL:{_workPhone}\r\n");
-                if (!string.IsNullOrEmpty(_email))
-                    payload.AppendInvariant($"EMAIL:{_email}\r\n");
-                if (!string.IsNullOrEmpty(_note))
-                    payload.AppendInvariant($"NOTE:{_note}\r\n");
-                if (_birthday != null)
-                    payload.AppendInvariant($"BDAY:{_birthday:yyyyMMdd}\r\n");
-                // RFC 2426 Section 3.2.1: ADR format is PO Box; Extended Address; Street; Locality (City); Region; Postal Code; Country
-                if (_addressOrder == AddressOrder.Default)
-                {
-                    payload.AppendInvariant($"ADR:,,{(!string.IsNullOrEmpty(_street) ? $"{_street} " : "")}{(!string.IsNullOrEmpty(_houseNumber) ? _houseNumber : "")},{(!string.IsNullOrEmpty(_city) ? _city : "")},{(!string.IsNullOrEmpty(_stateRegion) ? _stateRegion : "")},{(!string.IsNullOrEmpty(_zipCode) ? _zipCode : "")},{(!string.IsNullOrEmpty(_country) ? _country : "")}\r\n");
-                }
-                else
-                {
-                    payload.AppendInvariant($"ADR:,,{(!string.IsNullOrEmpty(_houseNumber) ? $"{_houseNumber} " : "")}{(!string.IsNullOrEmpty(_street) ? _street : "")},{(!string.IsNullOrEmpty(_city) ? _city : "")},{(!string.IsNullOrEmpty(_stateRegion) ? _stateRegion : "")},{(!string.IsNullOrEmpty(_zipCode) ? _zipCode : "")},{(!string.IsNullOrEmpty(_country) ? _country : "")}\r\n");
-                }
-                if (!string.IsNullOrEmpty(_website))
-                    payload.AppendInvariant($"URL:{_website}\r\n");
-                if (!string.IsNullOrEmpty(_nickname))
-                    payload.AppendInvariant($"NICKNAME:{_nickname}\r\n");
-                return payload.ToString().Trim(_trimChars);
-            }
+                return ToMeCardString();
 
+            var payload = new StringBuilder();
             string version = _outputType.ToString().Substring(5);
             if (version.Length > 1)
                 version = version.Insert(1, ".");
@@ -163,12 +143,12 @@ public static partial class PayloadGenerator
             payload.Append("BEGIN:VCARD\r\n");
             payload.AppendInvariant($"VERSION:{version}\r\n");
 
-            payload.AppendInvariant($"N:{(!string.IsNullOrEmpty(_lastname) ? _lastname : "")};{(!string.IsNullOrEmpty(_firstname) ? _firstname : "")};;;\r\n");
-            payload.AppendInvariant($"FN:{(!string.IsNullOrEmpty(_firstname) ? $"{_firstname} " : "")}{(!string.IsNullOrEmpty(_lastname) ? _lastname : "")}\r\n");
+            payload.AppendInvariant($"N:{EscapeComponent(_lastname)};{EscapeComponent(_firstname)};;;\r\n");
+            payload.AppendInvariant($"FN:{(!string.IsNullOrEmpty(_firstname) ? $"{EscapeText(_firstname)} " : "")}{EscapeText(_lastname)}\r\n");
             if (!string.IsNullOrEmpty(_org))
-                payload.AppendInvariant($"ORG:{_org}\r\n");
+                payload.AppendInvariant($"ORG:{EscapeComponent(_org)}\r\n");
             if (!string.IsNullOrEmpty(_orgTitle))
-                payload.AppendInvariant($"TITLE:{_orgTitle}\r\n");
+                payload.AppendInvariant($"TITLE:{EscapeText(_orgTitle)}\r\n");
             if (!string.IsNullOrEmpty(_phone))
             {
                 payload.Append("TEL;");
@@ -215,11 +195,11 @@ public static partial class PayloadGenerator
                 payload.AppendInvariant($"TYPE={GetAddressTypeString4()}:");
             if (_addressOrder == AddressOrder.Default)
             {
-                payload.AppendInvariant($";;{(!string.IsNullOrEmpty(_street) ? $"{_street} " : "")}{(!string.IsNullOrEmpty(_houseNumber) ? _houseNumber : "")};{(!string.IsNullOrEmpty(_city) ? _city : "")};{(!string.IsNullOrEmpty(_stateRegion) ? _stateRegion : "")};{(!string.IsNullOrEmpty(_zipCode) ? _zipCode : "")};{(!string.IsNullOrEmpty(_country) ? _country : "")}\r\n");
+                payload.AppendInvariant($";;{(!string.IsNullOrEmpty(_street) ? $"{EscapeComponent(_street)} " : "")}{EscapeComponent(_houseNumber)};{EscapeComponent(_city)};{EscapeComponent(_stateRegion)};{EscapeComponent(_zipCode)};{EscapeComponent(_country)}\r\n");
             }
             else
             {
-                payload.AppendInvariant($";;{(!string.IsNullOrEmpty(_houseNumber) ? $"{_houseNumber} " : "")}{(!string.IsNullOrEmpty(_street) ? _street : "")};{(!string.IsNullOrEmpty(_city) ? _city : "")};{(!string.IsNullOrEmpty(_stateRegion) ? _stateRegion : "")};{(!string.IsNullOrEmpty(_zipCode) ? _zipCode : "")};{(!string.IsNullOrEmpty(_country) ? _country : "")}\r\n");
+                payload.AppendInvariant($";;{(!string.IsNullOrEmpty(_houseNumber) ? $"{EscapeComponent(_houseNumber)} " : "")}{EscapeComponent(_street)};{EscapeComponent(_city)};{EscapeComponent(_stateRegion)};{EscapeComponent(_zipCode)};{EscapeComponent(_country)}\r\n");
             }
 
             if (_birthday != null)
@@ -227,15 +207,97 @@ public static partial class PayloadGenerator
             if (!string.IsNullOrEmpty(_website))
                 payload.AppendInvariant($"URL:{_website}\r\n");
             if (!string.IsNullOrEmpty(_email))
-                payload.AppendInvariant($"EMAIL:{_email}\r\n");
+                payload.AppendInvariant($"EMAIL:{EscapeText(_email)}\r\n");
             if (!string.IsNullOrEmpty(_note))
-                payload.AppendInvariant($"NOTE:{_note}\r\n");
+                payload.AppendInvariant($"NOTE:{EscapeText(_note)}\r\n");
             if (_outputType != ContactOutputType.VCard21 && !string.IsNullOrEmpty(_nickname))
-                payload.AppendInvariant($"NICKNAME:{_nickname}\r\n");
+                payload.AppendInvariant($"NICKNAME:{EscapeText(_nickname)}\r\n");
 
             payload.Append("END:VCARD");
             return payload.ToString();
         }
+
+        /// <summary>
+        /// Returns the contact data in the NTT DoCoMo MeCard format: "MECARD:" followed by
+        /// "key:value;" fields and a closing semicolon.
+        /// </summary>
+        private string ToMeCardString()
+        {
+            var payload = new StringBuilder("MECARD:");
+            if (!string.IsNullOrEmpty(_firstname) && !string.IsNullOrEmpty(_lastname))
+                payload.AppendInvariant($"N:{EscapeInput(_lastname)},{EscapeInput(_firstname)};");
+            else
+                AppendMeCardField(payload, "N", _firstname + _lastname);
+            AppendMeCardField(payload, "ORG", _org);
+            AppendMeCardField(payload, "TITLE", _orgTitle);
+            AppendMeCardField(payload, "TEL", _phone);
+            AppendMeCardField(payload, "TEL", _mobilePhone);
+            AppendMeCardField(payload, "TEL", _workPhone);
+            AppendMeCardField(payload, "EMAIL", _email);
+            AppendMeCardField(payload, "NOTE", _note == null ? null : NormalizeMeCardLineBreaks(_note));
+            if (_birthday != null)
+                payload.AppendInvariant($"BDAY:{_birthday:yyyyMMdd};");
+
+            string separator = string.IsNullOrEmpty(_street) || string.IsNullOrEmpty(_houseNumber) ? "" : " ";
+            string street = _addressOrder == AddressOrder.Default
+                ? $"{_street}{separator}{_houseNumber}"
+                : $"{_houseNumber}{separator}{_street}";
+            // PO box, room number, house number, city, prefecture, zip code, country
+            string address = $",,{EscapeInput(street)},{EscapeInput(_city ?? "")},{EscapeInput(_stateRegion ?? "")},{EscapeInput(_zipCode ?? "")},{EscapeInput(_country ?? "")}";
+            if (address != ",,,,,,")
+                payload.AppendInvariant($"ADR:{NormalizeMeCardLineBreaks(address)};");
+
+            AppendMeCardField(payload, "URL", _website);
+            AppendMeCardField(payload, "NICKNAME", _nickname);
+            return payload.Append(';').ToString();
+        }
+
+        private static void AppendMeCardField(StringBuilder payload, string key, string? value)
+        {
+            if (!string.IsNullOrEmpty(value))
+                payload.AppendInvariant($"{key}:{EscapeInput(value!)};");
+        }
+
+        private static void RejectMeCardLineBreaks(string? value, string paramName)
+        {
+            if (value != null && value.IndexOfAny(_meCardLineBreakChars) >= 0)
+                throw new ArgumentException("MeCard only allows line breaks in notes and addresses.", paramName);
+        }
+
+        private static string NormalizeMeCardLineBreaks(string value)
+            => value.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", "\r\n");
+
+        /// <summary>
+        /// Escapes a vCard text value or structured component.
+        /// Use literal semicolons in vCard 4.0 plain text to match the grammar in RFC 6350, section 4.
+        /// vCard 2.1 plain text is returned unchanged.
+        /// </summary>
+        private string EscapeText(string? value, bool isComponent = false)
+        {
+            if (value == null)
+                return string.Empty;
+            if (_outputType == ContactOutputType.VCard21)
+                return value;
+
+            value = value.Replace("\\", "\\\\");
+            if (isComponent || _outputType == ContactOutputType.VCard3)
+                value = value.Replace(";", "\\;");
+
+            return value
+                .Replace(",", "\\,")
+                .Replace("\r\n", "\\n")
+                .Replace("\r", "\\n")
+                .Replace("\n", "\\n");
+        }
+
+        /// <summary>
+        /// Escapes one component of a structured vCard value (N, ORG, ADR).
+        /// Semicolons separate the components, so they have to be escaped in vCard 2.1 as well.
+        /// </summary>
+        private string EscapeComponent(string? value)
+            => _outputType == ContactOutputType.VCard21
+                ? (value ?? string.Empty).Replace(";", "\\;")
+                : EscapeText(value, isComponent: true);
 
         /// <summary>
         /// Gets the address type string for vCard 2.1 format.

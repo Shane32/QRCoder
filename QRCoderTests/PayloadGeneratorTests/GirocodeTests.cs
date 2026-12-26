@@ -404,11 +404,13 @@ public class GirocodeTests
             .ShouldBe("BCD\n002\n1\nSCT\nINGBNL2A\na name\nNL86INGB0002445588\nEUR1337.99\n\n\nsome info");
     }
 
-    [Fact]
-    public void girocode_generator_version2_with_invalid_bic_should_throw_exception()
+    [Theory]
+    [InlineData("INVALID")]
+    [InlineData("INGBNL2A\n")]
+    [InlineData("INGBN12A")]
+    public void girocode_generator_version2_with_invalid_bic_should_throw_exception(string bic)
     {
         string iban = "NL86INGB0002445588";
-        string bic = "INVALID";
         string name = "a name";
         string remittanceInformation = "some info";
         decimal amount = 1337.99m;
@@ -425,6 +427,16 @@ public class GirocodeTests
         Assert.NotNull(exception);
         Assert.IsType<PayloadGenerator.Girocode.GirocodeException>(exception);
         exception.Message.ShouldBe("The BIC entered isn't valid.");
+    }
+
+    [Theory]
+    [InlineData("AB12DE3F")]
+    [InlineData("AB12DE3FX9Z")]
+    public void girocode_generator_accepts_an_alphanumeric_bic_prefix(string bic)
+    {
+        var payload = new PayloadGenerator.Girocode("DE33100205000001194700", bic, "Payee", 10m);
+
+        payload.ToString().Split('\n')[4].ShouldBe(bic);
     }
 
     [Fact]

@@ -461,10 +461,11 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_account_exception()
+    [Theory]
+    [InlineData("1194700AD")]
+    [InlineData("001194700\n")]
+    public void bezahlcode_generator_should_throw_invalid_account_exception(string account)
     {
-        string account = "1194700AD";
         string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         decimal amount = 10.00m;
@@ -554,14 +555,15 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_creditorid_exception()
+    [Theory]
+    [InlineData("12DE 02 TSV 01234567890")]
+    [InlineData("DE 02 TSV 01234|67890")]
+    public void bezahlcode_generator_should_throw_invalid_creditorid_exception(string creditorId)
     {
         string iban = "DE33100205000001194700";
         string bic = "BFSWDE33BER";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
-        string creditorId = "12DE 02 TSV 01234567890";
         string mandateId = "987543CB2";
         string sepaReference = "Fake SEPA reference.";
         decimal amount = 10.00m;
@@ -573,21 +575,37 @@ public class BezahlCodeTests
     }
 
 
-    [Fact]
-    public void bezahlcode_generator_should_throw_invalid_mandateid_exception()
+    [Theory]
+    [InlineData("ÄÖ987543CB2 1990 2017")]
+    [InlineData("98754|CB2")]
+    public void bezahlcode_generator_should_throw_invalid_mandateid_exception(string mandateId)
     {
         string iban = "DE33100205000001194700";
         string bic = "BFSWDE33BER";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
         string creditorId = "DE 02 TSV 01234567890";
-        string mandateId = "ÄÖ987543CB2 1990 2017";
         string sepaReference = "Fake SEPA reference.";
         decimal amount = 10.00m;
         Currency currency = Currency.USD;
 
         BezahlCodeException exception = Should.Throw<BezahlCodeException>(() => new PayloadGenerator.BezahlCode(AuthorityType.singledirectdebitsepa, name, iban, bic, amount, "", 0, null, null, creditorId, mandateId, new DateTime(2017, 03, 01), reason, sepaReference, currency, DateTime.Now));
 
+        exception.Message.ShouldBe("The mandateId entered isn't valid.");
+    }
+
+    [Fact]
+    public void bezahlcode_generator_should_count_spaces_towards_mandateid_length()
+    {
+        const string iban = "DE33100205000001194700";
+        const string bic = "BFSWDE33BER";
+        const string mandateId = "1234567890 1234567890 1234567890 12";
+
+        var generator = new PayloadGenerator.BezahlCode(AuthorityType.singledirectdebitsepa, "Payee", iban, bic, 10.00m, mandateId: mandateId);
+        generator.ToString().ShouldContain($"mandateid={Uri.EscapeDataString(mandateId)}&");
+
+        BezahlCodeException exception = Should.Throw<BezahlCodeException>(() =>
+            new PayloadGenerator.BezahlCode(AuthorityType.singledirectdebitsepa, "Payee", iban, bic, 10.00m, mandateId: mandateId + "3"));
         exception.Message.ShouldBe("The mandateId entered isn't valid.");
     }
 

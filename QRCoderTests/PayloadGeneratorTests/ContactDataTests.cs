@@ -13,7 +13,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("MECARD+\r\nN:Doe, John\r\nADR:,,,,,,");
+            .ShouldBe("MECARD:N:Doe,John;;");
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("MECARD+\r\nN:Doe, John\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL:+4253212222\r\nTEL:+421701234567\r\nTEL:+4253211337\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nBDAY:19700201\r\nADR:,,Long street 42,Super-Town,,12345,Starlight Country\r\nURL:http://john.doe\r\nNICKNAME:Johnny");
+            .ShouldBe("MECARD:N:Doe,John;ORG:Johnny's Badass Programming;TITLE:Badass Manager;TEL:+4253212222;TEL:+421701234567;TEL:+4253211337;EMAIL:me@john.doe;NOTE:Badass programmer.;BDAY:19700201;ADR:,,Long street 42,Super-Town,,12345,Starlight Country;URL:http\\://john.doe;NICKNAME:Johnny;;");
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("MECARD+\r\nN:Doe, John\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL:+4253212222\r\nTEL:+421701234567\r\nTEL:+4253211337\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nBDAY:19700201\r\nADR:,,42 Long street,Super-Town,,12345,Starlight Country\r\nURL:http://john.doe\r\nNICKNAME:Johnny");
+            .ShouldBe("MECARD:N:Doe,John;ORG:Johnny's Badass Programming;TITLE:Badass Manager;TEL:+4253212222;TEL:+421701234567;TEL:+4253211337;EMAIL:me@john.doe;NOTE:Badass programmer.;BDAY:19700201;ADR:,,42 Long street,Super-Town,,12345,Starlight Country;URL:http\\://john.doe;NICKNAME:Johnny;;");
     }
 
     [Fact]
@@ -242,5 +242,120 @@ public class ContactDataTests
         generator
             .ToString()
             .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Smith;Jane;;;\r\nFN:Jane Smith\r\nADR;TYPE=work,pref:;;Corporate Street 200;Metro City;;98765;Businessland\r\nEND:VCARD");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3, "3.0", "HOME,PREF")]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4, "4.0", "home,pref")]
+    public void contactdata_generator_should_escape_text_values_vcard(PayloadGenerator.ContactData.ContactOutputType outputType, string version, string addressType)
+    {
+        var generator = new PayloadGenerator.ContactData(outputType, "John", "Doe, Jr.", nickname: "J,D", email: "me@john.doe", website: "http://john.doe/a,b;c", street: "Long street; Building", houseNumber: "4,2", city: "Super\\Town", zipCode: "12345", country: "Country", note: "Line one\r\nLine two\nLine three\rEnd", org: "Doe; Sons, Inc.", orgTitle: "Buyer, Seller");
+
+        generator
+            .ToString()
+            .ShouldBe($"BEGIN:VCARD\r\nVERSION:{version}\r\nN:Doe\\, Jr.;John;;;\r\nFN:John Doe\\, Jr.\r\nORG:Doe\\; Sons\\, Inc.\r\nTITLE:Buyer\\, Seller\r\nADR;TYPE={addressType}:;;Long street\\; Building 4\\,2;Super\\\\Town;;12345;Country\r\nURL:http://john.doe/a,b;c\r\nEMAIL:me@john.doe\r\nNOTE:Line one\\nLine two\\nLine three\\nEnd\r\nNICKNAME:J\\,D\r\nEND:VCARD");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3, "\\;")]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4, ";")]
+    public void contactdata_generator_should_escape_semicolons_by_value_type_vcard(PayloadGenerator.ContactData.ContactOutputType outputType, string textSemicolon)
+    {
+        string payload = new PayloadGenerator.ContactData(outputType, "Jane", "Doe; Smith", nickname: "J;D", note: "One; two", orgTitle: "Buyer; Seller").ToString();
+
+        payload.ShouldContain("\r\nN:Doe\\; Smith;Jane;;;\r\n");
+        payload.ShouldContain($"\r\nFN:Jane Doe{textSemicolon} Smith\r\n");
+        payload.ShouldContain($"\r\nTITLE:Buyer{textSemicolon} Seller\r\n");
+        payload.ShouldContain($"\r\nNOTE:One{textSemicolon} two\r\n");
+        payload.ShouldContain($"\r\nNICKNAME:J{textSemicolon}D\r\n");
+    }
+
+    [Fact]
+    public void contactdata_generator_should_only_escape_component_separators_vcard21()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard21, "John", "Doe, Jr.", street: "Long street; Building", houseNumber: "42", city: "Super-Town", note: "One; two, three", org: "Doe; Sons, Inc.", orgTitle: "Buyer; Seller", addressOrder: PayloadGenerator.ContactData.AddressOrder.Reversed);
+
+        generator
+            .ToString()
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:2.1\r\nN:Doe, Jr.;John;;;\r\nFN:John Doe, Jr.\r\nORG:Doe\\; Sons, Inc.\r\nTITLE:Buyer; Seller\r\nADR;HOME;PREF:;;42 Long street\\; Building;Super-Town;;;\r\nNOTE:One; two, three\r\nEND:VCARD");
+    }
+
+    [Fact]
+    public void contactdata_generator_mecard_should_escape_special_characters()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, "John", "Doe, Jr.", email: "me@john.doe", website: "http://john.doe/a;b", street: "Long street; Building", houseNumber: "4,2", city: "Super\\Town", note: "Door code: 12;34");
+
+        generator
+            .ToString()
+            .ShouldBe("MECARD:N:Doe\\, Jr.,John;EMAIL:me@john.doe;NOTE:Door code\\: 12\\;34;ADR:,,Long street\\; Building 4\\,2,Super\\\\Town,,,;URL:http\\://john.doe/a\\;b;;");
+    }
+
+    [Theory]
+    [InlineData("John", "", "MECARD:N:John;;")]
+    [InlineData("", "Doe", "MECARD:N:Doe;;")]
+    public void contactdata_generator_mecard_should_support_a_single_name(string firstname, string lastname, string expected)
+        => new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, firstname, lastname).ToString().ShouldBe(expected);
+
+    [Fact]
+    public void contactdata_generator_mecard_should_use_crlf_inside_note_and_address()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, "John", "Doe",
+            street: "Main\nStreet", houseNumber: "12\rA", city: "New\r\nTown", stateRegion: "Some\rRegion", zipCode: "12\n345",
+            country: "Some\n\rCountry", note: "First; line\rSecond\nThird\\part\r\nFourth\r\n\nFifth", website: "https://example.com");
+
+        generator.ToString().ShouldBe("MECARD:N:Doe,John;NOTE:First\\; line\r\nSecond\r\nThird\\\\part\r\nFourth\r\n\r\nFifth;"
+            + "ADR:,,Main\r\nStreet 12\r\nA,New\r\nTown,Some\r\nRegion,12\r\n345,Some\r\n\r\nCountry;URL:https\\://example.com;;");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Default, "  \rMain\n", "42\n  ", "  \r\nMain\r\n 42\r\n  ")]
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Reversed, "Main\r  ", "  \n42\r", "  \r\n42\r\n Main\r\n  ")]
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Default, " Main Street ", null, " Main Street ")]
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Reversed, "", " 42 ", " 42 ")]
+    [InlineData(PayloadGenerator.ContactData.AddressOrder.Default, " ", "", " ")]
+    public void contactdata_generator_mecard_should_preserve_whitespace_in_street_components(
+        PayloadGenerator.ContactData.AddressOrder order, string? street, string? houseNumber, string expectedStreet)
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, "John", "Doe",
+            street: street, houseNumber: houseNumber, addressOrder: order);
+
+        generator.ToString().ShouldBe($"MECARD:N:Doe,John;ADR:,,{expectedStreet},,,,;;");
+    }
+
+    [Theory]
+    [InlineData("firstname", "\r")]
+    [InlineData("lastname", "\n")]
+    [InlineData("nickname", "\r\n")]
+    [InlineData("org", "\n")]
+    [InlineData("orgTitle", "\r\n")]
+    [InlineData("phone", "\r")]
+    [InlineData("mobilePhone", "\n")]
+    [InlineData("workPhone", "\r\n")]
+    [InlineData("email", "\r")]
+    [InlineData("website", "\n")]
+    public void contactdata_generator_mecard_should_reject_line_breaks_in_single_line_fields(string parameterName, string lineBreak)
+    {
+        string invalidValue = $"First{lineBreak}Second";
+        ArgumentException exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard,
+            firstname: parameterName == "firstname" ? invalidValue : "John",
+            lastname: parameterName == "lastname" ? invalidValue : "Doe",
+            nickname: parameterName == "nickname" ? invalidValue : null,
+            org: parameterName == "org" ? invalidValue : null,
+            orgTitle: parameterName == "orgTitle" ? invalidValue : null,
+            phone: parameterName == "phone" ? invalidValue : null,
+            mobilePhone: parameterName == "mobilePhone" ? invalidValue : null,
+            workPhone: parameterName == "workPhone" ? invalidValue : null,
+            email: parameterName == "email" ? invalidValue : null,
+            website: parameterName == "website" ? invalidValue : null));
+
+        exception.ParamName.ShouldBe(parameterName);
+    }
+
+    [Fact]
+    public void contactdata_generator_vcard_should_still_escape_line_breaks_in_names()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard3, "John\nPaul", "Doe");
+
+        generator.ToString().ShouldContain("\r\nN:Doe;John\\nPaul;;;\r\n");
     }
 }

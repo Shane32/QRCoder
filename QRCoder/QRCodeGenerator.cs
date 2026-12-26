@@ -71,7 +71,7 @@ public partial class QRCodeGenerator
     /// <exception cref="QRCoder.Exceptions.DataTooLongException">Thrown when the payload is too big to be encoded in a QR code.</exception>
     /// <returns>Returns the raw QR code data which can be used for rendering.</returns>
     public static QRCodeData GenerateQrCode(PayloadGenerator.Payload payload)
-        => GenerateQrCode(payload.ToString(), payload.EccLevel, false, false, payload.EciMode, payload.Version);
+        => GenerateQrCode(payload, ECCLevel.Default);
 
     /// <summary>
     /// Calculates the QR code data which than can be used in one of the rendering classes to generate a graphical representation.
@@ -86,6 +86,10 @@ public partial class QRCodeGenerator
             eccLevel = payload.EccLevel;
         else if (payload.EccLevel != ECCLevel.Default && eccLevel != payload.EccLevel)
             throw new ArgumentOutOfRangeException(nameof(eccLevel), $"The provided payload requires a ECC level of {eccLevel}.");
+
+        if (payload is PayloadGenerator.RussiaPaymentOrder paymentOrder)
+            return GenerateQrCode(paymentOrder.ToBytes(), eccLevel, paymentOrder.Version);
+
         return GenerateQrCode(payload.ToString(), eccLevel, false, false, payload.EciMode, payload.Version);
     }
 
@@ -236,9 +240,25 @@ public partial class QRCodeGenerator
     /// <exception cref="QRCoder.Exceptions.DataTooLongException">Thrown when the payload is too big to be encoded in a QR code.</exception>
     /// <returns>Returns the raw QR code data which can be used for rendering.</returns>
     public static QRCodeData GenerateQrCode(byte[] binaryData, ECCLevel eccLevel)
+        => GenerateQrCode(binaryData, eccLevel, requestedVersion: -1);
+
+    private static QRCodeData GenerateQrCode(byte[] binaryData, ECCLevel eccLevel, int requestedVersion)
     {
         eccLevel = ValidateECCLevel(eccLevel);
-        int version = CapacityTables.CalculateMinimumVersion(binaryData.Length, EncodingMode.Byte, eccLevel);
+        int version = requestedVersion;
+        if (version == -1)
+        {
+            version = CapacityTables.CalculateMinimumVersion(binaryData.Length, EncodingMode.Byte, eccLevel);
+        }
+        else
+        {
+            if (version is < 1 or > 40)
+                throw new ArgumentOutOfRangeException(nameof(requestedVersion), requestedVersion, "Requested version must be 1 to 40, or -1 for automatic sizing.");
+
+            int capacity = CapacityTables.GetCharacterCapacity(version, eccLevel, EncodingMode.Byte);
+            if (binaryData.Length > capacity)
+                throw new Exceptions.DataTooLongException(eccLevel.ToString(), EncodingMode.Byte.ToString(), version, capacity);
+        }
 
         ECCInfo eccInfo = CapacityTables.GetEccInfo(version, eccLevel);
         BitArray bitArray = CreateDataBuffer(eccInfo);

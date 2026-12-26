@@ -17,11 +17,11 @@ public static partial class PayloadGenerator
         /// <param name="subject">Subject/title of the calendar event.</param>
         /// <param name="description">Description of the event.</param>
         /// <param name="location">Location (latitude:longitude or address) of the event.</param>
-        /// <param name="start">Start time (including UTC offset) of the event.</param>
-        /// <param name="end">End time (including UTC offset) of the event.</param>
+        /// <param name="start">Start time (including UTC offset) of the event. For a full day event, its date is used as given, without converting it to UTC.</param>
+        /// <param name="end">End time (including UTC offset) of the event. For a full day event, its date is used as given, without converting it to UTC.</param>
         /// <param name="allDayEvent">Indicates if it is a full day event.</param>
         /// <param name="encoding">Type of encoding (universal or iCal).</param>
-        public CalendarEvent(string subject, string? description, string? location, DateTimeOffset start, DateTimeOffset end, bool allDayEvent, EventEncoding encoding = EventEncoding.Universal) : this(subject, description, location, start.UtcDateTime, end.UtcDateTime, allDayEvent, encoding)
+        public CalendarEvent(string subject, string? description, string? location, DateTimeOffset start, DateTimeOffset end, bool allDayEvent, EventEncoding encoding = EventEncoding.Universal) : this(subject, description, location, allDayEvent ? start.DateTime : start.UtcDateTime, allDayEvent ? end.DateTime : end.UtcDateTime, allDayEvent, encoding)
         {
         }
 
