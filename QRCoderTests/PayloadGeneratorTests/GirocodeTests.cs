@@ -6,6 +6,36 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class GirocodeTests
 {
+    [Fact]
+    public void girocode_should_enforce_the_symbol_capacity_in_bytes()
+    {
+        const string iban = "DE33100205000001194700";
+        const string bic = "BFSWDE33BER";
+        string name = new string('A', 70);
+        string remittance = new string('B', 140);
+
+        var maximum = new PayloadGenerator.Girocode(iban, bic, name, 999999999.99m,
+            remittanceInformation: remittance, purposeOfCreditTransfer: "GDDS", messageToGirocodeUser: new string('C', 48));
+        using QRCodeData symbol = QRCodeGenerator.GenerateQrCode(maximum);
+        symbol.Version.ShouldBe(13);
+
+        var oversized = new PayloadGenerator.Girocode(iban, bic, name, 999999999.99m,
+            remittanceInformation: remittance, purposeOfCreditTransfer: "GDDS",
+            messageToGirocodeUser: new string('C', 47) + "\u00E9", encoding: PayloadGenerator.Girocode.GirocodeEncoding.UTF_8);
+        Should.Throw<PayloadGenerator.Girocode.GirocodeException>(() => QRCodeGenerator.GenerateQrCode(oversized))
+            .Message.ShouldBe("A Girocode must not exceed 331 bytes.");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void girocode_should_require_the_beneficiary_name(string name)
+    {
+        Should.Throw<PayloadGenerator.Girocode.GirocodeException>(() =>
+            new PayloadGenerator.Girocode("DE33100205000001194700", "BFSWDE33BER", name))
+            .Message.ShouldBe("The payee name is required.");
+    }
+
     [Theory]
     [InlineData("name", "Payee\nName")]
     [InlineData("purposeOfCreditTransfer", "A\rB")]
