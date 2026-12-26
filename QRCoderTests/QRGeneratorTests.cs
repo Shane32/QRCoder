@@ -1,5 +1,6 @@
 #pragma warning disable CA5350 // Weak cryptography algorithm (SHA1).
 
+using System.IO;
 using QRCoder.Exceptions;
 using ZXing.Common;
 using ECCLevel = QRCoder.QRCodeGenerator.ECCLevel;
@@ -941,6 +942,109 @@ public class QRGeneratorTests
         reloadedQrData.ModuleMatrix.Count.ShouldBe(originalQrData.ModuleMatrix.Count);
         reloadedMatrix.ShouldBe(originalMatrix);
     }
+
+    [Theory]
+    [InlineData(QRCodeData.Compression.Uncompressed)]
+    [InlineData(QRCodeData.Compression.Deflate)]
+    [InlineData(QRCodeData.Compression.GZip)]
+    public void can_save_and_load_qrcode_data_to_stream(QRCodeData.Compression compressionMode)
+    {
+        // Arrange - Create a QR code, and a stream that already has other content
+        QRCodeData originalQrData = QRCodeGenerator.GenerateQrCode("https://github.com/Shane32/QRCoder", ECCLevel.H);
+        string originalMatrix = string.Join("", originalQrData.ModuleMatrix.Select(x => x.ToBitString()).ToArray());
+        using var stream = new MemoryStream();
+        stream.WriteByte(0xFF);
+
+        // Act - Save raw data and reload it from where it starts
+        originalQrData.SaveRawData(stream, compressionMode);
+        stream.Position = 1; // also verifies that the stream was left open
+        var reloadedQrData = QRCodeData.LoadRawData(stream, compressionMode);
+        string reloadedMatrix = string.Join("", reloadedQrData.ModuleMatrix.Select(x => x.ToBitString()).ToArray());
+
+        // Assert - Verify the data matches
+        stream.CanRead.ShouldBeTrue();
+        stream.ToArray().Skip(1).ShouldBe(originalQrData.GetRawData(compressionMode));
+        reloadedQrData.Version.ShouldBe(originalQrData.Version);
+        reloadedMatrix.ShouldBe(originalMatrix);
+    }
+
+    [Fact]
+    public void save_and_load_raw_data_throw_when_stream_is_null()
+    {
+        QRCodeData qrData = QRCodeGenerator.GenerateQrCode("abcd", ECCLevel.L);
+        Stream stream = null!;
+
+        Should.Throw<ArgumentNullException>(() => qrData.SaveRawData(stream, QRCodeData.Compression.Uncompressed));
+        Should.Throw<ArgumentNullException>(() => QRCodeData.LoadRawData(stream, QRCodeData.Compression.Uncompressed));
+    }
+
+#if !NET462 // .NET Framework uses the net40 build of QRCoder, which has no async methods
+    [Theory]
+    [InlineData(QRCodeData.Compression.Uncompressed)]
+    [InlineData(QRCodeData.Compression.Deflate)]
+    [InlineData(QRCodeData.Compression.GZip)]
+    public async Task CanSaveAndLoadQrCodeDataToStreamAsync(QRCodeData.Compression compressionMode)
+    {
+        // Arrange - Create a QR code, and a stream that rejects synchronous reads and writes
+        QRCodeData originalQrData = QRCodeGenerator.GenerateQrCode("https://github.com/Shane32/QRCoder", ECCLevel.H);
+        string originalMatrix = string.Join("", originalQrData.ModuleMatrix.Select(x => x.ToBitString()).ToArray());
+        using var innerStream = new MemoryStream();
+        using var stream = new AsyncOnlyStream(innerStream);
+
+        // Act - Save raw data and reload it
+        await originalQrData.SaveRawDataAsync(stream, compressionMode);
+        stream.Position = 0; // also verifies that the stream was left open
+        QRCodeData reloadedQrData = await QRCodeData.LoadRawDataAsync(stream, compressionMode);
+        string reloadedMatrix = string.Join("", reloadedQrData.ModuleMatrix.Select(x => x.ToBitString()).ToArray());
+
+        // Assert - Verify the data matches
+        innerStream.CanRead.ShouldBeTrue();
+        innerStream.ToArray().ShouldBe(originalQrData.GetRawData(compressionMode));
+        reloadedQrData.Version.ShouldBe(originalQrData.Version);
+        reloadedMatrix.ShouldBe(originalMatrix);
+    }
+
+    [Fact]
+    public async Task SaveAndLoadRawDataHonorCancellationAsync()
+    {
+        QRCodeData qrData = QRCodeGenerator.GenerateQrCode("abcd", ECCLevel.L);
+        using var stream = new MemoryStream(qrData.GetRawData(QRCodeData.Compression.Uncompressed));
+        var canceled = new CancellationToken(canceled: true);
+
+        await Should.ThrowAsync<OperationCanceledException>(() => qrData.SaveRawDataAsync(stream, QRCodeData.Compression.Uncompressed, canceled));
+        await Should.ThrowAsync<OperationCanceledException>(() => QRCodeData.LoadRawDataAsync(stream, QRCodeData.Compression.Uncompressed, canceled));
+    }
+
+    [Fact]
+    public async Task SaveAndLoadRawDataThrowWhenStreamIsNullAsync()
+    {
+        QRCodeData qrData = QRCodeGenerator.GenerateQrCode("abcd", ECCLevel.L);
+
+        await Should.ThrowAsync<ArgumentNullException>(() => qrData.SaveRawDataAsync(null!, QRCodeData.Compression.Uncompressed));
+        await Should.ThrowAsync<ArgumentNullException>(() => QRCodeData.LoadRawDataAsync(null!, QRCodeData.Compression.Uncompressed));
+    }
+
+    /// <summary>
+    /// Wraps a stream, rejecting synchronous reads and writes as ASP.NET Core does for request and response bodies.
+    /// </summary>
+#pragma warning disable CA1844 // Provide memory-based overrides of async methods when subclassing Stream
+    private sealed class AsyncOnlyStream(Stream inner) : Stream
+#pragma warning restore CA1844
+    {
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => inner.CanSeek;
+        public override bool CanWrite => inner.CanWrite;
+        public override long Length => inner.Length;
+        public override long Position { get => inner.Position; set => inner.Position = value; }
+        public override void Flush() => throw new InvalidOperationException("Synchronous operations are disallowed.");
+        public override int Read(byte[] buffer, int offset, int count) => throw new InvalidOperationException("Synchronous operations are disallowed.");
+        public override void Write(byte[] buffer, int offset, int count) => throw new InvalidOperationException("Synchronous operations are disallowed.");
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) => inner.ReadAsync(buffer, offset, count, cancellationToken);
+        public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) => inner.WriteAsync(buffer, offset, count, cancellationToken);
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+        public override void SetLength(long value) => inner.SetLength(value);
+    }
+#endif
 
     [Fact]
     public void micro_qr_throws_when_data_too_long_for_any_version()

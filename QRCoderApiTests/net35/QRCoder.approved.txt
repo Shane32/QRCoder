@@ -913,7 +913,9 @@ namespace QRCoder
         public int Version { get; }
         public virtual void Dispose() { }
         public byte[] GetRawData(QRCoder.QRCodeData.Compression compressMode) { }
+        public void SaveRawData(System.IO.Stream stream, QRCoder.QRCodeData.Compression compressMode) { }
         public void SaveRawData(string filePath, QRCoder.QRCodeData.Compression compressMode) { }
+        public static QRCoder.QRCodeData LoadRawData(System.IO.Stream stream, QRCoder.QRCodeData.Compression compressMode) { }
         public enum Compression
         {
             Uncompressed = 0,
