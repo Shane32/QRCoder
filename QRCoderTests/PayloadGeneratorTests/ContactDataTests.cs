@@ -415,6 +415,19 @@ public class ContactDataTests
     }
 
     [Fact]
+    public void mecard_retains_the_title_extension_when_zxing_ignores_it()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard,
+            "John", "Doe", orgTitle: "Engineer");
+        string payload = generator.ToString();
+        payload.ShouldContain("TITLE:Engineer;");
+
+        var result = new ZXing.Result(payload, null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
+            .Title.ShouldBeNull();
+    }
+
+    [Fact]
     public void vcard21_declares_utf8_for_single_line_non_ascii_text()
     {
         var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard21,
