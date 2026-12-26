@@ -413,4 +413,21 @@ public class ContactDataTests
 
         generator.ToString().ShouldContain("\r\nN:Doe;John\\nPaul;;;\r\n");
     }
+
+    [Theory]
+    [InlineData("+1 212 555 0123", ";VALUE=uri:tel:+12125550123")]
+    [InlineData("tel:+1-212-555-0123;ext=42", ";VALUE=uri:tel:+1-212-555-0123;ext=42")]
+    [InlineData("555-0123;phone-context=example.com", ";VALUE=uri:tel:555-0123;phone-context=example.com")]
+    [InlineData("555 0123", ":555 0123")]
+    [InlineData("555,0123", ":555\\,0123")]
+    public void vcard4_uses_a_tel_uri_only_when_the_number_has_a_global_context(string phone, string expectedValue)
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard4,
+            "Jane", "Doe", phone: phone, mobilePhone: phone, workPhone: phone);
+
+        string payload = generator.ToString();
+        payload.ShouldContain($"TEL;TYPE=home,voice{expectedValue}\r\n");
+        payload.ShouldContain($"TEL;TYPE=home,cell{expectedValue}\r\n");
+        payload.ShouldContain($"TEL;TYPE=work,voice{expectedValue}\r\n");
+    }
 }
