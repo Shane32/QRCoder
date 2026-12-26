@@ -10,6 +10,7 @@ public static partial class PayloadGenerator
         private readonly string _subject, _start, _end;
         private readonly string? _description, _location;
         private readonly EventEncoding _encoding;
+        private readonly bool _allDayEvent;
 
         /// <summary>
         /// Gets the ECI mode. Complete iCalendar streams use UTF-8.
@@ -47,6 +48,7 @@ public static partial class PayloadGenerator
             _description = description == null ? null : EscapeText(description);
             _location = location == null ? null : EscapeText(location);
             _encoding = encoding;
+            _allDayEvent = allDayEvent;
             string dtFormatStart = "yyyyMMdd", dtFormatEnd = "yyyyMMdd";
             if (!allDayEvent)
             {
@@ -85,8 +87,9 @@ public static partial class PayloadGenerator
             vEvent += $"SUMMARY:{_subject}{Environment.NewLine}";
             vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}{Environment.NewLine}" : "";
             vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}{Environment.NewLine}" : "";
-            vEvent += $"DTSTART:{_start}{Environment.NewLine}";
-            vEvent += $"DTEND:{_end}{Environment.NewLine}";
+            string dateValue = _allDayEvent ? ";VALUE=DATE" : string.Empty;
+            vEvent += $"DTSTART{dateValue}:{_start}{Environment.NewLine}";
+            vEvent += $"DTEND{dateValue}:{_end}{Environment.NewLine}";
             vEvent += "END:VEVENT";
 
             if (_encoding == EventEncoding.iCalComplete)
