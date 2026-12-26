@@ -427,6 +427,22 @@ public class ContactDataTests
             .Title.ShouldBeNull();
     }
 
+    [Fact]
+    public void vcard21_declares_utf8_for_single_line_non_ascii_text()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard21,
+            "José", "Test", note: "Café");
+
+        string payload = generator.ToString();
+        payload.ShouldContain("N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Test;Jos=C3=A9;;;\r\n");
+        payload.ShouldContain("FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Jos=C3=A9=20Test\r\n");
+        payload.ShouldContain("NOTE;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Caf=C3=A9\r\n");
+
+        var result = new ZXing.Result(payload, null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
+            .Names.ShouldHaveSingleItem().ShouldBe("José Test");
+    }
+
     [Theory]
     [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3)]
     [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4)]
