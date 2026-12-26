@@ -1,6 +1,6 @@
 using ZXing.Common;
-using QrDecoder = ZXing.QrCode.Internal.Decoder;
 using static QRCoder.QRCodeGenerator;
+using QrDecoder = ZXing.QrCode.Internal.Decoder;
 
 namespace QRCoderTests.PayloadGeneratorTests;
 
