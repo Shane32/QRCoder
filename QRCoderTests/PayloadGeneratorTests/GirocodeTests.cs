@@ -4,6 +4,22 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class GirocodeTests
 {
+    [Theory]
+    [InlineData("name", "Payee\nName")]
+    [InlineData("purposeOfCreditTransfer", "A\rB")]
+    [InlineData("remittanceInformation", "Invoice\r\n12")]
+    [InlineData("messageToGirocodeUser", "Thank you\n")]
+    public void girocode_generator_should_reject_line_breaks(string field, string value)
+    {
+        PayloadGenerator.Girocode.GirocodeException exception = Should.Throw<PayloadGenerator.Girocode.GirocodeException>(() => new PayloadGenerator.Girocode(
+            "DE33100205000001194700", "BFSWDE33BER", field == "name" ? value : "Payee", 10m,
+            remittanceInformation: field == "remittanceInformation" ? value : string.Empty,
+            purposeOfCreditTransfer: field == "purposeOfCreditTransfer" ? value : string.Empty,
+            messageToGirocodeUser: field == "messageToGirocodeUser" ? value : string.Empty));
+
+        exception.Message.ShouldContain(field);
+    }
+
     [Fact]
     public void girocode_generator_can_generate_payload_minimal()
     {

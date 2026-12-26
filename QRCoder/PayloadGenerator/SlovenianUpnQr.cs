@@ -10,6 +10,7 @@ public static partial class PayloadGenerator
         //Keep in mind, that the ECC level has to be set to "M", version to 15 and ECI to EciMode.Iso8859_2 when generating a SlovenianUpnQr!
         //SlovenianUpnQr specification: https://www.upn-qr.si/uploads/files/NavodilaZaProgramerjeUPNQR.pdf
 
+        private static readonly char[] _lineBreakCharacters = { '\r', '\n' };
         private readonly string _payerName = "";
         private readonly string _payerAddress = "";
         private readonly string _payerPlace = "";
@@ -40,13 +41,20 @@ public static partial class PayloadGenerator
         public override QRCodeGenerator.EciMode EciMode => QRCodeGenerator.EciMode.Iso8859_2;
 
         /// <summary>
-        /// Limits the length of a string to a specified maximum length.
+        /// Trims a field, rejects embedded line breaks and limits its length.
         /// </summary>
         /// <param name="value">The string to limit.</param>
         /// <param name="maxLength">The maximum length of the string.</param>
+        /// <param name="paramName">The caller's field name.</param>
         /// <returns>The limited string.</returns>
-        private static string LimitLength(string value, int maxLength)
-            => (value.Length <= maxLength) ? value : value.Substring(0, maxLength);
+        private static string NormalizeField(string value, int maxLength, string paramName)
+        {
+            value = value.Trim();
+            if (value.IndexOfAny(_lineBreakCharacters) >= 0)
+                throw new ArgumentException("The field must not contain an embedded line break.", paramName);
+
+            return value.Length <= maxLength ? value : value.Substring(0, maxLength);
+        }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="SlovenianUpnQr"/> class.
@@ -63,6 +71,7 @@ public static partial class PayloadGenerator
         /// <param name="recipientSiModel">The SI model of the recipient.</param>
         /// <param name="recipientSiReference">The SI reference of the recipient.</param>
         /// <param name="code">The code of the payment.</param>
+        /// <exception cref="ArgumentException">A field contains an embedded line break.</exception>
         public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, string recipientSiModel = "SI00", string recipientSiReference = "", string code = "OTHR") :
             this(payerName, payerAddress, payerPlace, recipientName, recipientAddress, recipientPlace, recipientIban, description, amount, null, recipientSiModel, recipientSiReference, code)
         { }
@@ -83,21 +92,22 @@ public static partial class PayloadGenerator
         /// <param name="recipientSiModel">The SI model of the recipient.</param>
         /// <param name="recipientSiReference">The SI reference of the recipient.</param>
         /// <param name="code">The code of the payment.</param>
+        /// <exception cref="ArgumentException">A field contains an embedded line break.</exception>
         public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, DateTime? deadline, string recipientSiModel = "SI99", string recipientSiReference = "", string code = "OTHR")
         {
-            _payerName = LimitLength(payerName.Trim(), 33);
-            _payerAddress = LimitLength(payerAddress.Trim(), 33);
-            _payerPlace = LimitLength(payerPlace.Trim(), 33);
+            _payerName = NormalizeField(payerName, 33, nameof(payerName));
+            _payerAddress = NormalizeField(payerAddress, 33, nameof(payerAddress));
+            _payerPlace = NormalizeField(payerPlace, 33, nameof(payerPlace));
             _amount = FormatAmount(amount);
-            _code = LimitLength(code.Trim().ToUpperInvariant(), 4);
-            _purpose = LimitLength(description.Trim(), 42);
+            _code = NormalizeField(code.ToUpperInvariant(), 4, nameof(code));
+            _purpose = NormalizeField(description, 42, nameof(description));
             _deadLine = (deadline == null) ? "" : deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
-            _recipientIban = LimitLength(recipientIban.Trim(), 34);
-            _recipientName = LimitLength(recipientName.Trim(), 33);
-            _recipientAddress = LimitLength(recipientAddress.Trim(), 33);
-            _recipientPlace = LimitLength(recipientPlace.Trim(), 33);
-            _recipientSiModel = LimitLength(recipientSiModel.Trim().ToUpperInvariant(), 4);
-            _recipientSiReference = LimitLength(recipientSiReference.Trim(), 22);
+            _recipientIban = NormalizeField(recipientIban, 34, nameof(recipientIban));
+            _recipientName = NormalizeField(recipientName, 33, nameof(recipientName));
+            _recipientAddress = NormalizeField(recipientAddress, 33, nameof(recipientAddress));
+            _recipientPlace = NormalizeField(recipientPlace, 33, nameof(recipientPlace));
+            _recipientSiModel = NormalizeField(recipientSiModel.ToUpperInvariant(), 4, nameof(recipientSiModel));
+            _recipientSiReference = NormalizeField(recipientSiReference, 22, nameof(recipientSiReference));
         }
 
 
