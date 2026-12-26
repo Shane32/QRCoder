@@ -99,7 +99,9 @@ public static partial class PayloadGenerator
             _payerAddress = NormalizeField(payerAddress, 33, nameof(payerAddress));
             _payerPlace = NormalizeField(payerPlace, 33, nameof(payerPlace));
             _amount = FormatAmount(amount);
-            _code = NormalizeField(code.ToUpperInvariant(), 4, nameof(code));
+            _code = code.Trim().ToUpperInvariant();
+            if (!Regex.IsMatch(_code, @"\A[A-Z]{4}\z"))
+                throw new ArgumentException("The purpose code must contain four letters from A to Z.", nameof(code));
             _purpose = NormalizeField(description, 42, nameof(description));
             _deadLine = (deadline == null) ? "" : deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             _recipientIban = NormalizeField(recipientIban, 34, nameof(recipientIban));
@@ -118,8 +120,11 @@ public static partial class PayloadGenerator
         /// <returns>The formatted amount string.</returns>
         private static string FormatAmount(double amount)
         {
-            int _amt = (int)Math.Round(amount * 100.0);
-            return string.Format(CultureInfo.InvariantCulture, "{0:00000000000}", _amt);
+            if (double.IsNaN(amount) || amount < 0 || amount > 999999999.99)
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must fit in eleven digits of cents.");
+
+            long cents = (long)Math.Round(amount * 100.0);
+            return cents.ToString("00000000000", CultureInfo.InvariantCulture);
         }
 
         /// <summary>
