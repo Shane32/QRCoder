@@ -100,7 +100,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:2.1\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;HOME;VOICE:+4253212222\r\nTEL;HOME;CELL:+421701234567\r\nTEL;WORK;VOICE:+4253211337\r\nADR;HOME;PREF:;;Long street 42;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nEND:VCARD");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:2.1\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;HOME;VOICE:+4253212222\r\nTEL;HOME;CELL:+421701234567\r\nTEL;WORK;VOICE:+4253211337\r\nADR;HOME;PREF:;;Long street 42;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nEND:VCARD\r\n");
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=HOME,VOICE:+4253212222\r\nTEL;TYPE=HOME,CELL:+421701234567\r\nTEL;TYPE=WORK,VOICE:+4253211337\r\nADR;TYPE=HOME,PREF:;;Long street 42;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=HOME,VOICE:+4253212222\r\nTEL;TYPE=HOME,CELL:+421701234567\r\nTEL;TYPE=WORK,VOICE:+4253211337\r\nADR;TYPE=HOME,PREF:;;Long street 42;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD\r\n");
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=home,voice;VALUE=uri:tel:+4253212222\r\nTEL;TYPE=home,cell;VALUE=uri:tel:+421701234567\r\nTEL;TYPE=work,voice;VALUE=uri:tel:+4253211337\r\nADR;TYPE=home,pref:;;Long street 42;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=home,voice;VALUE=uri:tel:+4253212222\r\nTEL;TYPE=home,cell;VALUE=uri:tel:+421701234567\r\nTEL;TYPE=work,voice;VALUE=uri:tel:+4253211337\r\nADR;TYPE=home,pref:;;Long street 42;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD\r\n");
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=home,voice;VALUE=uri:tel:+4253212222\r\nTEL;TYPE=home,cell;VALUE=uri:tel:+421701234567\r\nTEL;TYPE=work,voice;VALUE=uri:tel:+4253211337\r\nADR;TYPE=home,pref:;;42 Long street;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=home,voice;VALUE=uri:tel:+4253212222\r\nTEL;TYPE=home,cell;VALUE=uri:tel:+421701234567\r\nTEL;TYPE=work,voice;VALUE=uri:tel:+4253211337\r\nADR;TYPE=home,pref:;;42 Long street;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD\r\n");
     }
 
     [Fact]
@@ -214,7 +214,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nADR;TYPE=WORK:;;Office Boulevard 100;Business City;;54321;Workland\r\nEND:VCARD");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nADR;TYPE=WORK:;;Office Boulevard 100;Business City;;54321;Workland\r\nEND:VCARD\r\n");
     }
 
     [Fact]
@@ -241,7 +241,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Smith;Jane;;;\r\nFN:Jane Smith\r\nADR;TYPE=work,pref:;;Corporate Street 200;Metro City;;98765;Businessland\r\nEND:VCARD");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Smith;Jane;;;\r\nFN:Jane Smith\r\nADR;TYPE=work,pref:;;Corporate Street 200;Metro City;;98765;Businessland\r\nEND:VCARD\r\n");
     }
 
     [Theory]
@@ -253,7 +253,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe($"BEGIN:VCARD\r\nVERSION:{version}\r\nN:Doe\\, Jr.;John;;;\r\nFN:John Doe\\, Jr.\r\nORG:Doe\\; Sons\\, Inc.\r\nTITLE:Buyer\\, Seller\r\nADR;TYPE={addressType}:;;Long street\\; Building 4\\,2;Super\\\\Town;;12345;Country\r\nURL:http://john.doe/a,b;c\r\nEMAIL:me@john.doe\r\nNOTE:Line one\\nLine two\\nLine three\\nEnd\r\nNICKNAME:J\\,D\r\nEND:VCARD");
+            .ShouldBe($"BEGIN:VCARD\r\nVERSION:{version}\r\nN:Doe\\, Jr.;John;;;\r\nFN:John Doe\\, Jr.\r\nORG:Doe\\; Sons\\, Inc.\r\nTITLE:Buyer\\, Seller\r\nADR;TYPE={addressType}:;;Long street\\; Building 4\\,2;Super\\\\Town;;12345;Country\r\nURL:http://john.doe/a,b;c\r\nEMAIL:me@john.doe\r\nNOTE:Line one\\nLine two\\nLine three\\nEnd\r\nNICKNAME:J\\,D\r\nEND:VCARD\r\n");
     }
 
     [Theory]
@@ -277,7 +277,62 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:2.1\r\nN:Doe, Jr.;John;;;\r\nFN:John Doe, Jr.\r\nORG:Doe\\; Sons, Inc.\r\nTITLE:Buyer; Seller\r\nADR;HOME;PREF:;;42 Long street\\; Building;Super-Town;;;\r\nNOTE:One; two, three\r\nEND:VCARD");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:2.1\r\nN:Doe, Jr.;John;;;\r\nFN:John Doe, Jr.\r\nORG:Doe\\; Sons, Inc.\r\nTITLE:Buyer; Seller\r\nADR;HOME;PREF:;;42 Long street\\; Building;Super-Town;;;\r\nNOTE:One; two, three\r\nEND:VCARD\r\n");
+    }
+
+    [Fact]
+    public void contactdata_generator_should_encode_multiline_vcard21_properties()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard21,
+            "Ana\nLu", "Döe;Jr", street: "Main\r\nSt", houseNumber: "42", note: "Room = 4\rFloor 2");
+
+        string payload = generator.ToString().Replace("=\r\n", string.Empty);
+        const string parameters = ";CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:";
+
+        payload.ShouldContain($"\r\nN{parameters}D=C3=B6e\\;Jr;Ana=0D=0ALu;;;\r\n");
+        payload.ShouldContain($"\r\nFN{parameters}Ana=0D=0ALu=20D=C3=B6e;Jr\r\n");
+        payload.ShouldContain($"\r\nADR;HOME;PREF{parameters};;Main=0D=0ASt=2042;;;;\r\n");
+        payload.ShouldContain($"\r\nNOTE{parameters}Room=20=3D=204=0D=0AFloor=202\r\n");
+    }
+
+    [Fact]
+    public void contactdata_generator_should_wrap_quoted_printable_vcard21_lines()
+    {
+        const string property = "NOTE;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:";
+        string firstPart = new string('a', 74 - property.Length);
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard21,
+            "Jane", "Doe", note: $"{firstPart}\nCafé");
+
+        generator.ToString().ShouldContain($"\r\n{property}{firstPart}=\r\n=0D=0ACaf=C3=A9\r\n");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard21)]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3)]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4)]
+    public void contactdata_generator_should_reject_line_breaks_in_vcard_phone_numbers_and_websites(
+        PayloadGenerator.ContactData.ContactOutputType outputType)
+    {
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.ContactData(outputType, "Jane", "Doe", phone: "+1\r5551234567"))
+            .ParamName.ShouldBe("phone");
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.ContactData(outputType, "Jane", "Doe", mobilePhone: "+1\n5551234567"))
+            .ParamName.ShouldBe("mobilePhone");
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.ContactData(outputType, "Jane", "Doe", workPhone: "+1\r\n5551234567"))
+            .ParamName.ShouldBe("workPhone");
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.ContactData(outputType, "Jane", "Doe", website: "https://example.com/\nabout"))
+            .ParamName.ShouldBe("website");
+    }
+
+    [Fact]
+    public void contactdata_generator_should_generate_vcard4_qr_bytes_in_utf8()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard4, "José", "Téllez");
+
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode(generator);
+        ZXing.Common.DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qr), null);
+
+        decoded.ShouldNotBeNull();
+        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(Encoding.UTF8.GetBytes(generator.ToString()));
     }
 
     [Fact]

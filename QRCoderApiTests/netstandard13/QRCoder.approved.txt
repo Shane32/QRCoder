@@ -366,6 +366,7 @@ namespace QRCoder
                         string? org,
                         string? orgTitle,
                         QRCoder.PayloadGenerator.ContactData.AddressType addressType) { }
+            public override QRCoder.QRCodeGenerator.EciMode EciMode { get; }
             public override string ToString() { }
             public enum AddressOrder
             {
