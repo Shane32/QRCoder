@@ -70,6 +70,8 @@ public static partial class PayloadGenerator
             RejectLineBreaks(purposeOfCreditTransfer, nameof(purposeOfCreditTransfer));
             RejectLineBreaks(remittanceInformation, nameof(remittanceInformation));
             RejectLineBreaks(messageToGirocodeUser, nameof(messageToGirocodeUser));
+            if (name.IsNullOrWhiteSpace())
+                throw new GirocodeException("The payee name is required.");
             if (name.Length > 70)
                 throw new GirocodeException("(Payee-)Name must be shorter than 71 chars.");
             _name = name;
@@ -126,7 +128,12 @@ public static partial class PayloadGenerator
         private string EncodingName => _encoding.ToString().Replace("_", "-");
 
         internal byte[] ToBytes()
-            => Encoding.GetEncoding(EncodingName).GetBytes(ToString());
+        {
+            byte[] bytes = Encoding.GetEncoding(EncodingName).GetBytes(ToString());
+            if (bytes.Length > 331)
+                throw new GirocodeException("A Girocode must not exceed 331 bytes.");
+            return bytes;
+        }
 
         /// <summary>
         /// Defines the Girocode version.
