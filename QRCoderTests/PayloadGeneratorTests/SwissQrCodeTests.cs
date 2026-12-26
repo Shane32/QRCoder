@@ -6,6 +6,26 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class SwissQrCodeTests
 {
+    [Theory]
+    [InlineData("\u010Cran \u20AC", true)]
+    [InlineData("Invoice \U0001F680", false)]
+    public void swissqrcode_generator_enforces_the_additional_text_character_set(string value, bool valid)
+    {
+        if (valid)
+        {
+            var additionalInformation = new PayloadGenerator.SwissQrCode.AdditionalInformation(value, value);
+            additionalInformation.UnstructureMessage.ShouldBe(value);
+            additionalInformation.BillInformation.ShouldBe(value);
+        }
+        else
+        {
+            Should.Throw<SwissQrCodeAdditionalInformationException>(() =>
+                new PayloadGenerator.SwissQrCode.AdditionalInformation(unstructuredMessage: value));
+            Should.Throw<SwissQrCodeAdditionalInformationException>(() =>
+                new PayloadGenerator.SwissQrCode.AdditionalInformation(billInformation: value));
+        }
+    }
+
     [Fact]
     public void swissqrcode_generator_should_throw_reference_not_allowed()
     {
