@@ -120,6 +120,22 @@ public class SvgQRCodeRendererTests
     }
 
     [Theory]
+    [InlineData("<!DOCTYPE svg><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"/>")]
+    [InlineData("<?xml version=\"1.0\"?><!DOCTYPE svg [<!ENTITY ns_svg \"http://www.w3.org/2000/svg\">]><svg xmlns=\"&ns_svg;\" viewBox=\"0 0 1 1\"/>")]
+    public void embedded_svg_logo_with_doctype_renders_well_formed_svg(string logoSvg)
+    {
+        using var gen = new QRCodeGenerator();
+        using QRCodeData data = gen.CreateQrCode("test", QRCodeGenerator.ECCLevel.H);
+        using var qrCode = new SvgQRCode(data);
+
+        string svg = qrCode.GetGraphic(10, "#000000", "#ffffff", logo: new SvgQRCode.SvgLogo(logoSvg));
+
+        // Parsing fails if the logo's DOCTYPE ends up inside the QR code's root element.
+        System.Xml.Linq.XNamespace ns = "http://www.w3.org/2000/svg";
+        System.Xml.Linq.XDocument.Parse(svg).Root!.Elements(ns + "svg").Count().ShouldBe(1);
+    }
+
+    [Theory]
     [InlineData("de-DE")]
     [InlineData("fr-FR")]
     public void svg_logo_coordinates_use_invariant_culture(string cultureName)
