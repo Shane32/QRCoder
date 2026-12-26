@@ -160,6 +160,22 @@ public class WiFiTests
         generator.ToString().ShouldBe($"WIFI:T:WPA;S:{value};P:{value};;");
     }
 
+    [Fact]
+    public void wifi_rejects_an_empty_ssid()
+    {
+        ArgumentException error = Should.Throw<ArgumentException>(() => new PayloadGenerator.WiFi("", "", PayloadGenerator.WiFi.Authentication.nopass));
+        error.ParamName.ShouldBe("ssid");
+    }
+
+    [Fact]
+    public void wifi_preserves_whitespace_in_the_ssid()
+    {
+        var generator = new PayloadGenerator.WiFi(" Network ", "", PayloadGenerator.WiFi.Authentication.nopass);
+        var result = new ZXing.Result(generator.ToString(), null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.WifiParsedResult>()
+            .Ssid.ShouldBe(" Network ");
+    }
+
     [Theory]
     [InlineData(PayloadGenerator.WiFi.Authentication.WEP)]
     [InlineData(PayloadGenerator.WiFi.Authentication.WPA)]

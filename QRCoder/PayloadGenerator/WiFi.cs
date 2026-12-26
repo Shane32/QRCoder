@@ -18,8 +18,12 @@ public static partial class PayloadGenerator
         /// <param name="authenticationMode">Authentication mode (WEP, WPA, WPA2)</param>
         /// <param name="isHiddenSSID">Set flag if the WiFi network hides its SSID</param>
         /// <param name="escapeHexStrings">Set flag if ssid/password is delivered as HEX string. Note: May not be supported on iOS devices.</param>
+        /// <exception cref="ArgumentException">The network SSID is empty.</exception>
         public WiFi(string ssid, string password, Authentication authenticationMode, bool isHiddenSSID = false, bool escapeHexStrings = true)
         {
+            if (string.IsNullOrEmpty(ssid))
+                throw new ArgumentException("A WiFi SSID is required.", nameof(ssid));
+
             _ssid = EscapeWiFiInput(ssid);
             _ssid = escapeHexStrings && isHexStyle(_ssid) ? $"\"{_ssid}\"" : _ssid;
 
