@@ -41,7 +41,7 @@ public static partial class PayloadGenerator
         /// <returns>The MMS payload as a string.</returns>
         public override string ToString() => _encoding switch
         {
-            MMSEncoding.MMSTO => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?subject={Uri.EscapeDataString(_subject)}")}",
+            MMSEncoding.MMSTO => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $":{_subject}")}",
             MMSEncoding.MMS => $"mms:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?body={Uri.EscapeDataString(_subject)}")}",
             _ => string.Empty,
         };
@@ -57,7 +57,7 @@ public static partial class PayloadGenerator
             MMS,
 
             /// <summary>
-            /// Uses the "mmsto:" URI scheme.
+            /// Uses the scanner convention "mmsto:number:body".
             /// </summary>
             MMSTO
         }
