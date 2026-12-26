@@ -15,7 +15,7 @@ public static partial class PayloadGenerator
         public OneTimePasswordAuthType Type { get; set; } = OneTimePasswordAuthType.TOTP;
 
         /// <summary>
-        /// The secret key used for OTP generation.
+        /// The Base32-encoded secret key used for OTP generation. Spaces and valid trailing padding are stripped.
         /// </summary>
         public string Secret { get; set; } = null!;
 
@@ -57,7 +57,7 @@ public static partial class PayloadGenerator
         public int? Counter { get; set; }
 
         /// <summary>
-        /// The period in seconds for TOTP (default is 30).
+        /// The positive period in seconds for TOTP (default is 30).
         /// </summary>
         public int? Period { get; set; } = 30;
 
@@ -157,6 +157,10 @@ public static partial class PayloadGenerator
             {
                 throw new InvalidOperationException("Period must be set when using OneTimePasswordAuthType.TOTP");
             }
+            if (Period <= 0)
+            {
+                throw new InvalidOperationException("The TOTP period must be greater than zero.");
+            }
 
             var sb = new StringBuilder("otpauth://totp/");
 
@@ -180,7 +184,17 @@ public static partial class PayloadGenerator
             {
                 throw new InvalidOperationException("Secret must be a filled out base32 encoded string");
             }
-            string strippedSecret = Secret.Replace(" ", "");
+            string suppliedSecret = Secret.Replace(" ", "");
+            string strippedSecret = suppliedSecret.TrimEnd('=');
+            int paddingLength = suppliedSecret.Length - strippedSecret.Length;
+            int remainder = strippedSecret.Length % 8;
+            if (remainder is not (0 or 2 or 4 or 5 or 7) ||
+                (paddingLength != 0 && (remainder == 0 || paddingLength != 8 - remainder)) ||
+                !Regex.IsMatch(strippedSecret, @"\A[A-Za-z2-7]+\z"))
+            {
+                throw new InvalidOperationException("Secret must be a filled out base32 encoded string");
+            }
+
             string? escapedIssuer = null;
             string? escapedLabel = null;
             string? label = null;
