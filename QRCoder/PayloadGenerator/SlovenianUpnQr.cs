@@ -99,7 +99,9 @@ public static partial class PayloadGenerator
             _payerAddress = NormalizeField(payerAddress, 33, nameof(payerAddress));
             _payerPlace = NormalizeField(payerPlace, 33, nameof(payerPlace));
             _amount = FormatAmount(amount);
-            _code = NormalizeField(code.ToUpperInvariant(), 4, nameof(code));
+            _code = code.Trim().ToUpperInvariant();
+            if (!Regex.IsMatch(_code, @"\A[A-Z]{4}\z"))
+                throw new ArgumentException("The purpose code must contain four letters from A to Z.", nameof(code));
             _purpose = NormalizeField(description, 42, nameof(description));
             _deadLine = (deadline == null) ? "" : deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             _recipientIban = NormalizeField(recipientIban, 34, nameof(recipientIban));

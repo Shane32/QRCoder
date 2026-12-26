@@ -63,6 +63,19 @@ public class SlovenianUpnQrTests
         payload.ShouldContain("00000009999\n");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("ABC")]
+    [InlineData("ABCDE")]
+    [InlineData("ABC1")]
+    [InlineData("ABC\u010C")]
+    public void slovenian_upnqr_generator_should_reject_invalid_purpose_codes(string code)
+    {
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.SlovenianUpnQr(
+            "Payer", "Street", "City", "Recipient", "Street", "City",
+            "SI56011006001234567", "Payment", 10, code: code)).ParamName.ShouldBe("code");
+    }
+
     [Fact]
     public void slovenian_upnqr_generator_should_generate_payload_with_custom_code()
     {
