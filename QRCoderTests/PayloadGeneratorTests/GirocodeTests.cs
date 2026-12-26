@@ -6,6 +6,18 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class GirocodeTests
 {
+    [Fact]
+    public void girocode_should_encode_iso8859_10_bytes()
+    {
+        var payload = new PayloadGenerator.Girocode("DE33100205000001194700", "BFSWDE33BER",
+            "\u010Crt \u0100\u014A\u0166\u2015", encoding: PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_10);
+        const string expected = "BCD\n001\n7\nSCT\nBFSWDE33BER\n\u00C8rt \u00C0\u00AF\u00AB\u00BD\nDE33100205000001194700";
+
+        using QRCodeData symbol = QRCodeGenerator.GenerateQrCode(payload);
+        ZXing.Common.DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(symbol), null);
+        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(Encoding.GetEncoding(28591).GetBytes(expected));
+    }
+
     [Theory]
     [InlineData("name", "Payee\nName")]
     [InlineData("purposeOfCreditTransfer", "A\rB")]
