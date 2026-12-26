@@ -52,6 +52,9 @@ public static partial class PayloadGenerator
                 if (end.Kind == DateTimeKind.Utc)
                     dtFormatEnd = "yyyyMMddTHHmmssZ";
             }
+            if ((allDayEvent ? end.Date : end) < (allDayEvent ? start.Date : start))
+                throw new ArgumentException("The event end cannot precede the start.", nameof(end));
+
             _start = start.ToString(dtFormatStart, CultureInfo.InvariantCulture);
             _end = end.ToString(dtFormatEnd, CultureInfo.InvariantCulture);
         }
@@ -83,7 +86,8 @@ public static partial class PayloadGenerator
             vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}{Environment.NewLine}" : "";
             string dateValue = _allDayEvent ? ";VALUE=DATE" : string.Empty;
             vEvent += $"DTSTART{dateValue}:{_start}{Environment.NewLine}";
-            vEvent += $"DTEND{dateValue}:{_end}{Environment.NewLine}";
+            if (_end != _start)
+                vEvent += $"DTEND{dateValue}:{_end}{Environment.NewLine}";
             vEvent += "END:VEVENT";
 
             if (_encoding == EventEncoding.iCalComplete)
