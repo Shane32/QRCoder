@@ -46,6 +46,9 @@ public static partial class PayloadGenerator
             string dtFormatStart = "yyyyMMdd", dtFormatEnd = "yyyyMMdd";
             if (!allDayEvent)
             {
+                if ((start.Kind == DateTimeKind.Utc) != (end.Kind == DateTimeKind.Utc))
+                    throw new ArgumentException("The event start and end must both use UTC or both use floating time.", nameof(end));
+
                 dtFormatStart = dtFormatEnd = "yyyyMMddTHHmmss";
                 if (start.Kind == DateTimeKind.Utc)
                     dtFormatStart = "yyyyMMddTHHmmssZ";

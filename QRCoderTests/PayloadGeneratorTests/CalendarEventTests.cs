@@ -170,4 +170,15 @@ public class CalendarEventTests
         payload.ShouldContain("DTSTART;VALUE=DATE:20260302");
         payload.ShouldContain("DTEND;VALUE=DATE:20260303");
     }
+
+    [Theory]
+    [InlineData(DateTimeKind.Utc, DateTimeKind.Unspecified)]
+    [InlineData(DateTimeKind.Local, DateTimeKind.Utc)]
+    public void calendar_events_reject_mixed_utc_and_floating_times(DateTimeKind startKind, DateTimeKind endKind)
+    {
+        var start = new DateTime(2026, 3, 2, 10, 0, 0, startKind);
+        var end = new DateTime(2026, 3, 2, 11, 0, 0, endKind);
+        ArgumentException error = Should.Throw<ArgumentException>(() => new PayloadGenerator.CalendarEvent("Meeting", null, null, start, end, false));
+        error.ParamName.ShouldBe("end");
+    }
 }
