@@ -2,6 +2,19 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class SlovenianUpnQrTests
 {
+    [Theory]
+    [InlineData("Payer\nName", "Invoice", "OTHR", "payerName")]
+    [InlineData("Payer", "Invoice\r\n12", "OTHR", "description")]
+    [InlineData("Payer", "Invoice", "ABCD\rEF", "code")]
+    public void slovenian_upnqr_generator_should_reject_embedded_line_breaks(string payerName, string description, string code, string parameter)
+    {
+        ArgumentException exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.SlovenianUpnQr(
+            payerName, "Address", "City", "Recipient", "Recipient Address", "Recipient City",
+            "SI56011006001234567", description, 10, code: code));
+
+        exception.ParamName.ShouldBe(parameter);
+    }
+
     [Fact]
     public void slovenian_upnqr_generator_should_generate_payload_simple()
     {

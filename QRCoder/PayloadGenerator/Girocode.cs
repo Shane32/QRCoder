@@ -10,6 +10,7 @@ public static partial class PayloadGenerator
         //Keep in mind, that the ECC level has to be set to "M" when generating a Girocode!
         //Girocode specification: http://www.europeanpaymentscouncil.eu/index.cfm/knowledge-bank/epc-documents/quick-response-code-guidelines-to-enable-data-capture-for-the-initiation-of-a-sepa-credit-transfer/epc069-12-quick-response-code-guidelines-to-enable-data-capture-for-the-initiation-of-a-sepa-credit-transfer1/
 
+        private static readonly char[] _lineBreakCharacters = { '\r', '\n' };
         private readonly string _br = "\n";
         private readonly string _iban, _bic, _name, _purposeOfCreditTransfer, _remittanceInformation, _messageToGirocodeUser;
         private readonly decimal? _amount;
@@ -65,6 +66,10 @@ public static partial class PayloadGenerator
             if (!IsValidBic(bic, _version == GirocodeVersion.Version1))
                 throw new GirocodeException("The BIC entered isn't valid.");
             _bic = bic?.Replace(" ", "").ToUpperInvariant() ?? string.Empty;
+            RejectLineBreaks(name, nameof(name));
+            RejectLineBreaks(purposeOfCreditTransfer, nameof(purposeOfCreditTransfer));
+            RejectLineBreaks(remittanceInformation, nameof(remittanceInformation));
+            RejectLineBreaks(messageToGirocodeUser, nameof(messageToGirocodeUser));
             if (name.Length > 70)
                 throw new GirocodeException("(Payee-)Name must be shorter than 71 chars.");
             _name = name;
@@ -85,6 +90,12 @@ public static partial class PayloadGenerator
             if (messageToGirocodeUser.Length > 70)
                 throw new GirocodeException("Message to the Girocode-User reader texts have to be shorter than 71 chars.");
             _messageToGirocodeUser = messageToGirocodeUser;
+        }
+
+        private static void RejectLineBreaks(string value, string paramName)
+        {
+            if (value.IndexOfAny(_lineBreakCharacters) >= 0)
+                throw new GirocodeException($"The {paramName} field must not contain a line break.");
         }
 
         /// <summary>
