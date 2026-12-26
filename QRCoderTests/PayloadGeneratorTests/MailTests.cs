@@ -127,7 +127,7 @@ public class MailTests
     }
 
     [Fact]
-    public void mail_should_escape_input_SMTP()
+    public void smtp_preserves_colons_in_the_message_body()
     {
         string receiver = "john@doe.com";
         string subject = "A test mail";
@@ -136,6 +136,21 @@ public class MailTests
 
         var generator = new PayloadGenerator.Mail(receiver, subject, message, encoding);
 
-        generator.ToString().ShouldBe("SMTP:john@doe.com:A test mail:Just see\\: if it works!");
+        string payload = generator.ToString();
+        payload.ShouldBe("SMTP:john@doe.com:A test mail:Just see: if it works!");
+
+        var result = new ZXing.Result(payload, null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.EmailAddressParsedResult parsed = ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.EmailAddressParsedResult>();
+        parsed.Subject.ShouldBe(subject);
+        parsed.Body.ShouldBe(message);
+    }
+
+    [Theory]
+    [InlineData("john@doe.com", "A:B", "subject")]
+    [InlineData("john@[IPv6:2001:db8::1]", "Subject", "mailReceiver")]
+    public void smtp_rejects_colons_in_fields_before_the_body(string receiver, string subject, string parameter)
+    {
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.Mail(receiver, subject, encoding: PayloadGenerator.Mail.MailEncoding.SMTP))
+            .ParamName.ShouldBe(parameter);
     }
 }
