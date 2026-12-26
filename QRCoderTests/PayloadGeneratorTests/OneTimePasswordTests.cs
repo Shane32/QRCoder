@@ -498,17 +498,20 @@ public class OneTimePasswordTests
         pg.ToString().ShouldBe("otpauth://totp/Google:test%40google.com?secret=pwq65q55&issuer=Google&period=3600");
     }
 
-    [Fact]
-    public void one_time_password_generator_totp_with_large_digits()
+    [Theory]
+    [InlineData(5)]
+    [InlineData(10)]
+    public void one_time_password_generator_should_throw_with_unsupported_digits(int digits)
     {
         var pg = new PayloadGenerator.OneTimePassword
         {
             Secret = "pwq6 5q55",
             Issuer = "Google",
             Label = "test@google.com",
-            Digits = 10,
+            Digits = digits,
         };
 
-        pg.ToString().ShouldBe("otpauth://totp/Google:test%40google.com?secret=pwq65q55&issuer=Google&digits=10");
+        Should.Throw<InvalidOperationException>(() => pg.ToString())
+            .Message.ShouldBe("OTP digits must be 6, 7, or 8.");
     }
 }

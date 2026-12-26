@@ -47,7 +47,7 @@ public static partial class PayloadGenerator
         public string? Label { get; set; }
 
         /// <summary>
-        /// The number of digits in the OTP (default is 6).
+        /// The number of digits in the OTP (6, 7, or 8, with 6 as the default). Seven digits require a compatible authenticator.
         /// </summary>
         public int Digits { get; set; } = 6;
 
@@ -231,6 +231,11 @@ public static partial class PayloadGenerator
             if (AuthAlgorithm != OneTimePasswordAuthAlgorithm.SHA1)
             {
                 sb.AppendInvariant($"&algorithm={AuthAlgorithm}");
+            }
+
+            if (Digits is < 6 or > 8)
+            {
+                throw new InvalidOperationException("OTP digits must be 6, 7, or 8.");
             }
 
             if (Digits != 6)
