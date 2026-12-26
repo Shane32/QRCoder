@@ -175,4 +175,21 @@ public class WiFiTests
         ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.WifiParsedResult>()
             .Ssid.ShouldBe(" Network ");
     }
+
+    [Theory]
+    [InlineData(PayloadGenerator.WiFi.Authentication.WEP)]
+    [InlineData(PayloadGenerator.WiFi.Authentication.WPA)]
+    [InlineData(PayloadGenerator.WiFi.Authentication.WPA2)]
+    public void wifi_rejects_an_empty_password_for_secured_networks(PayloadGenerator.WiFi.Authentication authentication)
+    {
+        ArgumentException error = Should.Throw<ArgumentException>(() => new PayloadGenerator.WiFi("Network", "", authentication));
+        error.ParamName.ShouldBe("password");
+    }
+
+    [Fact]
+    public void wifi_allows_an_empty_password_for_open_networks()
+    {
+        var generator = new PayloadGenerator.WiFi("Network", "", PayloadGenerator.WiFi.Authentication.nopass);
+        generator.ToString().ShouldBe("WIFI:T:nopass;S:Network;P:;;");
+    }
 }

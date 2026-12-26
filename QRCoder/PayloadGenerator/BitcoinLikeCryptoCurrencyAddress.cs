@@ -23,6 +23,7 @@ public static partial class PayloadGenerator
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>           
         /// <exception cref="ArgumentException">Thrown when a Bitcoin Cash address in CashAddr format mixes uppercase and lowercase letters.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative, is not finite, or is positive but too small to round to one atomic unit.</exception>
         public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label = null, string? message = null)
         {
             _currencyType = currencyType;
@@ -40,6 +41,11 @@ public static partial class PayloadGenerator
                 _message = Uri.EscapeDataString(message);
             }
 
+            if (amount.HasValue && (double.IsNaN(amount.Value) || double.IsInfinity(amount.Value) ||
+                amount.Value < 0 || amount is > 0 and < 0.000000005))
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite, nonnegative, and large enough to represent an atomic unit when positive.");
+            }
             _amount = amount;
         }
 

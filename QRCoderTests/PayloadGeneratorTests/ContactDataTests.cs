@@ -426,4 +426,53 @@ public class ContactDataTests
         ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
             .Title.ShouldBeNull();
     }
+
+    [Theory]
+    [InlineData("", "")]
+    [InlineData(" ", "\t")]
+    public void mecard_rejects_a_blank_contact_name(string firstName, string lastName)
+    {
+        ArgumentException error = Should.Throw<ArgumentException>(() =>
+            new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, firstName, lastName, phone: "5550100"));
+        error.ParamName.ShouldBe("firstname");
+    }
+
+    [Fact]
+    public void mecard_with_one_name_is_recognized_by_zxing()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, "", "Doe");
+        var result = new ZXing.Result(generator.ToString(), null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
+            .Names.ShouldHaveSingleItem().ShouldBe("Doe");
+    }
+
+    [Fact]
+    public void vcard21_declares_utf8_for_single_line_non_ascii_text()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard21,
+            "José", "Test", note: "Café");
+
+        string payload = generator.ToString();
+        payload.ShouldContain("N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Test;Jos=C3=A9;;;\r\n");
+        payload.ShouldContain("FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Jos=C3=A9=20Test\r\n");
+        payload.ShouldContain("NOTE;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Caf=C3=A9\r\n");
+
+        var result = new ZXing.Result(payload, null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
+            .Names.ShouldHaveSingleItem().ShouldBe("José Test");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3)]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4)]
+    public void vcard_folds_long_content_lines_without_splitting_unicode(PayloadGenerator.ContactData.ContactOutputType outputType)
+    {
+        string prefix = new string('a', 69);
+        string note = prefix + "é" + new string('b', 70) + "😀";
+        var generator = new PayloadGenerator.ContactData(outputType, "Jane", "Doe", note: note);
+
+        string payload = generator.ToString();
+        payload.ShouldContain($"NOTE:{prefix}\r\n é{new string('b', 70)}\r\n 😀\r\n");
+        Regex.Split(payload, "\r\n").ShouldAllBe(line => Encoding.UTF8.GetByteCount(line) <= 75);
+    }
 }

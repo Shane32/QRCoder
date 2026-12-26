@@ -83,7 +83,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART;VALUE=DATE:20160103{Environment.NewLine}DTEND;VALUE=DATE:20160103{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART;VALUE=DATE:20160103{Environment.NewLine}END:VEVENT");
     }
 
     [Theory]
@@ -183,5 +183,24 @@ public class CalendarEventTests
 
         decoded.Text.ShouldBe(generator.ToString());
         decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(Encoding.UTF8.GetBytes(generator.ToString()));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void calendar_events_reject_an_end_before_the_start(bool allDay)
+    {
+        var start = new DateTime(2026, 3, 2);
+        ArgumentException error = Should.Throw<ArgumentException>(() =>
+            new PayloadGenerator.CalendarEvent("Meeting", null, null, start, start.AddDays(-1), allDay));
+        error.ParamName.ShouldBe("end");
+    }
+
+    [Fact]
+    public void calendar_events_omit_an_end_at_the_same_serialized_time()
+    {
+        var start = new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc);
+        var generator = new PayloadGenerator.CalendarEvent("Reminder", null, null, start, start.AddMilliseconds(100), false);
+        generator.ToString().ShouldNotContain("DTEND");
     }
 }

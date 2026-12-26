@@ -23,6 +23,17 @@ public static partial class PayloadGenerator
         /// </summary>
         /// <returns>The URL payload as a string, ensuring it starts with "http://" if no protocol is specified.</returns>
         public override string ToString()
-            => !_url.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? $"http://{_url}" : _url;
+        {
+            if (_url.StartsWith("//", StringComparison.Ordinal))
+                return $"http:{_url}";
+
+            int schemeEnd = _url.IndexOf(':');
+            // Prefer a bare host and port when the text after the colon is a port number.
+            if (schemeEnd > 0 && Uri.CheckSchemeName(_url.Substring(0, schemeEnd))
+                && !Regex.IsMatch(_url, @"\A[^:/?#]+:[0-9]+(?:[/?#]|\z)"))
+                return _url;
+
+            return $"http://{_url}";
+        }
     }
 }
