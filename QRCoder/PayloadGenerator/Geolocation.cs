@@ -14,14 +14,29 @@ public static partial class PayloadGenerator
         /// Initializes a new instance of the <see cref="Geolocation"/> class.
         /// Supports raw location (GEO encoding) or Google Maps link (GoogleMaps encoding).
         /// </summary>
-        /// <param name="latitude">Latitude with . as splitter.</param>
-        /// <param name="longitude">Longitude with . as splitter.</param>
+        /// <param name="latitude">Decimal latitude from -90 to 90 degrees.</param>
+        /// <param name="longitude">Decimal longitude from -180 to 180 degrees.</param>
         /// <param name="encoding">Encoding type - GEO or GoogleMaps.</param>
         public Geolocation(string latitude, string longitude, GeolocationEncoding encoding = GeolocationEncoding.GEO)
         {
-            _latitude = latitude.Replace(",", ".");
-            _longitude = longitude.Replace(",", ".");
+            _latitude = NormalizeCoordinate(latitude, 90, nameof(latitude));
+            _longitude = NormalizeCoordinate(longitude, 180, nameof(longitude));
             _encoding = encoding;
+        }
+
+        private static string NormalizeCoordinate(string value, int maximum, string parameterName)
+        {
+            string coordinate = value.Replace(',', '.');
+            Match match = Regex.Match(coordinate, @"\A(?<whole>-?[0-9]+)(?:\.(?<fraction>[0-9]+))?\z");
+            if (!match.Success)
+                throw new ArgumentException("Expected a decimal coordinate.", parameterName);
+
+            if (!int.TryParse(match.Groups["whole"].Value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int whole)
+                || whole < -maximum || whole > maximum
+                || (Math.Abs(whole) == maximum && match.Groups["fraction"].Value.Trim('0').Length != 0))
+                throw new ArgumentOutOfRangeException(parameterName, value, $"The coordinate must be between -{maximum} and {maximum} degrees.");
+
+            return coordinate;
         }
 
         /// <summary>
