@@ -76,6 +76,19 @@ public class ShadowSocksConfigTests
             .ShouldBe("ss://YmYtY2ZiOnRlc3Q@192.168.100.1:8888/?plugin=obfs-local%3Bobfs%3Dhttp%3Bobfs-host%3Dgoogle.com");
     }
 
+    [Theory]
+    [InlineData("2001:db8::1")]
+    [InlineData("[2001:db8::1]")]
+    public void shadowsocks_generator_should_bracket_ipv6_once(string host)
+    {
+        var generator = new PayloadGenerator.ShadowSocksConfig(host, 8888, "test",
+            PayloadGenerator.ShadowSocksConfig.Method.Aes128Gcm, "obfs-local", null);
+
+        string payload = generator.ToString();
+        payload.ShouldBe("ss://YWVzLTEyOC1nY206dGVzdA@[2001:db8::1]:8888/?plugin=obfs-local");
+        new Uri(payload).HostNameType.ShouldBe(UriHostNameType.IPv6);
+    }
+
     [Fact]
     public void shadowsocks_generator_should_encode_plugin_options_once()
     {
