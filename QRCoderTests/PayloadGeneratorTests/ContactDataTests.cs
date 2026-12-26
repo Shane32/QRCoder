@@ -427,6 +427,25 @@ public class ContactDataTests
             .Title.ShouldBeNull();
     }
 
+    [Theory]
+    [InlineData("", "")]
+    [InlineData(" ", "\t")]
+    public void mecard_rejects_a_blank_contact_name(string firstName, string lastName)
+    {
+        ArgumentException error = Should.Throw<ArgumentException>(() =>
+            new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, firstName, lastName, phone: "5550100"));
+        error.ParamName.ShouldBe("firstname");
+    }
+
+    [Fact]
+    public void mecard_with_one_name_is_recognized_by_zxing()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, "", "Doe");
+        var result = new ZXing.Result(generator.ToString(), null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
+            .Names.ShouldHaveSingleItem().ShouldBe("Doe");
+    }
+
     [Fact]
     public void vcard21_declares_utf8_for_single_line_non_ascii_text()
     {

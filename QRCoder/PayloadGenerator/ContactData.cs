@@ -105,6 +105,9 @@ public static partial class PayloadGenerator
 
             if (outputType == ContactOutputType.MeCard)
             {
+                if (firstname.IsNullOrWhiteSpace() && lastname.IsNullOrWhiteSpace())
+                    throw new ArgumentException("MeCard requires a first name or a last name.", nameof(firstname));
+
                 RejectLineBreaks(firstname, nameof(firstname));
                 RejectLineBreaks(lastname, nameof(lastname));
                 RejectLineBreaks(nickname, nameof(nickname));
