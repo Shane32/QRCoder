@@ -57,7 +57,7 @@ public static partial class PayloadGenerator
         public int? Counter { get; set; }
 
         /// <summary>
-        /// The period in seconds for TOTP (default is 30).
+        /// The positive period in seconds for TOTP (default is 30).
         /// </summary>
         public int? Period { get; set; } = 30;
 
@@ -156,6 +156,10 @@ public static partial class PayloadGenerator
             if (Period == null)
             {
                 throw new InvalidOperationException("Period must be set when using OneTimePasswordAuthType.TOTP");
+            }
+            if (Period <= 0)
+            {
+                throw new InvalidOperationException("The TOTP period must be greater than zero.");
             }
 
             var sb = new StringBuilder("otpauth://totp/");
