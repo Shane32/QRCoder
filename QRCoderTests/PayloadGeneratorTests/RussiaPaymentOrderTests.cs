@@ -4,6 +4,17 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class RussiaPaymentOrderTests
 {
+    [Theory]
+    [InlineData("text")]
+    [InlineData("-25")]
+    [InlineData("1.25")]
+    [InlineData("12 50")]
+    public void russia_payment_order_rejects_non_integer_additional_amounts(string value)
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
+        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => fields.AddAmount = value);
+    }
+
     [Fact]
     public void russiapayment_generator_can_generate_payload_mandatory_fields()
     {
