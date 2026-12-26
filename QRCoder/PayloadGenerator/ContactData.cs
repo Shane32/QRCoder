@@ -58,7 +58,7 @@ public static partial class PayloadGenerator
         /// <param name="addressOrder">The address order format to use.</param>
         /// <param name="note">Memo text / notes.</param>
         /// <param name="org">Organization/Company.</param>
-        /// <param name="orgTitle">Organization/Company Title.</param>
+        /// <param name="orgTitle">Organization/company title. MeCard writes this as an extension that some readers ignore.</param>
         /// <exception cref="ArgumentException">A phone number or website contains a line break, or, for MeCard output, a field other than the note or address contains a line break.</exception>
         public ContactData(ContactOutputType outputType, string firstname, string lastname, string? nickname = null, string? phone = null, string? mobilePhone = null, string? workPhone = null, string? email = null, DateTime? birthday = null, string? website = null, string? street = null, string? houseNumber = null, string? city = null, string? zipCode = null, string? country = null, string? note = null, string? stateRegion = null, AddressOrder addressOrder = AddressOrder.Default, string? org = null, string? orgTitle = null)
             : this(outputType, firstname, lastname, nickname, phone, mobilePhone, workPhone, email, birthday, website, street, houseNumber, city, zipCode, country, note, stateRegion, addressOrder, org, orgTitle, AddressType.HomePreferred)
@@ -87,7 +87,7 @@ public static partial class PayloadGenerator
         /// <param name="addressOrder">The address order format to use.</param>
         /// <param name="note">Memo text / notes.</param>
         /// <param name="org">Organization/Company.</param>
-        /// <param name="orgTitle">Organization/Company Title.</param>
+        /// <param name="orgTitle">Organization/company title. MeCard writes this as an extension that some readers ignore.</param>
         /// <param name="addressType">The address type (Home, Work, HomePreferred, or WorkPreferred).</param>
         /// <exception cref="ArgumentException">A phone number or website contains a line break, or, for MeCard output, a field other than the note or address contains a line break.</exception>
         public ContactData(ContactOutputType outputType, string firstname, string lastname, string? nickname, string? phone, string? mobilePhone, string? workPhone, string? email, DateTime? birthday, string? website, string? street, string? houseNumber, string? city, string? zipCode, string? country, string? note, string? stateRegion, AddressOrder addressOrder, string? org, string? orgTitle, AddressType addressType)
