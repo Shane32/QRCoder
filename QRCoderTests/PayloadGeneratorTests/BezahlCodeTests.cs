@@ -4,6 +4,19 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class BezahlCodeTests
 {
+    [Theory]
+    [InlineData("", "", "", "")]
+    [InlineData("001194700", "10020500", "DE33100205000001194700", "BFSWDE33BER")]
+    [InlineData("001194700", "10020500", "DE33100205000001194700", "")]
+    [InlineData("001194700", "", "DE33100205000001194700", "BFSWDE33BER")]
+    public void bezahlcode_contact_v2_requires_exactly_one_account_pair(string account, string bnc, string iban, string bic)
+    {
+        Should.Throw<BezahlCodeException>(() => new PayloadGenerator.BezahlCode(
+            AuthorityType.contact_v2, "Payee", account, bnc, iban, bic));
+        Should.Throw<BezahlCodeException>(() => new PayloadGenerator.BezahlCode(
+            AuthorityType.contact_v2, "Payee", account, bnc, iban, bic, 0m));
+    }
+
     [Fact]
     public void bezahlcode_generator_can_generate_payload_singlepayment_minimal()
     {
