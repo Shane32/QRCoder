@@ -61,6 +61,8 @@ public static partial class PayloadGenerator
 
             _currency = currency;
             _requestedDateOfPayment = requestedDateOfPayment;
+            if (!creditor.IsStructuredAddress || debitor is { IsStructuredAddress: false })
+                throw new SwissQrCodeException("Swiss QR bills require structured creditor and debtor addresses.");
             _debitor = debitor;
 
             if (iban.IsQrIban && reference.RefType != Reference.ReferenceType.QRR)
@@ -419,6 +421,8 @@ public static partial class PayloadGenerator
             private readonly string _name, _zipCode, _city, _country;
             private readonly string? _streetOrAddressline1, _houseNumberOrAddressline2;
             private readonly AddressType _adrType;
+
+            internal bool IsStructuredAddress => _adrType == AddressType.StructuredAddress;
 
             /// <summary>
             /// Contact type. Can be used for payee, ultimate payee, etc. with address in structured mode (S).

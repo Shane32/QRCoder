@@ -699,19 +699,19 @@ public class SwissQrCodeTests
         exception.Message.ShouldBe("Country must be a valid \"two letter\" country code as defined by ISO 3166-1, but it isn't.");
     }
 
-    [Fact]
-    public void swissqrcode_generator_should_generate_with_combined_address_type()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void swissqrcode_generator_rejects_combined_creditor_and_debtor_addresses(bool combinedCreditor)
     {
-        var contactGeneral = PayloadGenerator.SwissQrCode.Contact.WithCombinedAddress("John Doe", "CH", "Parlamentsgebäude 1", "3003 Bern");
-        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2430043000000789012", PayloadGenerator.SwissQrCode.Iban.IbanType.QrIban);
-        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR, "990005000000000320071012303", ReferenceTextType.QrReference);
-        PayloadGenerator.SwissQrCode.Currency currency = PayloadGenerator.SwissQrCode.Currency.CHF;
+        var structured = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("Payee", "3003", "Bern", "CH");
+        var combined = PayloadGenerator.SwissQrCode.Contact.WithCombinedAddress("Payee", "CH", "Parlamentsgebäude 1", "3003 Bern");
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
 
-        var generator = new PayloadGenerator.SwissQrCode(iban, currency, contactGeneral, reference);
-
-        generator
-            .ToString()
-            .ShouldBe("SPC\r\n0200\r\n1\r\nCH2430043000000789012\r\nK\r\nJohn Doe\r\nParlamentsgebäude 1\r\n3003 Bern\r\n\r\n\r\nCH\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\nCHF\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\nQRR\r\n990005000000000320071012303\r\n\r\nEPD");
+        Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(
+            iban, PayloadGenerator.SwissQrCode.Currency.CHF, combinedCreditor ? combined : structured, reference,
+            debitor: combinedCreditor ? structured : combined));
     }
 
     [Fact]
