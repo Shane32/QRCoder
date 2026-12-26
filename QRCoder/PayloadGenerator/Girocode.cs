@@ -128,7 +128,12 @@ public static partial class PayloadGenerator
         private string EncodingName => _encoding.ToString().Replace("_", "-");
 
         internal byte[] ToBytes()
-            => Encoding.GetEncoding(EncodingName).GetBytes(ToString());
+        {
+            byte[] bytes = Encoding.GetEncoding(EncodingName).GetBytes(ToString());
+            if (bytes.Length > 331)
+                throw new GirocodeException("A Girocode must not exceed 331 bytes.");
+            return bytes;
+        }
 
         /// <summary>
         /// Defines the Girocode version.
