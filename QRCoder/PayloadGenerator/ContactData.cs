@@ -381,9 +381,9 @@ public static partial class PayloadGenerator
             {
                 AddressType.Home => "home",
                 AddressType.Work => "work",
-                AddressType.HomePreferred => "home,pref",
-                AddressType.WorkPreferred => "work,pref",
-                _ => "home,pref"
+                AddressType.HomePreferred => "home;PREF=1",
+                AddressType.WorkPreferred => "work;PREF=1",
+                _ => "home;PREF=1"
             };
         }
 
