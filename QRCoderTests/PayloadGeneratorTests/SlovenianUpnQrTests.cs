@@ -430,6 +430,29 @@ public class SlovenianUpnQrTests
         payload.ShouldContain("SI12\n");
     }
 
+    [Theory]
+    [InlineData(25000000.00, "02500000000")]
+    [InlineData(999999999.99, "99999999999")]
+    public void slovenian_upnqr_generator_should_preserve_large_amounts(double amount, string encodedAmount)
+    {
+        var generator = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "Recipient", "Street", "City", "SI56011006001234567", "Payment", amount);
+
+        generator.ToString().Split('\n')[8].ShouldBe(encodedAmount);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1000000000.00)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void slovenian_upnqr_generator_should_reject_amounts_that_do_not_fit(double amount)
+    {
+        Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "Recipient", "Street", "City", "SI56011006001234567", "Payment", amount)).ParamName.ShouldBe("amount");
+    }
+
     [Fact]
     public void slovenian_upnqr_generator_should_round_amount_correctly()
     {
