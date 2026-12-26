@@ -13,6 +13,7 @@ public static partial class PayloadGenerator
         //    - (en) https://www.paymentstandards.ch/dam/downloads/ig-qr-bill-en.pdf
         //Changes between version 1.0 and 2.0: https://www.paymentstandards.ch/dam/downloads/change-documentation-qrr-de.pdf
 
+        private static readonly char[] _lineBreakCharacters = { '\r', '\n' };
         private readonly string _br = "\r\n";
         private readonly string? _alternativeProcedure1, _alternativeProcedure2;
         private readonly Iban _iban;
@@ -68,11 +69,18 @@ public static partial class PayloadGenerator
 
             if (alternativeProcedure1 != null && alternativeProcedure1.Length > 100)
                 throw new SwissQrCodeException("Alternative procedure information block 1 must be shorter than 101 chars.");
+            if (ContainsLineBreak(alternativeProcedure1))
+                throw new SwissQrCodeException("Alternative procedure information block 1 must not contain line breaks.");
             _alternativeProcedure1 = alternativeProcedure1;
             if (alternativeProcedure2 != null && alternativeProcedure2.Length > 100)
                 throw new SwissQrCodeException("Alternative procedure information block 2 must be shorter than 101 chars.");
+            if (ContainsLineBreak(alternativeProcedure2))
+                throw new SwissQrCodeException("Alternative procedure information block 2 must not contain line breaks.");
             _alternativeProcedure2 = alternativeProcedure2;
         }
+
+        private static bool ContainsLineBreak(string? value)
+            => value != null && value.IndexOfAny(_lineBreakCharacters) >= 0;
 
         /// <summary>
         /// Represents additional information for the SwissQrCode.
@@ -90,6 +98,10 @@ public static partial class PayloadGenerator
             {
                 if (((unstructuredMessage != null ? unstructuredMessage.Length : 0) + (billInformation != null ? billInformation.Length : 0)) > 140)
                     throw new SwissQrCodeAdditionalInformationException("Unstructured message and bill information must be shorter than 141 chars in total/combined.");
+                if (ContainsLineBreak(unstructuredMessage))
+                    throw new SwissQrCodeAdditionalInformationException("Unstructured message must not contain line breaks.");
+                if (ContainsLineBreak(billInformation))
+                    throw new SwissQrCodeAdditionalInformationException("Bill information must not contain line breaks.");
                 _unstructuredMessage = unstructuredMessage;
                 _billInformation = billInformation;
                 Trailer = "EPD";
@@ -98,12 +110,12 @@ public static partial class PayloadGenerator
             /// <summary>
             /// Gets the unstructured message.
             /// </summary>
-            public string? UnstructureMessage => !string.IsNullOrEmpty(_unstructuredMessage) ? _unstructuredMessage!.Replace("\n", "") : null;
+            public string? UnstructureMessage => string.IsNullOrEmpty(_unstructuredMessage) ? null : _unstructuredMessage;
 
             /// <summary>
             /// Gets the bill information.
             /// </summary>
-            public string? BillInformation => !string.IsNullOrEmpty(_billInformation) ? _billInformation!.Replace("\n", "") : null;
+            public string? BillInformation => string.IsNullOrEmpty(_billInformation) ? null : _billInformation;
 
             /// <summary>
             /// Gets the trailer.
@@ -177,6 +189,8 @@ public static partial class PayloadGenerator
                     throw new SwissQrCodeReferenceException("QR-references is invalid. Checksum error.");
                 if (referenceTextType == ReferenceTextType.CreditorReferenceIso11649 && reference != null && (reference.Length > 25))
                     throw new SwissQrCodeReferenceException("Creditor references (ISO 11649) have to be shorter than 26 chars.");
+                if (ContainsLineBreak(reference))
+                    throw new SwissQrCodeReferenceException("Reference text must not contain line breaks.");
 
                 _reference = reference;
             }
@@ -189,7 +203,7 @@ public static partial class PayloadGenerator
             /// <summary>
             /// Gets the reference text.
             /// </summary>
-            public string? ReferenceText => !string.IsNullOrEmpty(_reference) ? _reference!.Replace("\n", "") : null;
+            public string? ReferenceText => string.IsNullOrEmpty(_reference) ? null : _reference;
 
             /// <summary>
             /// Reference type. When using a QR-IBAN you have to use either "QRR" or "SCOR".
@@ -590,15 +604,15 @@ public static partial class PayloadGenerator
             //AddInf "logical" element
             swissQrCodePayload.AppendInvariant($"{(!string.IsNullOrEmpty(_additionalInformation.UnstructureMessage) ? _additionalInformation.UnstructureMessage : string.Empty)}{_br}"); //Ustrd
             swissQrCodePayload.AppendInvariant($"{_additionalInformation.Trailer}{_br}"); //Trailer
-            // Bugfix PR #399 If BillInformation is empty, insert no linebreak
-            if (!string.IsNullOrEmpty(_additionalInformation.BillInformation))
+            // SIX section 4.1.4 allows additional fields to be omitted only at the end.
+            if (_additionalInformation.BillInformation != null || !string.IsNullOrEmpty(_alternativeProcedure1) || !string.IsNullOrEmpty(_alternativeProcedure2))
                 swissQrCodePayload.AppendInvariant($"{_additionalInformation.BillInformation}{_br}"); //StrdBkgInf
 
             //AltPmtInf "logical" element
             if (!string.IsNullOrEmpty(_alternativeProcedure1))
-                swissQrCodePayload.AppendInvariant($"{_alternativeProcedure1!.Replace("\n", "")}{_br}"); //AltPmt
+                swissQrCodePayload.AppendInvariant($"{_alternativeProcedure1}{_br}"); //AltPmt
             if (!string.IsNullOrEmpty(_alternativeProcedure2))
-                swissQrCodePayload.AppendInvariant($"{_alternativeProcedure2!.Replace("\n", "")}{_br}"); //AltPmt
+                swissQrCodePayload.AppendInvariant($"{_alternativeProcedure2}{_br}"); //AltPmt
 
             string result = swissQrCodePayload.ToString();
 
