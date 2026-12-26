@@ -202,6 +202,7 @@ public class SvgQRCode : AbstractQRCode, IDisposable
                 string rawLogo = (string)logo.GetRawLogo();
                 var svg = System.Xml.Linq.XDocument.Parse(rawLogo);
                 svg.DocumentType?.Remove(); // A DOCTYPE is not allowed inside another element
+                AddMissingViewBox(svg.Root!); // Must run before the logo's own size is replaced below
                 svg.Root!.SetAttributeValue("x", CleanSvgVal(logoAttr!.Value.X));
                 svg.Root.SetAttributeValue("y", CleanSvgVal(logoAttr.Value.Y));
                 svg.Root.SetAttributeValue("width", CleanSvgVal(logoAttr.Value.Width));
@@ -302,6 +303,59 @@ public class SvgQRCode : AbstractQRCode, IDisposable
         float imgPosX = viewBox.Width / 2f - imgWidth / 2f;
         float imgPosY = viewBox.Height / 2f - imgHeight / 2f;
         return new RectangleF(imgPosX, imgPosY, imgWidth, imgHeight);
+    }
+
+    /// <summary>
+    /// Adds a viewBox based on the logo's own width and height if it has none. Without a viewBox,
+    /// changing the size of an SVG element crops its content instead of scaling it.
+    /// </summary>
+    private static void AddMissingViewBox(System.Xml.Linq.XElement svgRoot)
+    {
+        if (svgRoot.Attribute("viewBox") == null
+            && TryParseSvgLength(svgRoot.Attribute("width")?.Value, out float width)
+            && TryParseSvgLength(svgRoot.Attribute("height")?.Value, out float height))
+        {
+            svgRoot.SetAttributeValue("viewBox", $"0 0 {CleanSvgVal(width)} {CleanSvgVal(height)}");
+        }
+    }
+
+    /// <summary>
+    /// Converts an absolute SVG length, such as "48", "48px" or "10mm", to pixels.
+    /// Returns false for missing, relative (e.g. "100%") and non-positive lengths.
+    /// </summary>
+    private static bool TryParseSvgLength(string? value, out float pixels)
+    {
+        pixels = 0;
+        if (value == null)
+            return false;
+
+        string number = value.Trim();
+        float pixelsPerUnit = 1;
+        if (number.Length > 2)
+        {
+            // CSS defines 1in as 96px
+            float? unit = number.Substring(number.Length - 2).ToLowerInvariant() switch
+            {
+                "px" => 1f,
+                "pt" => 96 / 72f,
+                "pc" => 16f,
+                "mm" => 96 / 25.4f,
+                "cm" => 96 / 2.54f,
+                "in" => 96f,
+                _ => null,
+            };
+            if (unit != null)
+            {
+                pixelsPerUnit = unit.Value;
+                number = number.Substring(0, number.Length - 2);
+            }
+        }
+
+        if (!float.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed))
+            return false;
+
+        pixels = parsed * pixelsPerUnit;
+        return pixels > 0 && !float.IsInfinity(pixels);
     }
 
     //Clean double values for international use/formats
