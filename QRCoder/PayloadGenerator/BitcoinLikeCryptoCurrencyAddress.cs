@@ -72,8 +72,11 @@ public static partial class PayloadGenerator
         public override string ToString()
         {
             string? query = null;
+            bool isBitcoinTestnet = _currencyType == BitcoinLikeCryptoCurrencyType.Bitcoin &&
+                _address?.StartsWith("tb1", StringComparison.OrdinalIgnoreCase) == true;
 
             var queryValues = new KeyValuePair<string, string?>[]{
+              new KeyValuePair<string, string?>("tb", isBitcoinTestnet ? Uri.EscapeDataString(_address!) : null),
               new KeyValuePair<string, string?>("label", _label),
               new KeyValuePair<string, string?>("message", _message),
               new KeyValuePair<string, string?>("amount", _amount.HasValue ? _amount.Value.ToString("#.########", CultureInfo.InvariantCulture) : null)
@@ -88,7 +91,7 @@ public static partial class PayloadGenerator
             }
 
 #pragma warning disable CA2263 // Generic Enum.GetName is unavailable on legacy targets.
-            return $"{Enum.GetName(typeof(BitcoinLikeCryptoCurrencyType), _currencyType)!.ToLowerInvariant()}:{_address}{query}";
+            return $"{Enum.GetName(typeof(BitcoinLikeCryptoCurrencyType), _currencyType)!.ToLowerInvariant()}:{(isBitcoinTestnet ? null : _address)}{query}";
 #pragma warning restore CA2263
         }
 

@@ -2,6 +2,16 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class BitcoinAddressTests
 {
+    [Theory]
+    [InlineData("tb1qghfhmd4zh7ncpmxl3qzhmq566jk8ckq4gafnmq")]
+    [InlineData("TB1QGHFHMD4ZH7NCPMXL3QZHMQ566JK8CKQ4GAFNMQ")]
+    public void bitcoin_address_generator_emits_testnet_segwit_in_tb_parameter(string address)
+    {
+        var generator = new PayloadGenerator.BitcoinAddress(address, .123, label: "Test payment");
+
+        generator.ToString().ShouldBe($"bitcoin:?tb={address}&label=Test%20payment&amount=.123");
+    }
+
     [Fact]
     public void bitcoin_address_generator_can_generate_address()
     {
