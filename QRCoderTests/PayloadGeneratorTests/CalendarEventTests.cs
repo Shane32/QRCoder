@@ -171,6 +171,20 @@ public class CalendarEventTests
         payload.ShouldContain("DTEND;VALUE=DATE:20260303");
     }
 
+    [Fact]
+    public void complete_calendar_qr_payload_uses_utf8()
+    {
+        var start = new DateTime(2026, 3, 2);
+        var generator = new PayloadGenerator.CalendarEvent("Café", null, null, start, start.AddDays(1), true,
+            PayloadGenerator.CalendarEvent.EventEncoding.iCalComplete);
+
+        using QRCodeData qr = QRCodeGenerator.GenerateQrCode(generator);
+        ZXing.Common.DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qr), null);
+
+        decoded.Text.ShouldBe(generator.ToString());
+        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(Encoding.UTF8.GetBytes(generator.ToString()));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
