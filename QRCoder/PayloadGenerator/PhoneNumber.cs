@@ -12,9 +12,10 @@ public static partial class PayloadGenerator
         /// <summary>
         /// Initializes a new instance of the <see cref="PhoneNumber"/> class.
         /// </summary>
-        /// <param name="number">Phone number of the receiver.</param>
+        /// <param name="number">Global phone number, or a local number with a phone-context parameter.</param>
         public PhoneNumber(string number)
         {
+            RequireLocalPhoneContext(number);
             _number = number;
         }
 
