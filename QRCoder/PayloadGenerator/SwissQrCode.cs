@@ -335,7 +335,12 @@ public static partial class PayloadGenerator
                     throw new SwissQrCodeIbanException("The QR-IBAN entered isn't valid.");
                 if (!iban.StartsWith("CH", StringComparison.Ordinal) && !iban.StartsWith("LI", StringComparison.Ordinal))
                     throw new SwissQrCodeIbanException("The IBAN must start with \"CH\" or \"LI\".");
-                _iban = iban;
+                string compactIban = iban.Replace("-", "").Replace(" ", "");
+                if (compactIban.Length != 21)
+                    throw new SwissQrCodeIbanException("A Swiss QR-bill IBAN must contain 21 characters.");
+                if (ibanType == IbanType.Iban && IsValidQRIban(compactIban))
+                    throw new SwissQrCodeIbanException("An IBAN with a QR-IID must be marked as a QR-IBAN.");
+                _iban = compactIban;
                 _ibanType = ibanType;
             }
 
