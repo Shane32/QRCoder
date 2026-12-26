@@ -415,6 +415,21 @@ public class OneTimePasswordTests
     }
 
     [Fact]
+    public void one_time_password_generator_hotp_should_throw_with_negative_counter()
+    {
+        var pg = new PayloadGenerator.OneTimePassword
+        {
+            Secret = "JBSWY3DP",
+            Label = "account",
+            Type = PayloadGenerator.OneTimePassword.OneTimePasswordAuthType.HOTP,
+            Counter = -1,
+        };
+
+        Should.Throw<InvalidOperationException>(() => pg.ToString())
+            .Message.ShouldBe("The HOTP counter must be nonnegative.");
+    }
+
+    [Fact]
     public void one_time_password_generator_hotp_with_sha512_algorithm()
     {
         var pg = new PayloadGenerator.OneTimePassword

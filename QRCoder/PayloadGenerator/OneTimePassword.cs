@@ -52,7 +52,7 @@ public static partial class PayloadGenerator
         public int Digits { get; set; } = 6;
 
         /// <summary>
-        /// The counter value for HOTP (only used if Type is HOTP).
+        /// The nonnegative counter value for HOTP (only used if Type is HOTP).
         /// </summary>
         public int? Counter { get; set; }
 
@@ -143,6 +143,8 @@ public static partial class PayloadGenerator
             var sb = new StringBuilder("otpauth://hotp/");
             ProcessCommonFields(sb);
             int actualCounter = Counter ?? 1;
+            if (actualCounter < 0)
+                throw new InvalidOperationException("The HOTP counter must be nonnegative.");
             sb.AppendInvariant($"&counter={actualCounter}");
             return sb.ToString();
         }
