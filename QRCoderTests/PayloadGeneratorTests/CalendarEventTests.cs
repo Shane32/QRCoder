@@ -32,7 +32,11 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
-        generator.ToString().ShouldBe($"BEGIN:VCALENDAR{Environment.NewLine}VERSION:2.0{Environment.NewLine}BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT{Environment.NewLine}END:VCALENDAR");
+        string payload = generator.ToString();
+        payload.ShouldStartWith($"BEGIN:VCALENDAR{Environment.NewLine}VERSION:2.0{Environment.NewLine}PRODID:-//QRCoder//QRCoder//EN{Environment.NewLine}BEGIN:VEVENT{Environment.NewLine}");
+        payload.ShouldMatch(@"UID:[0-9a-f-]{36}(?:\r?\n)DTSTAMP:[0-9]{8}T[0-9]{6}Z(?:\r?\n)");
+        payload.ShouldEndWith($"SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT{Environment.NewLine}END:VCALENDAR");
+        generator.ToString().ShouldBe(payload);
     }
 
 
@@ -169,5 +173,17 @@ public class CalendarEventTests
         string payload = generator.ToString();
         payload.ShouldContain("DTSTART;VALUE=DATE:20260302");
         payload.ShouldContain("DTEND;VALUE=DATE:20260303");
+    }
+
+    [Fact]
+    public void complete_calendar_events_have_distinct_identifiers()
+    {
+        var start = new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc);
+        DateTime end = start.AddHours(1);
+        const PayloadGenerator.CalendarEvent.EventEncoding encoding = PayloadGenerator.CalendarEvent.EventEncoding.iCalComplete;
+        var first = new PayloadGenerator.CalendarEvent("Meeting", null, null, start, end, false, encoding);
+        var second = new PayloadGenerator.CalendarEvent("Meeting", null, null, start, end, false, encoding);
+
+        Regex.Match(first.ToString(), @"UID:[^\r\n]+").Value.ShouldNotBe(Regex.Match(second.ToString(), @"UID:[^\r\n]+").Value);
     }
 }

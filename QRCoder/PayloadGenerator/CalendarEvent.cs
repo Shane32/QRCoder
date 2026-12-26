@@ -11,6 +11,7 @@ public static partial class PayloadGenerator
         private readonly string? _description, _location;
         private readonly EventEncoding _encoding;
         private readonly bool _allDayEvent;
+        private readonly string? _uid, _dtStamp;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CalendarEvent"/> class.
@@ -43,6 +44,11 @@ public static partial class PayloadGenerator
             _location = location == null ? null : EscapeText(location);
             _encoding = encoding;
             _allDayEvent = allDayEvent;
+            if (encoding == EventEncoding.iCalComplete)
+            {
+                _uid = Guid.NewGuid().ToString();
+                _dtStamp = DateTime.UtcNow.ToString("yyyyMMddTHHmmssZ", CultureInfo.InvariantCulture);
+            }
             string dtFormatStart = "yyyyMMdd", dtFormatEnd = "yyyyMMdd";
             if (!allDayEvent)
             {
@@ -78,6 +84,8 @@ public static partial class PayloadGenerator
         public override string ToString()
         {
             string vEvent = $"BEGIN:VEVENT{Environment.NewLine}";
+            if (_encoding == EventEncoding.iCalComplete)
+                vEvent += $"UID:{_uid}{Environment.NewLine}DTSTAMP:{_dtStamp}{Environment.NewLine}";
             vEvent += $"SUMMARY:{_subject}{Environment.NewLine}";
             vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}{Environment.NewLine}" : "";
             vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}{Environment.NewLine}" : "";
@@ -87,7 +95,7 @@ public static partial class PayloadGenerator
             vEvent += "END:VEVENT";
 
             if (_encoding == EventEncoding.iCalComplete)
-                vEvent = $@"BEGIN:VCALENDAR{Environment.NewLine}VERSION:2.0{Environment.NewLine}{vEvent}{Environment.NewLine}END:VCALENDAR";
+                vEvent = $@"BEGIN:VCALENDAR{Environment.NewLine}VERSION:2.0{Environment.NewLine}PRODID:-//QRCoder//QRCoder//EN{Environment.NewLine}{vEvent}{Environment.NewLine}END:VCALENDAR";
 
             return vEvent;
         }
