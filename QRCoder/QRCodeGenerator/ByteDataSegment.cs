@@ -130,11 +130,12 @@ public partial class QRCodeGenerator
                     includeUtf8BOM = false;
                     break;
                 case EciMode.Iso8859_2:
-                    // Note: ISO-8859-2 is not natively supported on .NET Core
-                    //
-                    // Users must install the System.Text.Encoding.CodePages package and call Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)
-                    // before using this encoding mode.
-                    _iso8859_2 ??= Encoding.GetEncoding(28592); // ISO-8859-2
+#if NETFRAMEWORK
+                    _iso8859_2 ??= Encoding.GetEncoding(28592);
+#else
+                    // Resolve Latin-2 without changing the application's global encoding providers.
+                    _iso8859_2 ??= CodePagesEncodingProvider.Instance.GetEncoding(28592)!;
+#endif
                     // Convert text to ISO-8859-2 and encode.
                     targetEncoding = _iso8859_2;
                     includeUtf8BOM = false;

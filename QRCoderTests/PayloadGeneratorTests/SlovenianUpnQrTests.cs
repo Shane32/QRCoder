@@ -283,6 +283,19 @@ public class SlovenianUpnQrTests
     }
 
     [Fact]
+    public void slovenian_upnqr_generator_should_encode_latin2_in_the_qr_symbol()
+    {
+        var generator = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "\u010Crt", "Street", "City", "SI56011006001234567", "Payment", 10);
+
+        using QRCodeData qrCode = QRCodeGenerator.GenerateQrCode(generator);
+        qrCode.Version.ShouldBe(15);
+        ZXing.Common.DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qrCode), null);
+        byte[] expectedBytes = Encoding.GetEncoding(28591).GetBytes(generator.ToString().Replace('\u010C', '\u00C8'));
+        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(expectedBytes);
+    }
+
+    [Fact]
     public void slovenian_upnqr_generator_should_set_correct_qr_properties()
     {
         string payerName = "Payer";
