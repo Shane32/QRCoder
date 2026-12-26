@@ -25,6 +25,37 @@ public class MoneroTransactionTests
             .ShouldBe("monero:46BeWrHpwXmHDpDEUmZBWZfoQpdc6HaERCNmx1pEYL2rAcuwufPN9rXHHtyUA4QVy66qeFQkn6sfK8aHYjA3jk3o1Bv16em?tx_amount=1.3");
     }
 
+    [Theory]
+    [InlineData(0.000001f, "0.000001")]
+    [InlineData(0.000000000001f, "0.000000000001")]
+    public void monero_generator_emits_small_amounts_without_an_exponent(float amount, string expected)
+    {
+        const string address = "46BeWrHpwXmHDpDEUmZBWZfoQpdc6HaERCNmx1pEYL2rAcuwufPN9rXHHtyUA4QVy66qeFQkn6sfK8aHYjA3jk3o1Bv16em";
+
+        new PayloadGenerator.MoneroTransaction(address, amount).ToString().ShouldBe($"monero:{address}?tx_amount={expected}");
+    }
+
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(0.0000000000001f)]
+    public void monero_generator_rejects_invalid_floating_amounts(float amount)
+    {
+        Should.Throw<PayloadGenerator.MoneroTransaction.MoneroTransactionException>(() =>
+            new PayloadGenerator.MoneroTransaction("46BeWrHpwXmHDpDEUmZBWZfoQpdc6HaERCNmx1pEYL2rAcuwufPN9rXHHtyUA4QVy66qeFQkn6sfK8aHYjA3jk3o1Bv16em", amount));
+    }
+
+    [Fact]
+    public void monero_generator_preserves_exact_xmr_amount()
+    {
+        const string address = "46BeWrHpwXmHDpDEUmZBWZfoQpdc6HaERCNmx1pEYL2rAcuwufPN9rXHHtyUA4QVy66qeFQkn6sfK8aHYjA3jk3o1Bv16em";
+
+        PayloadGenerator.MoneroTransaction.FromXmr(address, 18446744.073709551615m).ToString()
+            .ShouldBe($"monero:{address}?tx_amount=18446744.073709551615");
+        Should.Throw<PayloadGenerator.MoneroTransaction.MoneroTransactionException>(() =>
+            PayloadGenerator.MoneroTransaction.FromXmr(address, 18446744.073709551616m));
+    }
+
 
     [Fact]
     public void monero_generator_can_generate_payload_named_param()
