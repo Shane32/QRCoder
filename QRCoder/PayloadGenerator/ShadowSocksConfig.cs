@@ -129,7 +129,7 @@ public static partial class PayloadGenerator
             if (string.IsNullOrEmpty(_parameter))
             {
                 string connectionString = $"{_methodStr}:{_password}@{_hostname}:{_port}";
-                string connectionStringEncoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(connectionString));
+                string connectionStringEncoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(connectionString)).TrimEnd('=');
                 return $"ss://{connectionStringEncoded}{(!string.IsNullOrEmpty(_tag) ? $"#{_tag}" : string.Empty)}";
             }
             string authString = $"{_methodStr}:{_password}";
