@@ -237,7 +237,8 @@ public static partial class PayloadGenerator
         private void AppendVCardTextProperty(StringBuilder payload, string property, string value)
         {
             payload.Append(property);
-            if (_outputType != ContactOutputType.VCard21 || value.IndexOfAny(_lineBreakChars) < 0)
+            if (_outputType != ContactOutputType.VCard21 ||
+                (value.IndexOfAny(_lineBreakChars) < 0 && !value.Any(character => character > '\u007F')))
             {
                 payload.Append(':').Append(value).Append("\r\n");
                 return;
