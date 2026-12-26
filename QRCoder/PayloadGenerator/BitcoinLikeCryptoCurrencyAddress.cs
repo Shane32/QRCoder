@@ -65,6 +65,16 @@ public static partial class PayloadGenerator
             return body.ToLowerInvariant();
         }
 
+        private static string FormatAmount(double amount)
+        {
+            const string amountFormat = "#.########";
+            CultureInfo culture = CultureInfo.InvariantCulture;
+            // The double custom format can discard a significant digit before rounding to eight places.
+            return decimal.TryParse(amount.ToString("R", culture), NumberStyles.Float, culture, out decimal decimalAmount)
+                ? decimalAmount.ToString(amountFormat, culture)
+                : amount.ToString(amountFormat, culture);
+        }
+
         /// <summary>
         /// Returns a string representation of the Bitcoin-like cryptocurrency address payload.
         /// </summary>
@@ -76,7 +86,7 @@ public static partial class PayloadGenerator
             var queryValues = new KeyValuePair<string, string?>[]{
               new KeyValuePair<string, string?>("label", _label),
               new KeyValuePair<string, string?>("message", _message),
-              new KeyValuePair<string, string?>("amount", _amount.HasValue ? _amount.Value.ToString("#.########", CultureInfo.InvariantCulture) : null)
+              new KeyValuePair<string, string?>("amount", _amount.HasValue ? FormatAmount(_amount.Value) : null)
             };
 
             if (queryValues.Any(keyPair => !string.IsNullOrEmpty(keyPair.Value)))
