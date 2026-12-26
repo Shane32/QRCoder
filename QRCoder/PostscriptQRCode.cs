@@ -45,7 +45,8 @@ public class PostscriptQRCode : AbstractQRCode, IDisposable
     /// <returns>Returns the QR code graphic as a PostScript string.</returns>
     public string GetGraphic(int pointsPerModule, Color darkColor, Color lightColor, bool drawQuietZones = true, bool epsFormat = false)
     {
-        var viewBox = new Size(pointsPerModule * QrCodeData.ModuleMatrix.Count, pointsPerModule * QrCodeData.ModuleMatrix.Count);
+        int edgeSize = pointsPerModule * (QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : 8));
+        var viewBox = new Size(edgeSize, edgeSize);
         return GetGraphic(viewBox, darkColor, lightColor, drawQuietZones, epsFormat);
     }
 
@@ -60,7 +61,8 @@ public class PostscriptQRCode : AbstractQRCode, IDisposable
     /// <returns>Returns the QR code graphic as a PostScript string.</returns>
     public string GetGraphic(int pointsPerModule, string darkColorHex, string lightColorHex, bool drawQuietZones = true, bool epsFormat = false)
     {
-        var viewBox = new Size(pointsPerModule * QrCodeData.ModuleMatrix.Count, pointsPerModule * QrCodeData.ModuleMatrix.Count);
+        int edgeSize = pointsPerModule * (QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : 8));
+        var viewBox = new Size(edgeSize, edgeSize);
         return GetGraphic(viewBox, darkColorHex, lightColorHex, drawQuietZones, epsFormat);
     }
 
