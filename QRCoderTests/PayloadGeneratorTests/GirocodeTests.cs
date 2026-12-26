@@ -7,6 +7,16 @@ namespace QRCoderTests.PayloadGeneratorTests;
 public class GirocodeTests
 {
     [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void girocode_should_require_the_beneficiary_name(string name)
+    {
+        Should.Throw<PayloadGenerator.Girocode.GirocodeException>(() =>
+            new PayloadGenerator.Girocode("DE33100205000001194700", "BFSWDE33BER", name))
+            .Message.ShouldBe("The payee name is required.");
+    }
+
+    [Theory]
     [InlineData("name", "Payee\nName")]
     [InlineData("purposeOfCreditTransfer", "A\rB")]
     [InlineData("remittanceInformation", "Invoice\r\n12")]
