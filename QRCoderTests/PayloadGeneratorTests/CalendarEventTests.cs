@@ -32,7 +32,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
-        generator.ToString().ShouldBe($"BEGIN:VCALENDAR{Environment.NewLine}VERSION:2.0{Environment.NewLine}BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT{Environment.NewLine}END:VCALENDAR");
+        generator.ToString().ShouldBe("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nSUMMARY:Release party\r\nDESCRIPTION:A small party for the new QRCoder. Bring some beer!\r\nLOCATION:Programmer's paradise\\, Beachtown\\, Paradise\r\nDTSTART:20160103T120000\r\nDTEND:20160103T143000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
     }
 
 
