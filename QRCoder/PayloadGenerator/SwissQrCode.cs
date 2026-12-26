@@ -55,8 +55,8 @@ public static partial class PayloadGenerator
 
             _additionalInformation = additionalInformation ?? new AdditionalInformation();
 
-            if (amount != null && amount.Value.ToString(CultureInfo.InvariantCulture).Length > 12)
-                throw new SwissQrCodeException("Amount (including decimals) must be shorter than 13 places.");
+            if (amount is < 0m or > 999999999.99m or > 0m and < 0.01m)
+                throw new SwissQrCodeException("Amount must be zero for notifications or between 0.01 and 999999999.99.");
             _amount = amount;
 
             _currency = currency;
@@ -185,24 +185,66 @@ public static partial class PayloadGenerator
                 RefType = referenceType;
                 _referenceTextType = referenceTextType;
 
-                if (referenceType == ReferenceType.NON && reference != null)
-                    throw new SwissQrCodeReferenceException("Reference is only allowed when referenceType not equals \"NON\"");
-                if (referenceType != ReferenceType.NON && reference != null && referenceTextType == null)
+                if (referenceType == ReferenceType.NON)
+                {
+                    if (reference != null)
+                        throw new SwissQrCodeReferenceException("Reference is only allowed when referenceType not equals \"NON\"");
+                    return;
+                }
+
+                if (string.IsNullOrEmpty(reference))
+                    throw new SwissQrCodeReferenceException("A reference is required for QRR and SCOR.");
+                if (referenceTextType == null)
                     throw new SwissQrCodeReferenceException("You have to set an ReferenceTextType when using the reference text.");
-                if (referenceTextType == ReferenceTextType.QrReference && reference != null && (reference.Length > 27))
-                    throw new SwissQrCodeReferenceException("QR-references have to be shorter than 28 chars.");
-                if (referenceTextType == ReferenceTextType.QrReference && reference != null && !Regex.IsMatch(reference, @"\A[0-9]+\z"))
-                    throw new SwissQrCodeReferenceException("QR-reference must exist out of digits only.");
-                if (referenceTextType == ReferenceTextType.QrReference && reference != null && reference.Length < 27)
-                    throw new SwissQrCodeReferenceException("QR-references must be 27 digits long.");
-                if (referenceTextType == ReferenceTextType.QrReference && reference != null && !ChecksumMod10(reference))
-                    throw new SwissQrCodeReferenceException("QR-references is invalid. Checksum error.");
-                if (referenceTextType == ReferenceTextType.CreditorReferenceIso11649 && reference != null && (reference.Length > 25))
-                    throw new SwissQrCodeReferenceException("Creditor references (ISO 11649) have to be shorter than 26 chars.");
-                if (ContainsLineBreak(reference))
-                    throw new SwissQrCodeReferenceException("Reference text must not contain line breaks.");
+
+                if (referenceType == ReferenceType.QRR && referenceTextType == ReferenceTextType.QrReference)
+                {
+                    if (reference!.Length > 27)
+                        throw new SwissQrCodeReferenceException("QR-references have to be shorter than 28 chars.");
+                    if (!Regex.IsMatch(reference, @"\A[0-9]+\z"))
+                        throw new SwissQrCodeReferenceException("QR-reference must exist out of digits only.");
+                    if (reference.Length < 27)
+                        throw new SwissQrCodeReferenceException("QR-references must be 27 digits long.");
+                    if (reference == "000000000000000000000000000" || !ChecksumMod10(reference))
+                        throw new SwissQrCodeReferenceException("QR-references is invalid. Checksum error.");
+                }
+                else if (referenceType == ReferenceType.SCOR && referenceTextType == ReferenceTextType.CreditorReferenceIso11649)
+                {
+                    if (reference!.Length > 25)
+                        throw new SwissQrCodeReferenceException("Creditor references (ISO 11649) have to be shorter than 26 chars.");
+                    if (ContainsLineBreak(reference))
+                        throw new SwissQrCodeReferenceException("Reference text must not contain line breaks.");
+                    if (!Regex.IsMatch(reference, @"\A[Rr][Ff][0-9]{2}[A-Za-z0-9]{1,21}\z"))
+                        throw new SwissQrCodeReferenceException("Creditor references must start with RF, followed by two check digits and 1 to 21 alphanumeric characters.");
+                    reference = reference.ToUpperInvariant();
+                    if (!IsValidCreditorReference(reference))
+                        throw new SwissQrCodeReferenceException("Creditor reference is invalid. Checksum error.");
+                }
+                else
+                {
+                    throw new SwissQrCodeReferenceException("The reference text type must match the reference type.");
+                }
 
                 _reference = reference;
+            }
+
+            private static bool IsValidCreditorReference(string reference)
+            {
+                int checkDigits = (reference[2] - '0') * 10 + reference[3] - '0';
+                if (checkDigits is < 2 or > 98)
+                    return false;
+
+                int remainder = 0;
+                for (int i = 0; i < reference.Length; i++)
+                {
+                    char character = reference[(i + 4) % reference.Length];
+                    if (character <= '9')
+                        remainder = (remainder * 10 + character - '0') % 97;
+                    else
+                        remainder = (remainder * 100 + character - 'A' + 10) % 97;
+                }
+
+                return remainder == 1;
             }
 
             /// <summary>
@@ -216,7 +258,7 @@ public static partial class PayloadGenerator
             public string? ReferenceText => string.IsNullOrEmpty(_reference) ? null : _reference;
 
             /// <summary>
-            /// Reference type. When using a QR-IBAN you have to use either "QRR" or "SCOR".
+            /// Reference type. A QR-IBAN requires QRR, while an ordinary IBAN accepts SCOR or NON.
             /// </summary>
             public enum ReferenceType
             {
