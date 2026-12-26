@@ -17,14 +17,17 @@ public static partial class PayloadGenerator
         /// Generates a Bitcoin-like cryptocurrency payment payload. QR Codes with this payload can open a payment app.
         /// </summary>
         /// <param name="currencyType">The type of Bitcoin-like cryptocurrency.</param>
-        /// <param name="address">The cryptocurrency address of the payment receiver.</param>
+        /// <param name="address">The cryptocurrency address of the payment receiver. Bitcoin Cash addresses can include the <c>bitcoincash:</c> prefix.</param>
         /// <param name="amount">The amount of coins to transfer.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>           
+        /// <exception cref="ArgumentException">Thrown when a Bitcoin Cash address in CashAddr format mixes uppercase and lowercase letters.</exception>
         public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label = null, string? message = null)
         {
             _currencyType = currencyType;
-            _address = address;
+            _address = currencyType == BitcoinLikeCryptoCurrencyType.BitcoinCash && address is not null
+                ? NormalizeBitcoinCashAddress(address)
+                : address!;
 
             if (!string.IsNullOrEmpty(label))
             {
@@ -37,6 +40,29 @@ public static partial class PayloadGenerator
             }
 
             _amount = amount;
+        }
+
+        private static string NormalizeBitcoinCashAddress(string address)
+        {
+            const string prefix = "bitcoincash:";
+            string body = address.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                ? address.Substring(prefix.Length)
+                : address;
+
+            // CashAddr has fixed lengths for each hash size and uses a Base32 alphabet.
+            // Preserve the original casing of legacy Base58 addresses.
+            const string cashAddrAlphabet = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+            if (body.Length is not (42 or 48 or 55 or 61 or 74 or 87 or 100 or 112) ||
+                !body.All(c => c <= '\x7f' && cashAddrAlphabet.Contains(char.ToLowerInvariant(c))))
+            {
+                return body;
+            }
+
+            // An explicit CashAddr prefix must use the same case as its body.
+            if (address.Any(char.IsLower) && address.Any(char.IsUpper))
+                throw new ArgumentException("A CashAddr address cannot mix uppercase and lowercase letters.", nameof(address));
+
+            return body.ToLowerInvariant();
         }
 
         /// <summary>

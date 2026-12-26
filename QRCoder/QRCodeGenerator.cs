@@ -90,6 +90,10 @@ public partial class QRCodeGenerator
         if (payload is PayloadGenerator.RussiaPaymentOrder paymentOrder)
             return GenerateQrCode(paymentOrder.ToBytes(), eccLevel, paymentOrder.Version);
 
+        // Girocode declares its character set inside the payment payload.
+        if (payload is PayloadGenerator.Girocode girocode && girocode.EciMode == EciMode.Default)
+            return GenerateQrCode(girocode.ToBytes(), eccLevel, girocode.Version);
+
         return GenerateQrCode(payload.ToString(), eccLevel, false, false, payload.EciMode, payload.Version);
     }
 

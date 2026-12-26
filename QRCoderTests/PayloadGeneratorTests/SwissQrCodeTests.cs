@@ -813,7 +813,60 @@ public class SwissQrCodeTests
 
         var generator = new PayloadGenerator.SwissQrCode(iban, currency, contactGeneral, reference, additionalInformation);
 
-        generator.ToString().ShouldContain("\r\nEPD");
+        generator.ToString().ShouldEndWith("\r\nEPD");
+    }
+
+    [Theory]
+    [InlineData("alt1", null, "alt1")]
+    [InlineData(null, "alt2", "alt2")]
+    [InlineData("alt1", "alt2", "alt1\r\nalt2")]
+    public void swissqrcode_generator_should_preserve_empty_billing_line_before_alternative_procedures(string? firstProcedure, string? secondProcedure, string expectedProcedures)
+    {
+        var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH");
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
+        var generator = new PayloadGenerator.SwissQrCode(iban, PayloadGenerator.SwissQrCode.Currency.CHF, contact, reference, alternativeProcedure1: firstProcedure, alternativeProcedure2: secondProcedure);
+
+        generator.ToString().ShouldEndWith($"\r\nEPD\r\n\r\n{expectedProcedures}");
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void swissqrcode_generator_should_reject_line_breaks_in_additional_information(string lineBreak)
+    {
+        string text = $"First{lineBreak}Second";
+
+        Should.Throw<SwissQrCodeAdditionalInformationException>(() => new PayloadGenerator.SwissQrCode.AdditionalInformation(unstructuredMessage: text));
+        Should.Throw<SwissQrCodeAdditionalInformationException>(() => new PayloadGenerator.SwissQrCode.AdditionalInformation(billInformation: text));
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void swissqrcode_generator_should_reject_line_breaks_in_creditor_reference(string lineBreak)
+    {
+        string reference = $"RF185390{lineBreak}07547034";
+
+        Should.Throw<SwissQrCodeReferenceException>(() => new PayloadGenerator.SwissQrCode.Reference(ReferenceType.SCOR, reference, ReferenceTextType.CreditorReferenceIso11649));
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void swissqrcode_generator_should_reject_line_breaks_in_alternative_procedures(string lineBreak)
+    {
+        var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH");
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
+        PayloadGenerator.SwissQrCode.Currency currency = PayloadGenerator.SwissQrCode.Currency.CHF;
+        string procedure = $"First{lineBreak}Second";
+
+        Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(iban, currency, contact, reference, alternativeProcedure1: procedure));
+        Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(iban, currency, contact, reference, alternativeProcedure2: procedure));
     }
 
 
