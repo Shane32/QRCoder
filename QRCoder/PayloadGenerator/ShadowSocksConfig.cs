@@ -101,7 +101,7 @@ public static partial class PayloadGenerator
         /// <param name="tag">Optional tag line</param>
         public ShadowSocksConfig(string hostname, int port, string password, Method method, Dictionary<string, string>? parameters, string? tag = null)
         {
-            _hostname = Uri.CheckHostName(hostname) == UriHostNameType.IPv6
+            _hostname = Uri.CheckHostName(hostname) == UriHostNameType.IPv6 && hostname[0] != '['
                 ? $"[{hostname}]"
                 : hostname;
             if (port < 1 || port > 65535)
