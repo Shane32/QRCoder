@@ -78,4 +78,12 @@ public class BitcoinAddressTests
 
         Thread.CurrentThread.CurrentCulture = currentCulture;
     }
+
+    [Fact]
+    public void bitcoin_address_generator_should_preserve_eight_decimal_places_for_large_amount()
+    {
+        var generator = new PayloadGenerator.BitcoinAddress("175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W", 20999999.99999999);
+
+        generator.ToString().ShouldBe("bitcoin:175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W?amount=20999999.99999999");
+    }
 }
