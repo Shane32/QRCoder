@@ -745,6 +745,7 @@ namespace QRCoder
         public class SwissQrCode : QRCoder.PayloadGenerator.Payload
         {
             public SwissQrCode(QRCoder.PayloadGenerator.SwissQrCode.Iban iban, QRCoder.PayloadGenerator.SwissQrCode.Currency currency, QRCoder.PayloadGenerator.SwissQrCode.Contact creditor, QRCoder.PayloadGenerator.SwissQrCode.Reference reference, QRCoder.PayloadGenerator.SwissQrCode.AdditionalInformation? additionalInformation = null, QRCoder.PayloadGenerator.SwissQrCode.Contact? debitor = null, decimal? amount = default, System.DateTime? requestedDateOfPayment = default, QRCoder.PayloadGenerator.SwissQrCode.Contact? ultimateCreditor = null, string? alternativeProcedure1 = null, string? alternativeProcedure2 = null) { }
+            public SwissQrCode(QRCoder.PayloadGenerator.SwissQrCode.GuidelinesVersion guidelines, QRCoder.PayloadGenerator.SwissQrCode.Iban iban, QRCoder.PayloadGenerator.SwissQrCode.Currency currency, QRCoder.PayloadGenerator.SwissQrCode.Contact creditor, QRCoder.PayloadGenerator.SwissQrCode.Reference reference, QRCoder.PayloadGenerator.SwissQrCode.AdditionalInformation? additionalInformation = null, QRCoder.PayloadGenerator.SwissQrCode.Contact? debitor = null, decimal? amount = default, System.DateTime? requestedDateOfPayment = default, QRCoder.PayloadGenerator.SwissQrCode.Contact? ultimateCreditor = null, string? alternativeProcedure1 = null, string? alternativeProcedure2 = null) { }
             public override QRCoder.QRCodeGenerator.ECCLevel EccLevel { get; }
             public override QRCoder.QRCodeGenerator.EciMode EciMode { get; }
             public override string ToString() { }
@@ -786,6 +787,11 @@ namespace QRCoder
             {
                 CHF = 756,
                 EUR = 978,
+            }
+            public enum GuidelinesVersion
+            {
+                V23 = 0,
+                V24 = 1,
             }
             public class Iban
             {

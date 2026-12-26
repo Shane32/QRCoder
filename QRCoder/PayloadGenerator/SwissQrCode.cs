@@ -31,7 +31,7 @@ public static partial class PayloadGenerator
         public override QRCodeGenerator.EciMode EciMode => QRCodeGenerator.EciMode.Utf8;
 
         /// <summary>
-        /// Generates the payload for a SwissQrCode v2.0. (Don't forget to use ECC-Level=M, EncodingMode=UTF-8 and to set the Swiss flag icon to the final QR code.)
+        /// Generates the payload for a Swiss QR Code in accordance with the version 2.4 guidelines.
         /// </summary>
         /// <param name="iban">IBAN object</param>
         /// <param name="currency">Currency (either EUR or CHF)</param>
@@ -45,6 +45,26 @@ public static partial class PayloadGenerator
         /// <param name="alternativeProcedure1">Optional command for alternative processing mode - line 1</param>
         /// <param name="alternativeProcedure2">Optional command for alternative processing mode - line 2</param>
         public SwissQrCode(Iban iban, Currency currency, Contact creditor, Reference reference, AdditionalInformation? additionalInformation = null, Contact? debitor = null, decimal? amount = null, DateTime? requestedDateOfPayment = null, Contact? ultimateCreditor = null, string? alternativeProcedure1 = null, string? alternativeProcedure2 = null)
+            : this(GuidelinesVersion.V24, iban, currency, creditor, reference, additionalInformation, debitor, amount, requestedDateOfPayment, ultimateCreditor, alternativeProcedure1, alternativeProcedure2)
+        {
+        }
+
+        /// <summary>
+        /// Generates a Swiss QR Code using the requested edition of the SIX QR-bill guidelines.
+        /// </summary>
+        /// <param name="guidelines">Edition of the implementation guidelines.</param>
+        /// <param name="iban">IBAN object.</param>
+        /// <param name="currency">Currency (EUR or CHF).</param>
+        /// <param name="creditor">Creditor (payee) information.</param>
+        /// <param name="reference">Reference information.</param>
+        /// <param name="additionalInformation">Additional information for the QR code.</param>
+        /// <param name="debitor">Debtor (payer) information.</param>
+        /// <param name="amount">Amount.</param>
+        /// <param name="requestedDateOfPayment">Requested date of the debtor's payment.</param>
+        /// <param name="ultimateCreditor">Ultimate creditor information, reserved for future use.</param>
+        /// <param name="alternativeProcedure1">Optional command for the first alternative procedure.</param>
+        /// <param name="alternativeProcedure2">Optional command for the second alternative procedure.</param>
+        public SwissQrCode(GuidelinesVersion guidelines, Iban iban, Currency currency, Contact creditor, Reference reference, AdditionalInformation? additionalInformation = null, Contact? debitor = null, decimal? amount = null, DateTime? requestedDateOfPayment = null, Contact? ultimateCreditor = null, string? alternativeProcedure1 = null, string? alternativeProcedure2 = null)
         {
             _iban = iban;
 
@@ -65,6 +85,10 @@ public static partial class PayloadGenerator
                 throw new SwissQrCodeException("If QR-IBAN is used, you have to choose \"QRR\" as reference type!");
             if (!iban.IsQrIban && reference.RefType == Reference.ReferenceType.QRR)
                 throw new SwissQrCodeException("If non QR-IBAN is used, you have to choose either \"SCOR\" or \"NON\" as reference type!");
+            if (guidelines is not (GuidelinesVersion.V23 or GuidelinesVersion.V24))
+                throw new ArgumentOutOfRangeException(nameof(guidelines));
+            if (guidelines == GuidelinesVersion.V24 && currency == Currency.EUR && iban.IsQrIban)
+                throw new SwissQrCodeException("Version 2.4 requires an ordinary IBAN for invoices in EUR.");
             _reference = reference;
 
             if (alternativeProcedure1 != null && alternativeProcedure1.Length > 100)
@@ -77,6 +101,17 @@ public static partial class PayloadGenerator
             if (ContainsLineBreak(alternativeProcedure2))
                 throw new SwissQrCodeException("Alternative procedure information block 2 must not contain line breaks.");
             _alternativeProcedure2 = alternativeProcedure2;
+        }
+
+        /// <summary>
+        /// Edition of the Swiss QR-bill implementation guidelines.
+        /// </summary>
+        public enum GuidelinesVersion
+        {
+            /// <summary>Edition 2.3, available during the SIX transition period.</summary>
+            V23,
+            /// <summary>Edition 2.4, the default for new QR bills.</summary>
+            V24
         }
 
         private static bool ContainsLineBreak(string? value)
