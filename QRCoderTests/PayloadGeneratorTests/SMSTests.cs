@@ -27,6 +27,14 @@ public class SMSTests
         generator.ToString().ShouldBe("sms:01601234567;body=A%20small%20SMS");
     }
 
+    [Fact]
+    public void sms_ios_without_a_message_uses_the_recipient_only_link()
+    {
+        var generator = new PayloadGenerator.SMS("+12125550123", PayloadGenerator.SMS.SMSEncoding.SMS_iOS);
+
+        generator.ToString().ShouldBe("sms:+12125550123");
+    }
+
 
     [Fact]
     public void sms_should_build_type_SMSTO()
