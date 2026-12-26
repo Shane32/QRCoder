@@ -1,22 +1,68 @@
+using static QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.BitcoinLikeCryptoCurrencyType;
+
 namespace QRCoderTests.PayloadGeneratorTests;
 
 public class BitcoinCashAddressTests
 {
+    private const string CASH_ADDRESS = "qpm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a";
+    private const string UPPERCASE_CASH_ADDRESS = "QPM2QSZNHKS23Z7629MMS6S4CWEF74VCWVY22GDX6A";
+    private const string MIXED_CASE_CASH_ADDRESS = "qPm2qsznhks23z7629mms6s4cwef74vcwvy22gdx6a";
+    private const string LONG_CASH_ADDRESS = "qvch8mmxy0rtfrlarg7ucrxxfzds5pamg73h7370aa87d80gyhqxq5nlegake";
+    private const string UPPERCASE_LONG_CASH_ADDRESS = "QVCH8MMXY0RTFRLARG7UCRXXFZDS5PAMG73H7370AA87D80GYHQXQ5NLEGAKE";
+    private const string LEGACY_PUBLIC_KEY_HASH_ADDRESS = "1BpEi6DfDAUFd7GtittLSdBeYJvcoaVggu";
+    private const string LEGACY_SCRIPT_HASH_ADDRESS = "3CWFddi6m4ndiGyKqzYvsFYagqDLPVMTzC";
+    private const string LEGACY_SCRIPT_HASH_32_ADDRESS = "BkrSgcn3pcKYg1uMGuGDEz5wAYNfVoBMY8GDZcAJRhp8X61mKD";
+
     [Theory]
-    [InlineData("bitcoincash:qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890")]
-    [InlineData("BITCOINCASH:QQTLFK37QYEY50F4WFUHC7JW85ZSDP8S2SWFFJK890")]
-    public void bitcoincash_address_generator_emits_one_prefix(string address)
+    [InlineData(CASH_ADDRESS, CASH_ADDRESS)]
+    [InlineData(UPPERCASE_CASH_ADDRESS, CASH_ADDRESS)]
+    [InlineData("bitcoincash:" + CASH_ADDRESS, CASH_ADDRESS)]
+    [InlineData("BITCOINCASH:" + UPPERCASE_CASH_ADDRESS, CASH_ADDRESS)]
+    [InlineData(UPPERCASE_LONG_CASH_ADDRESS, LONG_CASH_ADDRESS)]
+    [InlineData("BITCOINCASH:" + UPPERCASE_LONG_CASH_ADDRESS, LONG_CASH_ADDRESS)]
+    public void bitcoincash_address_generator_emits_one_lowercase_cashaddr_prefix(string address, string lowercaseCashAddress)
     {
-        const string expected = "bitcoincash:qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890?message=Coffee%20%26%20cake";
+        string expected = $"bitcoincash:{lowercaseCashAddress}?message=Coffee%20%26%20cake";
 
         new PayloadGenerator.BitcoinCashAddress(address, null, message: "Coffee & cake").ToString().ShouldBe(expected);
-        new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.BitcoinLikeCryptoCurrencyType.BitcoinCash, address, null, message: "Coffee & cake").ToString().ShouldBe(expected);
+        new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(BitcoinCash, address, null, message: "Coffee & cake").ToString().ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(MIXED_CASE_CASH_ADDRESS)]
+    [InlineData("bitcoincash:" + MIXED_CASE_CASH_ADDRESS)]
+    [InlineData("BitcoinCash:" + CASH_ADDRESS)]
+    [InlineData("bitcoincash:" + UPPERCASE_CASH_ADDRESS)]
+    [InlineData("BITCOINCASH:" + CASH_ADDRESS)]
+    public void bitcoincash_address_generator_rejects_mixed_case_cashaddr(string address)
+    {
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.BitcoinCashAddress(address, null)).ParamName.ShouldBe("address");
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(BitcoinCash, address, null)).ParamName.ShouldBe("address");
+    }
+
+    [Theory]
+    [InlineData("", LEGACY_PUBLIC_KEY_HASH_ADDRESS)]
+    [InlineData("bitcoincash:", LEGACY_PUBLIC_KEY_HASH_ADDRESS)]
+    [InlineData("BITCOINCASH:", LEGACY_PUBLIC_KEY_HASH_ADDRESS)]
+    [InlineData("", LEGACY_SCRIPT_HASH_ADDRESS)]
+    [InlineData("bitcoincash:", LEGACY_SCRIPT_HASH_ADDRESS)]
+    [InlineData("BITCOINCASH:", LEGACY_SCRIPT_HASH_ADDRESS)]
+    [InlineData("", LEGACY_SCRIPT_HASH_32_ADDRESS)]
+    [InlineData("bitcoincash:", LEGACY_SCRIPT_HASH_32_ADDRESS)]
+    [InlineData("BITCOINCASH:", LEGACY_SCRIPT_HASH_32_ADDRESS)]
+    public void bitcoincash_address_generator_preserves_legacy_address_case(string prefix, string legacyAddress)
+    {
+        string address = prefix + legacyAddress;
+        string expected = $"bitcoincash:{legacyAddress}";
+
+        new PayloadGenerator.BitcoinCashAddress(address, null).ToString().ShouldBe(expected);
+        new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(BitcoinCash, address, null).ToString().ShouldBe(expected);
     }
 
     [Fact]
     public void bitcoincash_address_generator_can_generate_address()
     {
-        string address = "qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890";
+        string address = CASH_ADDRESS;
         double amount = .123;
         string label = "Some Label to Encode";
         string message = "Some Message to Encode";
@@ -25,13 +71,13 @@ public class BitcoinCashAddressTests
 
         generator
             .ToString()
-            .ShouldBe("bitcoincash:qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890?label=Some%20Label%20to%20Encode&message=Some%20Message%20to%20Encode&amount=.123");
+            .ShouldBe($"bitcoincash:{CASH_ADDRESS}?label=Some%20Label%20to%20Encode&message=Some%20Message%20to%20Encode&amount=.123");
     }
 
     [Fact]
     public void bitcoincash_address_generator_should_skip_missing_label()
     {
-        string address = "qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890";
+        string address = CASH_ADDRESS;
         double amount = .123;
         string message = "Some Message to Encode";
 
@@ -46,7 +92,7 @@ public class BitcoinCashAddressTests
     [Fact]
     public void bitcoincash_address_generator_should_skip_missing_message()
     {
-        string address = "qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890";
+        string address = CASH_ADDRESS;
         double amount = .123;
 
 
@@ -60,7 +106,7 @@ public class BitcoinCashAddressTests
     [Fact]
     public void bitcoincash_address_generator_should_round_to_satoshi()
     {
-        string address = "qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890";
+        string address = CASH_ADDRESS;
         double amount = .123456789;
 
 
@@ -82,7 +128,7 @@ public class BitcoinCashAddressTests
         Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
 #endif
 
-        string address = "qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890";
+        string address = CASH_ADDRESS;
         double amount = .123;
 
 
@@ -90,7 +136,7 @@ public class BitcoinCashAddressTests
 
         generator
             .ToString()
-            .ShouldBe("bitcoincash:qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890?amount=.123");
+            .ShouldBe($"bitcoincash:{CASH_ADDRESS}?amount=.123");
 
 #if NETCOREAPP1_1
         CultureInfo.DefaultThreadCurrentCulture = currentCulture;
