@@ -2,6 +2,17 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class BitcoinCashAddressTests
 {
+    [Theory]
+    [InlineData("bitcoincash:qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890")]
+    [InlineData("BITCOINCASH:QQTLFK37QYEY50F4WFUHC7JW85ZSDP8S2SWFFJK890")]
+    public void bitcoincash_address_generator_emits_one_prefix(string address)
+    {
+        const string expected = "bitcoincash:qqtlfk37qyey50f4wfuhc7jw85zsdp8s2swffjk890?message=Coffee%20%26%20cake";
+
+        new PayloadGenerator.BitcoinCashAddress(address, null, message: "Coffee & cake").ToString().ShouldBe(expected);
+        new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.BitcoinLikeCryptoCurrencyType.BitcoinCash, address, null, message: "Coffee & cake").ToString().ShouldBe(expected);
+    }
+
     [Fact]
     public void bitcoincash_address_generator_can_generate_address()
     {

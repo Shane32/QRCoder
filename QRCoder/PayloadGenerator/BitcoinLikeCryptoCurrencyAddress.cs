@@ -17,14 +17,18 @@ public static partial class PayloadGenerator
         /// Generates a Bitcoin-like cryptocurrency payment payload. QR Codes with this payload can open a payment app.
         /// </summary>
         /// <param name="currencyType">The type of Bitcoin-like cryptocurrency.</param>
-        /// <param name="address">The cryptocurrency address of the payment receiver.</param>
+        /// <param name="address">The cryptocurrency address of the payment receiver. Bitcoin Cash addresses can include the bitcoincash prefix.</param>
         /// <param name="amount">The amount of coins to transfer.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>           
         public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label = null, string? message = null)
         {
             _currencyType = currencyType;
-            _address = address;
+            const string bitcoinCashPrefix = "bitcoincash:";
+            _address = currencyType == BitcoinLikeCryptoCurrencyType.BitcoinCash &&
+                address != null && address.StartsWith(bitcoinCashPrefix, StringComparison.OrdinalIgnoreCase)
+                ? address.Substring(bitcoinCashPrefix.Length).ToLowerInvariant()
+                : address!;
 
             if (!string.IsNullOrEmpty(label))
             {
