@@ -60,6 +60,20 @@ public class BitcoinAddressTests
             .ShouldContain("amount=.12345679");
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(-1)]
+    [InlineData(0.000000001)]
+    public void bitcoin_address_generator_should_reject_invalid_amounts(double amount)
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+        Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.BitcoinAddress(address, amount))
+            .ParamName.ShouldBe("amount");
+    }
+
     [Fact]
     public void bitcoin_address_generator_disregards_current_culture()
     {
