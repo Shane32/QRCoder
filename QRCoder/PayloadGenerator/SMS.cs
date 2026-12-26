@@ -13,23 +13,26 @@ public static partial class PayloadGenerator
         /// <summary>
         /// Creates an SMS payload without text.
         /// </summary>
-        /// <param name="number">Receiver phone number.</param>
+        /// <param name="number">Receiver phone number. Standard SMS requires global numbers or local numbers with a phone-context parameter.</param>
         /// <param name="encoding">Encoding type.</param>
         public SMS(string number, SMSEncoding encoding = SMSEncoding.SMS)
-        {
-            _number = number;
-            _subject = string.Empty;
-            _encoding = encoding;
-        }
+            : this(number, string.Empty, encoding)
+        { }
 
         /// <summary>
         /// Creates an SMS payload with text (subject).
         /// </summary>
-        /// <param name="number">Receiver phone number.</param>
+        /// <param name="number">Receiver phone number. Standard SMS requires global numbers or local numbers with a phone-context parameter.</param>
         /// <param name="subject">Text of the SMS.</param>
         /// <param name="encoding">Encoding type.</param>
         public SMS(string number, string subject, SMSEncoding encoding = SMSEncoding.SMS)
         {
+            if (encoding == SMSEncoding.SMS)
+            {
+                foreach (string recipient in number.Split(','))
+                    RequireLocalPhoneContext(recipient);
+            }
+
             _number = number;
             _subject = subject;
             _encoding = encoding;

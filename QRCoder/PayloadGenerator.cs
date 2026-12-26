@@ -9,6 +9,20 @@ namespace QRCoder;
 /// </summary>
 public static partial class PayloadGenerator
 {
+    private static void RequireLocalPhoneContext(string number)
+    {
+        string subscriber = number.TrimStart();
+        if (subscriber.Length != 0 && subscriber[0] == '+')
+            return;
+
+        const string globalContext = @"\+[0-9().-]*[0-9][0-9().-]*";
+        const string domainLabel = @"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?";
+        const string topLabel = @"[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?";
+        const string phoneContext = @";(?i:phone-context)=(?:" + globalContext + @"|(?:" + domainLabel + @"\.)*" + topLabel + @"\.?)(?=;|\z)";
+        if (!Regex.IsMatch(number, phoneContext))
+            throw new ArgumentException("Local telephone numbers require a phone-context parameter.", nameof(number));
+    }
+
     /// <summary>
     /// Validates the structure and checksum of an IBAN.
     /// </summary>
