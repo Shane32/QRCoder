@@ -222,6 +222,32 @@ public class SvgQRCodeRendererTests
     }
 
     [Theory]
+    [InlineData("width=\"48\" height=\"24\"", "0 0 48 24")]
+    [InlineData("width=\"48px\" height=\"24.5px\"", "0 0 48 24.5")]
+    [InlineData("width=\"1in\" height=\"72pt\"", "0 0 96 96")]
+    [InlineData("width=\"25.4mm\" height=\"2.54cm\"", "0 0 96 96")]
+    [InlineData("width=\"6pc\" height=\"96\"", "0 0 96 96")]
+    [InlineData("width=\"48\" height=\"24\" viewBox=\"1 2 3 4\"", "1 2 3 4")] // an existing viewBox is kept
+    [InlineData("width=\"100%\" height=\"100%\"", null)]
+    [InlineData("width=\"0\" height=\"24\"", null)]
+    [InlineData("width=\"48\"", null)]
+    [InlineData("", null)]
+    public void embedded_svg_logo_without_viewbox_is_scaled(string attributes, string? expectedViewBox)
+    {
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("A", QRCodeGenerator.ECCLevel.H);
+        var logo = new SvgQRCode.SvgLogo($"<svg xmlns=\"http://www.w3.org/2000/svg\" {attributes}/>", 20);
+
+        string svg = new SvgQRCode(data).GetGraphic(10, "#000000", "#ffffff", logo: logo);
+
+        System.Xml.Linq.XElement logoElement = System.Xml.Linq.XDocument.Parse(svg).Root!.Elements().Last();
+        logoElement.Name.LocalName.ShouldBe("svg");
+        (logoElement.Attribute("viewBox")?.Value).ShouldBe(expectedViewBox);
+        logoElement.Attribute("width")!.Value.ShouldBe("5.8");
+        logoElement.Attribute("height")!.Value.ShouldBe("5.8");
+    }
+
+    [Theory]
     [InlineData("de-DE")]
     [InlineData("fr-FR")]
     public void svg_logo_coordinates_use_invariant_culture(string cultureName)
