@@ -6,6 +6,19 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class GirocodeTests
 {
+    [Fact]
+    public void girocode_version_2_should_require_bic_for_non_eea_iban()
+    {
+        const string swissIban = "CH9300762011623852957";
+        const PayloadGenerator.Girocode.GirocodeVersion version = PayloadGenerator.Girocode.GirocodeVersion.Version2;
+
+        Should.Throw<PayloadGenerator.Girocode.GirocodeException>(() =>
+            new PayloadGenerator.Girocode(swissIban, null, "Payee", version: version));
+
+        var payload = new PayloadGenerator.Girocode(swissIban, "POFICHBEXXX", "Payee", version: version);
+        payload.ToString().Split('\n')[4].ShouldBe("POFICHBEXXX");
+    }
+
     [Theory]
     [InlineData("name", "Payee\nName")]
     [InlineData("purposeOfCreditTransfer", "A\rB")]
