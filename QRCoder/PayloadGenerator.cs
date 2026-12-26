@@ -117,15 +117,10 @@ public static partial class PayloadGenerator
     /// Escapes forbidden characters in a string.
     /// </summary>
     /// <param name="inp">The input string.</param>
-    /// <param name="simple">Indicates whether to use a simple escape mode.</param>
     /// <returns>The escaped string.</returns>
-    private static string EscapeInput(string inp, bool simple = false)
+    private static string EscapeInput(string inp)
     {
         char[] forbiddenChars = { '\\', ';', ',', ':' };
-        if (simple)
-        {
-            forbiddenChars = new char[1] { ':' };
-        }
         foreach (char c in forbiddenChars)
         {
             inp = inp.Replace(c.ToString(), "\\" + c);
