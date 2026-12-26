@@ -20,6 +20,14 @@ public static partial class PayloadGenerator
         /// <param name="encoding">Payload encoding type. Choose dependent on your QR Code scanner app.</param>
         public Mail(string? mailReceiver = null, string? subject = null, string? message = null, MailEncoding encoding = MailEncoding.MAILTO)
         {
+            if (encoding == MailEncoding.SMTP)
+            {
+                if (mailReceiver?.Contains(':') == true)
+                    throw new ArgumentException("Use MAILTO for a recipient containing a colon.", nameof(mailReceiver));
+                if (subject?.Contains(':') == true)
+                    throw new ArgumentException("Use MAILTO for a subject containing a colon.", nameof(subject));
+            }
+
             _mailReceiver = encoding == MailEncoding.MAILTO ? EscapeMailtoRecipients(mailReceiver) : mailReceiver;
             _subject = subject;
             _message = message;
@@ -49,7 +57,7 @@ public static partial class PayloadGenerator
                 case MailEncoding.MATMSG:
                     return $"MATMSG:TO:{_mailReceiver};SUB:{EscapeInput(_subject ?? "")};BODY:{EscapeInput(_message ?? "")};;";
                 case MailEncoding.SMTP:
-                    return $"SMTP:{_mailReceiver}:{EscapeInput(_subject ?? "", true)}:{EscapeInput(_message ?? "", true)}";
+                    return $"SMTP:{_mailReceiver}:{_subject}:{_message}";
                 default:
                     return string.Empty;
             }
@@ -105,7 +113,7 @@ public static partial class PayloadGenerator
             MATMSG,
 
             /// <summary>
-            /// Uses the "SMTP:" format.
+            /// Uses the legacy "SMTP:" format. For recipients or subjects containing a colon, use <see cref="MAILTO"/>.
             /// </summary>
             SMTP
         }
