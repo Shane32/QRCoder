@@ -414,6 +414,19 @@ public class ContactDataTests
         generator.ToString().ShouldContain("\r\nN:Doe;John\\nPaul;;;\r\n");
     }
 
+    [Fact]
+    public void mecard_retains_the_title_extension_when_zxing_ignores_it()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard,
+            "John", "Doe", orgTitle: "Engineer");
+        string payload = generator.ToString();
+        payload.ShouldContain("TITLE:Engineer;");
+
+        var result = new ZXing.Result(payload, null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
+            .Title.ShouldBeNull();
+    }
+
     [Theory]
     [InlineData("+1 212 555 0123", ";VALUE=uri:tel:+12125550123")]
     [InlineData("tel:+1-212-555-0123;ext=42", ";VALUE=uri:tel:+1-212-555-0123;ext=42")]
