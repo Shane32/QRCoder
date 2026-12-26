@@ -1,4 +1,6 @@
+using ZXing.Common;
 using static QRCoder.QRCodeGenerator;
+using QrDecoder = ZXing.QrCode.Internal.Decoder;
 
 namespace QRCoderTests.PayloadGeneratorTests;
 
@@ -33,6 +35,29 @@ public class GirocodeTests
         generator
             .ToString()
             .ShouldBe("BCD\n001\n2\nSCT\nBFSWDE33BER\nWikimedia Fördergesellschaft\nDE33100205000001194700\nEUR10.00");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.UTF_8, "utf-8", "1", "Café")]
+    [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_1, "iso-8859-1", "2", "Café")]
+    [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_2, "iso-8859-2", "3", "Łódź")]
+    public void girocode_qr_bytes_should_match_declared_character_set(
+        PayloadGenerator.Girocode.GirocodeEncoding encoding, string encodingName, string characterSet, string name)
+    {
+#if !NETFRAMEWORK
+        if (encoding == PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_2)
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+#endif
+        const string iban = "DE33100205000001194700";
+        const string bic = "BFSWDE33BER";
+        var payment = new PayloadGenerator.Girocode(iban, bic, name, 10m, encoding: encoding);
+        byte[] expected = Encoding.GetEncoding(encodingName).GetBytes($"BCD\n001\n{characterSet}\nSCT\n{bic}\n{name}\n{iban}\nEUR10.00");
+
+        QRCodeData qrCode = GenerateQrCode(payment);
+        DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qrCode), null);
+
+        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(expected);
+        decoded.ECLevel.ShouldBe("M");
     }
 
     [Fact]
