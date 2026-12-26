@@ -158,4 +158,15 @@ public class CalendarEventTests
 
         generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT");
     }
+
+    [Theory]
+    [InlineData(DateTimeKind.Utc, DateTimeKind.Unspecified)]
+    [InlineData(DateTimeKind.Local, DateTimeKind.Utc)]
+    public void calendar_events_reject_mixed_utc_and_floating_times(DateTimeKind startKind, DateTimeKind endKind)
+    {
+        var start = new DateTime(2026, 3, 2, 10, 0, 0, startKind);
+        var end = new DateTime(2026, 3, 2, 11, 0, 0, endKind);
+        ArgumentException error = Should.Throw<ArgumentException>(() => new PayloadGenerator.CalendarEvent("Meeting", null, null, start, end, false));
+        error.ParamName.ShouldBe("end");
+    }
 }
