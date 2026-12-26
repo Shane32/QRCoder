@@ -53,7 +53,7 @@ public static partial class PayloadGenerator
             // Preserve the original casing of legacy Base58 addresses.
             const string cashAddrAlphabet = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
             if (body.Length is not (42 or 48 or 55 or 61 or 74 or 87 or 100 or 112) ||
-                !body.All(c => c <= '\x7f' && cashAddrAlphabet.IndexOf(char.ToLowerInvariant(c)) >= 0))
+                !body.All(c => c <= '\x7f' && cashAddrAlphabet.Contains(char.ToLowerInvariant(c))))
             {
                 return body;
             }
