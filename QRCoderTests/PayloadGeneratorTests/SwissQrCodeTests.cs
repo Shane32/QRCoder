@@ -543,6 +543,34 @@ public class SwissQrCodeTests
             .ShouldBe("SPC\r\n0200\r\n1\r\nCH2609000000857666015\r\nS\r\nJohn Doe\r\nParlamentsgebäude\r\n1\r\n3003\r\nBern\r\nCH\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n1234567.89\r\nCHF\r\nS\r\nJohn Doe\r\nParlamentsgebäude\r\n1\r\n3003\r\nBern\r\nCH\r\nSCOR\r\n99000500000000032003\r\nThis is my unstructured message.\r\nEPD\r\nSome bill information here...\r\nalt1\r\nalt2");
     }
 
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("0.001")]
+    [InlineData("1000000000")]
+    public void swissqrcode_generator_rejects_amounts_outside_the_range(string amount)
+    {
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var creditor = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("Payee", "3003", "Bern", "CH");
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
+        Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(
+            iban, PayloadGenerator.SwissQrCode.Currency.CHF, creditor, reference, amount: decimal.Parse(amount, CultureInfo.InvariantCulture)));
+    }
+
+    [Theory]
+    [InlineData("0.00")]
+    [InlineData("0.01")]
+    [InlineData("999999999.99")]
+    public void swissqrcode_generator_preserves_amount_boundaries(string amount)
+    {
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var creditor = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("Payee", "3003", "Bern", "CH");
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
+        var additionalInformation = new PayloadGenerator.SwissQrCode.AdditionalInformation("DO NOT USE FOR PAYMENT");
+        var payload = new PayloadGenerator.SwissQrCode(iban, PayloadGenerator.SwissQrCode.Currency.CHF, creditor,
+            reference, additionalInformation, amount: decimal.Parse(amount, CultureInfo.InvariantCulture));
+        payload.ToString().ShouldContain($"\r\n{amount}\r\nCHF\r\n");
+    }
+
     [Fact]
     public void swissqrcode_generator_should_throw_amount_too_big()
     {
@@ -556,7 +584,7 @@ public class SwissQrCodeTests
 
         PayloadGenerator.SwissQrCode.SwissQrCodeException exception = Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(iban, currency, contactGeneral, reference, additionalInformation, contactGeneral, amount, reqDateOfPayment, contactGeneral));
 
-        exception.Message.ShouldBe("Amount (including decimals) must be shorter than 13 places.");
+        exception.Message.ShouldBe("Amount must be zero for notifications or between 0.01 and 999999999.99.");
     }
 
     [Fact]
