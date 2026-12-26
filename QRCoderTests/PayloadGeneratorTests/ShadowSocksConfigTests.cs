@@ -13,7 +13,7 @@ public class ShadowSocksConfigTests
 
         generator
             .ToString()
-            .ShouldBe("ss://cmM0LW1kNTpzM2NyM3RAMTkyLjE2OC4yLjU6MQ==");
+            .ShouldBe("ss://cmM0LW1kNTpzM2NyM3RAMTkyLjE2OC4yLjU6MQ");
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public class ShadowSocksConfigTests
 
         generator
             .ToString()
-            .ShouldBe("ss://cmM0LW1kNTpzM2NyM3RAMTkyLjE2OC4yLjU6NjU1MzU=#server42");
+            .ShouldBe("ss://cmM0LW1kNTpzM2NyM3RAMTkyLjE2OC4yLjU6NjU1MzU#server42");
     }
 
 
