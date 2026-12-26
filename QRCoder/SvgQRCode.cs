@@ -201,6 +201,7 @@ public class SvgQRCode : AbstractQRCode, IDisposable
             {
                 string rawLogo = (string)logo.GetRawLogo();
                 var svg = System.Xml.Linq.XDocument.Parse(rawLogo);
+                svg.DocumentType?.Remove(); // A DOCTYPE is not allowed inside another element
                 svg.Root!.SetAttributeValue("x", CleanSvgVal(logoAttr!.Value.X));
                 svg.Root.SetAttributeValue("y", CleanSvgVal(logoAttr.Value.Y));
                 svg.Root.SetAttributeValue("width", CleanSvgVal(logoAttr.Value.Width));
