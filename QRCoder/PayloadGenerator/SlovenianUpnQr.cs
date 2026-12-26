@@ -104,12 +104,12 @@ public static partial class PayloadGenerator
                 throw new ArgumentException("The purpose code must contain four letters from A to Z.", nameof(code));
             _purpose = NormalizeField(description, 42, nameof(description));
             _deadLine = (deadline == null) ? "" : deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
-            _recipientIban = NormalizeField(recipientIban, 34, nameof(recipientIban));
+            _recipientIban = NormalizeField(recipientIban.Replace(" ", ""), 34, nameof(recipientIban));
             _recipientName = NormalizeField(recipientName, 33, nameof(recipientName));
             _recipientAddress = NormalizeField(recipientAddress, 33, nameof(recipientAddress));
             _recipientPlace = NormalizeField(recipientPlace, 33, nameof(recipientPlace));
-            _recipientSiModel = NormalizeField(recipientSiModel.ToUpperInvariant(), 4, nameof(recipientSiModel));
-            _recipientSiReference = NormalizeField(recipientSiReference, 22, nameof(recipientSiReference));
+            _recipientSiModel = NormalizeField(recipientSiModel.Replace(" ", "").ToUpperInvariant(), 4, nameof(recipientSiModel));
+            _recipientSiReference = NormalizeField(recipientSiReference.Replace(" ", ""), 22, nameof(recipientSiReference));
         }
 
 

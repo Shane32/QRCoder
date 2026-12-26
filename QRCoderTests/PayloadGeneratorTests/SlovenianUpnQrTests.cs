@@ -342,6 +342,19 @@ public class SlovenianUpnQrTests
     }
 
     [Fact]
+    public void slovenian_upnqr_generator_should_encode_compact_iban_and_reference()
+    {
+        var formatted = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "Recipient", "Street", "City", "SI56 0203 6025 3863 406", "Payment", 10,
+            recipientSiModel: "SI 00", recipientSiReference: "123 456-7");
+        var compact = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "Recipient", "Street", "City", "SI56020360253863406", "Payment", 10,
+            recipientSiModel: "SI00", recipientSiReference: "123456-7");
+
+        formatted.ToString().ShouldBe(compact.ToString());
+    }
+
+    [Fact]
     public void slovenian_upnqr_generator_should_limit_iban_length()
     {
         string payerName = "Payer";
