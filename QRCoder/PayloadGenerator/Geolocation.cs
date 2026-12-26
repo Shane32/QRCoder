@@ -31,7 +31,7 @@ public static partial class PayloadGenerator
         public override string ToString() => _encoding switch
         {
             GeolocationEncoding.GEO => $"geo:{_latitude},{_longitude}",
-            GeolocationEncoding.GoogleMaps => $"http://maps.google.com/maps?q={_latitude},{_longitude}",
+            GeolocationEncoding.GoogleMaps => $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString($"{_latitude},{_longitude}")}",
             _ => "geo:",
         };
 
