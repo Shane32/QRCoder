@@ -53,8 +53,8 @@ public static partial class PayloadGenerator
 
             _additionalInformation = additionalInformation ?? new AdditionalInformation();
 
-            if (amount != null && amount.Value.ToString(CultureInfo.InvariantCulture).Length > 12)
-                throw new SwissQrCodeException("Amount (including decimals) must be shorter than 13 places.");
+            if (amount is < 0m or > 999999999.99m or > 0m and < 0.01m)
+                throw new SwissQrCodeException("Amount must be zero for notifications or between 0.01 and 999999999.99.");
             _amount = amount;
 
             _currency = currency;
