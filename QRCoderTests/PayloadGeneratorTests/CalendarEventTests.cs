@@ -83,7 +83,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103{Environment.NewLine}DTEND:20160103{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART;VALUE=DATE:20160103{Environment.NewLine}DTEND;VALUE=DATE:20160103{Environment.NewLine}END:VEVENT");
     }
 
     [Theory]
@@ -98,7 +98,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent("Release party", null, null, begin, end, true);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DTSTART:20160103{Environment.NewLine}DTEND:20160104{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DTSTART;VALUE=DATE:20160103{Environment.NewLine}DTEND;VALUE=DATE:20160104{Environment.NewLine}END:VEVENT");
     }
 
 
@@ -157,5 +157,17 @@ public class CalendarEventTests
         var generator = new PayloadGenerator.CalendarEvent(null!, null, null, begin, end, false);
 
         generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT");
+    }
+
+    [Fact]
+    public void complete_all_day_calendar_events_declare_date_values()
+    {
+        var start = new DateTime(2026, 3, 2);
+        var generator = new PayloadGenerator.CalendarEvent("All day", null, null, start, start.AddDays(1), true,
+            PayloadGenerator.CalendarEvent.EventEncoding.iCalComplete);
+
+        string payload = generator.ToString();
+        payload.ShouldContain("DTSTART;VALUE=DATE:20260302");
+        payload.ShouldContain("DTEND;VALUE=DATE:20260303");
     }
 }
