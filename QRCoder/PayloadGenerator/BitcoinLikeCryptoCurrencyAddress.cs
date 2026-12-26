@@ -9,6 +9,7 @@ public static partial class PayloadGenerator
     {
         private readonly BitcoinLikeCryptoCurrencyType _currencyType;
         private readonly string _address;
+        private readonly string? _cashAddressScheme;
         private readonly string? _label, _message;
         private readonly double? _amount;
 
@@ -17,7 +18,7 @@ public static partial class PayloadGenerator
         /// Generates a Bitcoin-like cryptocurrency payment payload. QR Codes with this payload can open a payment app.
         /// </summary>
         /// <param name="currencyType">The type of Bitcoin-like cryptocurrency.</param>
-        /// <param name="address">The cryptocurrency address of the payment receiver. Bitcoin Cash addresses can include the <c>bitcoincash:</c> prefix.</param>
+        /// <param name="address">The cryptocurrency address of the payment receiver. Bitcoin Cash addresses can include the <c>bitcoincash:</c>, <c>bchtest:</c>, or <c>bchreg:</c> prefix.</param>
         /// <param name="amount">The amount of coins to transfer.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>           
@@ -26,7 +27,7 @@ public static partial class PayloadGenerator
         {
             _currencyType = currencyType;
             _address = currencyType == BitcoinLikeCryptoCurrencyType.BitcoinCash && address is not null
-                ? NormalizeBitcoinCashAddress(address)
+                ? NormalizeBitcoinCashAddress(address, out _cashAddressScheme)
                 : address!;
 
             if (!string.IsNullOrEmpty(label))
@@ -42,12 +43,14 @@ public static partial class PayloadGenerator
             _amount = amount;
         }
 
-        private static string NormalizeBitcoinCashAddress(string address)
+        private static string NormalizeBitcoinCashAddress(string address, out string scheme)
         {
-            const string prefix = "bitcoincash:";
-            string body = address.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                ? address.Substring(prefix.Length)
-                : address;
+            const string mainnetScheme = "bitcoincash";
+            int separatorIndex = address.IndexOf(':');
+            string prefix = separatorIndex < 0 ? string.Empty : address.Substring(0, separatorIndex).ToLowerInvariant();
+            bool hasNetworkPrefix = prefix is mainnetScheme or "bchtest" or "bchreg";
+            string body = hasNetworkPrefix ? address.Substring(separatorIndex + 1) : address;
+            scheme = hasNetworkPrefix ? prefix : mainnetScheme;
 
             // CashAddr has fixed lengths for each hash size and uses a Base32 alphabet.
             // Preserve the original casing of legacy Base58 addresses.
@@ -91,8 +94,9 @@ public static partial class PayloadGenerator
             }
 
 #pragma warning disable CA2263 // Generic Enum.GetName is unavailable on legacy targets.
-            return $"{Enum.GetName(typeof(BitcoinLikeCryptoCurrencyType), _currencyType)!.ToLowerInvariant()}:{(isBitcoinTestnet ? null : _address)}{query}";
+            string scheme = _cashAddressScheme ?? Enum.GetName(typeof(BitcoinLikeCryptoCurrencyType), _currencyType)!.ToLowerInvariant();
 #pragma warning restore CA2263
+            return $"{scheme}:{(isBitcoinTestnet ? null : _address)}{query}";
         }
 
         /// <summary>
