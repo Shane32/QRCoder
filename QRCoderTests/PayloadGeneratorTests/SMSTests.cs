@@ -3,6 +3,15 @@ namespace QRCoderTests.PayloadGeneratorTests;
 public class SMSTests
 {
     [Fact]
+    public void standard_sms_removes_spaces_from_recipients()
+    {
+        string payload = new PayloadGenerator.SMS("+1 212 555 0123, +1 (212) 555 0100", "A short message").ToString();
+
+        payload.ShouldBe("sms:+12125550123,+1(212)5550100?body=A%20short%20message");
+        Uri.IsWellFormedUriString(payload, UriKind.Absolute).ShouldBeTrue();
+    }
+
+    [Fact]
     public void sms_should_build_type_SMS()
     {
         string number = "01601234567";

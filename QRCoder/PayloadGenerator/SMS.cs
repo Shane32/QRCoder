@@ -41,7 +41,7 @@ public static partial class PayloadGenerator
         /// <returns>The SMS payload as a string.</returns>
         public override string ToString() => _encoding switch
         {
-            SMSEncoding.SMS => $"sms:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?body={Uri.EscapeDataString(_subject)}")}",
+            SMSEncoding.SMS => $"sms:{_number.Replace(" ", string.Empty)}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?body={Uri.EscapeDataString(_subject)}")}",
             SMSEncoding.SMS_iOS => $"sms:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $";body={Uri.EscapeDataString(_subject)}")}",
             SMSEncoding.SMSTO => $"SMSTO:{_number}:{_subject}",
             _ => string.Empty,
