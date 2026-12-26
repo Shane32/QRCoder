@@ -12,6 +12,12 @@ public static partial class PayloadGenerator
         private readonly EventEncoding _encoding;
 
         /// <summary>
+        /// Gets the ECI mode. Complete iCalendar streams use UTF-8.
+        /// </summary>
+        public override QRCodeGenerator.EciMode EciMode
+            => _encoding == EventEncoding.iCalComplete ? QRCodeGenerator.EciMode.Utf8 : base.EciMode;
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="CalendarEvent"/> class.
         /// </summary>
         /// <param name="subject">Subject/title of the calendar event.</param>
