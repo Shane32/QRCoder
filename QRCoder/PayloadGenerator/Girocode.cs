@@ -70,7 +70,7 @@ public static partial class PayloadGenerator
             RejectLineBreaks(purposeOfCreditTransfer, nameof(purposeOfCreditTransfer));
             RejectLineBreaks(remittanceInformation, nameof(remittanceInformation));
             RejectLineBreaks(messageToGirocodeUser, nameof(messageToGirocodeUser));
-            if (string.IsNullOrWhiteSpace(name))
+            if (name.IsNullOrWhiteSpace())
                 throw new GirocodeException("The payee name is required.");
             if (name.Length > 70)
                 throw new GirocodeException("(Payee-)Name must be shorter than 71 chars.");
