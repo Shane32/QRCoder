@@ -10,6 +10,7 @@ public static partial class PayloadGenerator
         private readonly string _subject, _start, _end;
         private readonly string? _description, _location;
         private readonly EventEncoding _encoding;
+        private readonly bool _allDayEvent;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CalendarEvent"/> class.
@@ -41,6 +42,7 @@ public static partial class PayloadGenerator
             _description = description == null ? null : EscapeText(description);
             _location = location == null ? null : EscapeText(location);
             _encoding = encoding;
+            _allDayEvent = allDayEvent;
             string dtFormatStart = "yyyyMMdd", dtFormatEnd = "yyyyMMdd";
             if (!allDayEvent)
             {
@@ -81,8 +83,9 @@ public static partial class PayloadGenerator
             vEvent += $"SUMMARY:{_subject}{lineBreak}";
             vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}{lineBreak}" : "";
             vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}{lineBreak}" : "";
-            vEvent += $"DTSTART:{_start}{lineBreak}";
-            vEvent += $"DTEND:{_end}{lineBreak}";
+            string dateValue = _allDayEvent ? ";VALUE=DATE" : string.Empty;
+            vEvent += $"DTSTART{dateValue}:{_start}{lineBreak}";
+            vEvent += $"DTEND{dateValue}:{_end}{lineBreak}";
             vEvent += "END:VEVENT";
 
             if (complete)
