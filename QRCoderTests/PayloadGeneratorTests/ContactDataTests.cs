@@ -426,4 +426,18 @@ public class ContactDataTests
         ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
             .Title.ShouldBeNull();
     }
+
+    [Theory]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3)]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4)]
+    public void vcard_folds_long_content_lines_without_splitting_unicode(PayloadGenerator.ContactData.ContactOutputType outputType)
+    {
+        string prefix = new string('a', 69);
+        string note = prefix + "é" + new string('b', 70) + "😀";
+        var generator = new PayloadGenerator.ContactData(outputType, "Jane", "Doe", note: note);
+
+        string payload = generator.ToString();
+        payload.ShouldContain($"NOTE:{prefix}\r\n é{new string('b', 70)}\r\n 😀\r\n");
+        Regex.Split(payload, "\r\n").ShouldAllBe(line => Encoding.UTF8.GetByteCount(line) <= 75);
+    }
 }

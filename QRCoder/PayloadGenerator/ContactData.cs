@@ -231,7 +231,41 @@ public static partial class PayloadGenerator
                 AppendVCardTextProperty(payload, "NICKNAME", EscapeText(_nickname));
 
             payload.Append("END:VCARD\r\n");
-            return payload.ToString();
+            string content = payload.ToString();
+            return _outputType == ContactOutputType.VCard21 ? content : FoldVCardLines(content);
+        }
+
+        private static string FoldVCardLines(string content)
+        {
+            const int maxLineOctets = 75;
+            StringBuilder? folded = null;
+            int segmentStart = 0;
+            int lineOctets = 0;
+            for (int index = 0; index < content.Length;)
+            {
+                char character = content[index];
+                if (character == '\r' || character == '\n')
+                {
+                    lineOctets = 0;
+                    index++;
+                    continue;
+                }
+
+                bool surrogatePair = char.IsHighSurrogate(character) && index + 1 < content.Length && char.IsLowSurrogate(content[index + 1]);
+                int octets = surrogatePair ? 4 : character < '\u0080' ? 1 : character < '\u0800' ? 2 : 3;
+                if (lineOctets + octets > maxLineOctets)
+                {
+                    folded ??= new StringBuilder(content.Length);
+                    folded.Append(content, segmentStart, index - segmentStart).Append("\r\n ");
+                    segmentStart = index;
+                    lineOctets = 1; // The continuation space counts as one octet.
+                }
+
+                lineOctets += octets;
+                index += surrogatePair ? 2 : 1;
+            }
+
+            return folded == null ? content : folded.Append(content, segmentStart, content.Length - segmentStart).ToString();
         }
 
         private void AppendVCardTextProperty(StringBuilder payload, string property, string value)
