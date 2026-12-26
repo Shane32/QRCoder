@@ -216,11 +216,12 @@ public static partial class PayloadGenerator
                 label = escapedLabel;
             }
 
-            if (label != null)
+            if (label == null)
             {
-                sb.Append(label);
+                throw new InvalidOperationException("An account label must be set for the OTP URI.");
             }
 
+            sb.Append(label);
             sb.AppendInvariant($"?secret={strippedSecret}");
 
             if (escapedIssuer != null)
