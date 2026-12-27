@@ -17,6 +17,34 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
+    public void russiapayment_decimal_amounts_are_encoded_in_kopecks()
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
+        fields.SetAmountInRubles(9999999999999999.99m);
+        fields.SetAdditionalAmountInRubles(0.01m);
+
+        var generator = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "0", fields);
+
+        generator.ToString().Split('|').ShouldContain("Sum=999999999999999999");
+        generator.ToString().Split('|').ShouldContain("AddAmount=1");
+        fields.SetAmountInRubles(0m);
+        fields.Sum.ShouldBe("0");
+        fields.SetAdditionalAmountInRubles(null);
+        fields.AddAmount.ShouldBeNull();
+    }
+
+    [Fact]
+    public void russiapayment_decimal_amounts_reject_invalid_values()
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields { Sum = "001" };
+
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.SetAmountInRubles(0.001m));
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.SetAmountInRubles(10000000000000000m));
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.SetAdditionalAmountInRubles(-1m));
+        fields.Sum.ShouldBe("001");
+    }
+
+    [Fact]
     public void russiapayment_generator_can_generate_payload_mandatory_fields()
     {
         string account = "40702810138250123017";

@@ -287,6 +287,38 @@ public static partial class PayloadGenerator
                 set => _sum = value == null ? null : ValidateInput(value, "Sum", @"\A[0-9]{1,18}\z");
             }
 
+            /// <summary>
+            /// Sets <see cref="Sum"/> from a payment amount in rubles.
+            /// </summary>
+            /// <param name="amount">A nonnegative amount in whole kopecks, or null to clear it.</param>
+            /// <exception cref="ArgumentOutOfRangeException">The amount is negative, has a fractional kopeck, or does not fit in 18 digits of kopecks.</exception>
+            public void SetAmountInRubles(decimal? amount)
+            {
+                if (amount > 9999999999999999.99m)
+                    throw new ArgumentOutOfRangeException(nameof(amount), "The amount must fit in eighteen digits of kopecks.");
+
+                Sum = FormatRubles(amount);
+            }
+
+            /// <summary>
+            /// Sets <see cref="AddAmount"/> from an additional payment amount in rubles.
+            /// </summary>
+            /// <param name="amount">A nonnegative amount in whole kopecks, or null to clear it.</param>
+            /// <exception cref="ArgumentOutOfRangeException">The amount is negative or has a fractional kopeck.</exception>
+            public void SetAdditionalAmountInRubles(decimal? amount)
+                => AddAmount = FormatRubles(amount);
+
+            private static string? FormatRubles(decimal? amount)
+            {
+                if (amount is not decimal value)
+                    return null;
+                if (value < 0 || decimal.Round(value, 2) != value)
+                    throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative and represent a whole number of kopecks.");
+
+                // Format before removing the separator so even the largest decimal can be converted without overflow.
+                return value == 0 ? "0" : value.ToString("0.00", CultureInfo.InvariantCulture).Replace(".", "").TrimStart('0');
+            }
+
             private string? _purpose;
             /// <summary>
             /// Payment name (purpose)
