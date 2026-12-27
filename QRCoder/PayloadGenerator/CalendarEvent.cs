@@ -87,7 +87,7 @@ public static partial class PayloadGenerator
         public override string ToString()
         {
             bool complete = _encoding == EventEncoding.iCalComplete;
-            string lineBreak = complete ? "\r\n" : Environment.NewLine;
+            const string lineBreak = "\r\n";
             string vEvent = $"BEGIN:VEVENT{lineBreak}";
             vEvent += $"SUMMARY:{_subject}{lineBreak}";
             vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}{lineBreak}" : "";
@@ -101,7 +101,7 @@ public static partial class PayloadGenerator
             if (complete)
                 vEvent = $"BEGIN:VCALENDAR{lineBreak}VERSION:2.0{lineBreak}{vEvent}{lineBreak}END:VCALENDAR{lineBreak}";
 
-            return _encoding == EventEncoding.iCalComplete ? FoldContentLines(vEvent) : vEvent;
+            return complete ? FoldContentLines(vEvent) : vEvent;
         }
 
         private static string FoldContentLines(string content)
