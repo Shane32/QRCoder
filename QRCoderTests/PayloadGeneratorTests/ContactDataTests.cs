@@ -249,11 +249,11 @@ public class ContactDataTests
     [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4, "4.0", "home;PREF=1")]
     public void contactdata_generator_should_escape_text_values_vcard(PayloadGenerator.ContactData.ContactOutputType outputType, string version, string addressType)
     {
-        var generator = new PayloadGenerator.ContactData(outputType, "John", "Doe, Jr.", nickname: "J,D", email: "me@john.doe", website: "http://john.doe/a,b;c", street: "Long street; Building", houseNumber: "4,2", city: "Super\\Town", zipCode: "12345", country: "Country", note: "Line one\r\nLine two\nLine three\rEnd", org: "Doe; Sons, Inc.", orgTitle: "Buyer, Seller");
+        var generator = new PayloadGenerator.ContactData(outputType, "John", "Doe, Jr.", nickname: "J,D", email: "me@john.doe", website: "http://john.doe/a,b;c", street: "Long street; Building", houseNumber: "4,2", city: "Super\\Town", zipCode: "12345", country: "USA", note: "Line one\r\nLine two\nLine three\rEnd", org: "Doe; Sons, Inc.", orgTitle: "Buyer, Seller");
 
         generator
             .ToString()
-            .ShouldBe($"BEGIN:VCARD\r\nVERSION:{version}\r\nN:Doe\\, Jr.;John;;;\r\nFN:John Doe\\, Jr.\r\nORG:Doe\\; Sons\\, Inc.\r\nTITLE:Buyer\\, Seller\r\nADR;TYPE={addressType}:;;Long street\\; Building 4\\,2;Super\\\\Town;;12345;Country\r\nURL:http://john.doe/a,b;c\r\nEMAIL:me@john.doe\r\nNOTE:Line one\\nLine two\\nLine three\\nEnd\r\nNICKNAME:J\\,D\r\nEND:VCARD\r\n");
+            .ShouldBe($"BEGIN:VCARD\r\nVERSION:{version}\r\nN:Doe\\, Jr.;John;;;\r\nFN:John Doe\\, Jr.\r\nORG:Doe\\; Sons\\, Inc.\r\nTITLE:Buyer\\, Seller\r\nADR;TYPE={addressType}:;;Long street\\; Building 4\\,2;Super\\\\Town;;12345;USA\r\nURL:http://john.doe/a,b;c\r\nEMAIL:me@john.doe\r\nNOTE:Line one\\nLine two\\nLine three\\nEnd\r\nNICKNAME:J\\,D\r\nEND:VCARD\r\n");
     }
 
     [Theory]
