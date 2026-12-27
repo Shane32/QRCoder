@@ -158,7 +158,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=home,voice;VALUE=uri:tel:+4253212222\r\nTEL;TYPE=home,cell;VALUE=uri:tel:+421701234567\r\nTEL;TYPE=work,voice;VALUE=uri:tel:+4253211337\r\nADR;TYPE=home,pref:;;Long street 42;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD\r\n");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=home,voice;VALUE=uri:tel:+4253212222\r\nTEL;TYPE=home,cell;VALUE=uri:tel:+421701234567\r\nTEL;TYPE=work,voice;VALUE=uri:tel:+4253211337\r\nADR;TYPE=home;PREF=1:;;Long street 42;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD\r\n");
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=home,voice;VALUE=uri:tel:+4253212222\r\nTEL;TYPE=home,cell;VALUE=uri:tel:+421701234567\r\nTEL;TYPE=work,voice;VALUE=uri:tel:+4253211337\r\nADR;TYPE=home,pref:;;42 Long street;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD\r\n");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nORG:Johnny's Badass Programming\r\nTITLE:Badass Manager\r\nTEL;TYPE=home,voice;VALUE=uri:tel:+4253212222\r\nTEL;TYPE=home,cell;VALUE=uri:tel:+421701234567\r\nTEL;TYPE=work,voice;VALUE=uri:tel:+4253211337\r\nADR;TYPE=home;PREF=1:;;42 Long street;Super-Town;;12345;Starlight Country\r\nBDAY:19700201\r\nURL:http://john.doe\r\nEMAIL:me@john.doe\r\nNOTE:Badass programmer.\r\nNICKNAME:Johnny\r\nEND:VCARD\r\n");
     }
 
     [Fact]
@@ -241,19 +241,19 @@ public class ContactDataTests
 
         generator
             .ToString()
-            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Smith;Jane;;;\r\nFN:Jane Smith\r\nADR;TYPE=work,pref:;;Corporate Street 200;Metro City;;98765;Businessland\r\nEND:VCARD\r\n");
+            .ShouldBe("BEGIN:VCARD\r\nVERSION:4.0\r\nN:Smith;Jane;;;\r\nFN:Jane Smith\r\nADR;TYPE=work;PREF=1:;;Corporate Street 200;Metro City;;98765;Businessland\r\nEND:VCARD\r\n");
     }
 
     [Theory]
     [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3, "3.0", "HOME,PREF")]
-    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4, "4.0", "home,pref")]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4, "4.0", "home;PREF=1")]
     public void contactdata_generator_should_escape_text_values_vcard(PayloadGenerator.ContactData.ContactOutputType outputType, string version, string addressType)
     {
-        var generator = new PayloadGenerator.ContactData(outputType, "John", "Doe, Jr.", nickname: "J,D", email: "me@john.doe", website: "http://john.doe/a,b;c", street: "Long street; Building", houseNumber: "4,2", city: "Super\\Town", zipCode: "12345", country: "Country", note: "Line one\r\nLine two\nLine three\rEnd", org: "Doe; Sons, Inc.", orgTitle: "Buyer, Seller");
+        var generator = new PayloadGenerator.ContactData(outputType, "John", "Doe, Jr.", nickname: "J,D", email: "me@john.doe", website: "http://john.doe/a,b;c", street: "Long street; Building", houseNumber: "4,2", city: "Super\\Town", zipCode: "12345", country: "USA", note: "Line one\r\nLine two\nLine three\rEnd", org: "Doe; Sons, Inc.", orgTitle: "Buyer, Seller");
 
         generator
             .ToString()
-            .ShouldBe($"BEGIN:VCARD\r\nVERSION:{version}\r\nN:Doe\\, Jr.;John;;;\r\nFN:John Doe\\, Jr.\r\nORG:Doe\\; Sons\\, Inc.\r\nTITLE:Buyer\\, Seller\r\nADR;TYPE={addressType}:;;Long street\\; Building 4\\,2;Super\\\\Town;;12345;Country\r\nURL:http://john.doe/a,b;c\r\nEMAIL:me@john.doe\r\nNOTE:Line one\\nLine two\\nLine three\\nEnd\r\nNICKNAME:J\\,D\r\nEND:VCARD\r\n");
+            .ShouldBe($"BEGIN:VCARD\r\nVERSION:{version}\r\nN:Doe\\, Jr.;John;;;\r\nFN:John Doe\\, Jr.\r\nORG:Doe\\; Sons\\, Inc.\r\nTITLE:Buyer\\, Seller\r\nADR;TYPE={addressType}:;;Long street\\; Building 4\\,2;Super\\\\Town;;12345;USA\r\nURL:http://john.doe/a,b;c\r\nEMAIL:me@john.doe\r\nNOTE:Line one\\nLine two\\nLine three\\nEnd\r\nNICKNAME:J\\,D\r\nEND:VCARD\r\n");
     }
 
     [Theory]
@@ -412,5 +412,67 @@ public class ContactDataTests
         var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard3, "John\nPaul", "Doe");
 
         generator.ToString().ShouldContain("\r\nN:Doe;John\\nPaul;;;\r\n");
+    }
+
+    [Fact]
+    public void mecard_retains_the_title_extension_when_zxing_ignores_it()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard,
+            "John", "Doe", orgTitle: "Engineer");
+        string payload = generator.ToString();
+        payload.ShouldContain("TITLE:Engineer;");
+
+        var result = new ZXing.Result(payload, null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
+            .Title.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData("", "")]
+    [InlineData(" ", "\t")]
+    public void mecard_rejects_a_blank_contact_name(string firstName, string lastName)
+    {
+        ArgumentException error = Should.Throw<ArgumentException>(() =>
+            new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, firstName, lastName, phone: "5550100"));
+        error.ParamName.ShouldBe("firstname");
+    }
+
+    [Fact]
+    public void mecard_with_one_name_is_recognized_by_zxing()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.MeCard, "", "Doe");
+        var result = new ZXing.Result(generator.ToString(), null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
+            .Names.ShouldHaveSingleItem().ShouldBe("Doe");
+    }
+
+    [Fact]
+    public void vcard21_declares_utf8_for_single_line_non_ascii_text()
+    {
+        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard21,
+            "José", "Test", note: "Café");
+
+        string payload = generator.ToString();
+        payload.ShouldContain("N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Test;Jos=C3=A9;;;\r\n");
+        payload.ShouldContain("FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Jos=C3=A9=20Test\r\n");
+        payload.ShouldContain("NOTE;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Caf=C3=A9\r\n");
+
+        var result = new ZXing.Result(payload, null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.AddressBookParsedResult>()
+            .Names.ShouldHaveSingleItem().ShouldBe("José Test");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3)]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4)]
+    public void vcard_folds_long_content_lines_without_splitting_unicode(PayloadGenerator.ContactData.ContactOutputType outputType)
+    {
+        string prefix = new string('a', 69);
+        string note = prefix + "é" + new string('b', 70) + "😀";
+        var generator = new PayloadGenerator.ContactData(outputType, "Jane", "Doe", note: note);
+
+        string payload = generator.ToString();
+        payload.ShouldContain($"NOTE:{prefix}\r\n é{new string('b', 70)}\r\n 😀\r\n");
+        Regex.Split(payload, "\r\n").ShouldAllBe(line => Encoding.UTF8.GetByteCount(line) <= 75);
     }
 }

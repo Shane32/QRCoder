@@ -58,7 +58,7 @@ public static partial class PayloadGenerator
         /// <param name="addressOrder">The address order format to use.</param>
         /// <param name="note">Memo text / notes.</param>
         /// <param name="org">Organization/Company.</param>
-        /// <param name="orgTitle">Organization/Company Title.</param>
+        /// <param name="orgTitle">Organization/company title. MeCard writes this as an extension that some readers ignore.</param>
         /// <exception cref="ArgumentException">A phone number or website contains a line break, or, for MeCard output, a field other than the note or address contains a line break.</exception>
         public ContactData(ContactOutputType outputType, string firstname, string lastname, string? nickname = null, string? phone = null, string? mobilePhone = null, string? workPhone = null, string? email = null, DateTime? birthday = null, string? website = null, string? street = null, string? houseNumber = null, string? city = null, string? zipCode = null, string? country = null, string? note = null, string? stateRegion = null, AddressOrder addressOrder = AddressOrder.Default, string? org = null, string? orgTitle = null)
             : this(outputType, firstname, lastname, nickname, phone, mobilePhone, workPhone, email, birthday, website, street, houseNumber, city, zipCode, country, note, stateRegion, addressOrder, org, orgTitle, AddressType.HomePreferred)
@@ -87,7 +87,7 @@ public static partial class PayloadGenerator
         /// <param name="addressOrder">The address order format to use.</param>
         /// <param name="note">Memo text / notes.</param>
         /// <param name="org">Organization/Company.</param>
-        /// <param name="orgTitle">Organization/Company Title.</param>
+        /// <param name="orgTitle">Organization/company title. MeCard writes this as an extension that some readers ignore.</param>
         /// <param name="addressType">The address type (Home, Work, HomePreferred, or WorkPreferred).</param>
         /// <exception cref="ArgumentException">A phone number or website contains a line break, or, for MeCard output, a field other than the note or address contains a line break.</exception>
         public ContactData(ContactOutputType outputType, string firstname, string lastname, string? nickname, string? phone, string? mobilePhone, string? workPhone, string? email, DateTime? birthday, string? website, string? street, string? houseNumber, string? city, string? zipCode, string? country, string? note, string? stateRegion, AddressOrder addressOrder, string? org, string? orgTitle, AddressType addressType)
@@ -105,6 +105,9 @@ public static partial class PayloadGenerator
 
             if (outputType == ContactOutputType.MeCard)
             {
+                if (string.IsNullOrWhiteSpace(firstname) && string.IsNullOrWhiteSpace(lastname))
+                    throw new ArgumentException("MeCard requires a first name or a last name.", nameof(firstname));
+
                 RejectLineBreaks(firstname, nameof(firstname));
                 RejectLineBreaks(lastname, nameof(lastname));
                 RejectLineBreaks(nickname, nameof(nickname));
@@ -231,13 +234,48 @@ public static partial class PayloadGenerator
                 AppendVCardTextProperty(payload, "NICKNAME", EscapeText(_nickname));
 
             payload.Append("END:VCARD\r\n");
-            return payload.ToString();
+            string content = payload.ToString();
+            return _outputType == ContactOutputType.VCard21 ? content : FoldVCardLines(content);
+        }
+
+        private static string FoldVCardLines(string content)
+        {
+            const int maxLineOctets = 75;
+            StringBuilder? folded = null;
+            int segmentStart = 0;
+            int lineOctets = 0;
+            for (int index = 0; index < content.Length;)
+            {
+                char character = content[index];
+                if (character == '\r' || character == '\n')
+                {
+                    lineOctets = 0;
+                    index++;
+                    continue;
+                }
+
+                bool surrogatePair = char.IsHighSurrogate(character) && index + 1 < content.Length && char.IsLowSurrogate(content[index + 1]);
+                int octets = surrogatePair ? 4 : character < '\u0080' ? 1 : character < '\u0800' ? 2 : 3;
+                if (lineOctets + octets > maxLineOctets)
+                {
+                    folded ??= new StringBuilder(content.Length);
+                    folded.Append(content, segmentStart, index - segmentStart).Append("\r\n ");
+                    segmentStart = index;
+                    lineOctets = 1; // The continuation space counts as one octet.
+                }
+
+                lineOctets += octets;
+                index += surrogatePair ? 2 : 1;
+            }
+
+            return folded == null ? content : folded.Append(content, segmentStart, content.Length - segmentStart).ToString();
         }
 
         private void AppendVCardTextProperty(StringBuilder payload, string property, string value)
         {
             payload.Append(property);
-            if (_outputType != ContactOutputType.VCard21 || value.IndexOfAny(_lineBreakChars) < 0)
+            if (_outputType != ContactOutputType.VCard21 ||
+                (value.IndexOfAny(_lineBreakChars) < 0 && !value.Any(character => character > '\u007F')))
             {
                 payload.Append(':').Append(value).Append("\r\n");
                 return;
@@ -381,9 +419,9 @@ public static partial class PayloadGenerator
             {
                 AddressType.Home => "home",
                 AddressType.Work => "work",
-                AddressType.HomePreferred => "home,pref",
-                AddressType.WorkPreferred => "work,pref",
-                _ => "home,pref"
+                AddressType.HomePreferred => "home;PREF=1",
+                AddressType.WorkPreferred => "work;PREF=1",
+                _ => "home;PREF=1"
             };
         }
 

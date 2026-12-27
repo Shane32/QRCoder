@@ -63,6 +63,19 @@ public class SlovenianUpnQrTests
         payload.ShouldContain("00000009999\n");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("ABC")]
+    [InlineData("ABCDE")]
+    [InlineData("ABC1")]
+    [InlineData("ABC\u010C")]
+    public void slovenian_upnqr_generator_should_reject_invalid_purpose_codes(string code)
+    {
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.SlovenianUpnQr(
+            "Payer", "Street", "City", "Recipient", "Street", "City",
+            "SI56011006001234567", "Payment", 10, code: code)).ParamName.ShouldBe("code");
+    }
+
     [Fact]
     public void slovenian_upnqr_generator_should_generate_payload_with_custom_code()
     {
@@ -329,6 +342,19 @@ public class SlovenianUpnQrTests
     }
 
     [Fact]
+    public void slovenian_upnqr_generator_should_encode_compact_iban_and_reference()
+    {
+        var formatted = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "Recipient", "Street", "City", "SI56 0203 6025 3863 406", "Payment", 10,
+            recipientSiModel: "SI 00", recipientSiReference: "123 456-7");
+        var compact = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "Recipient", "Street", "City", "SI56020360253863406", "Payment", 10,
+            recipientSiModel: "SI00", recipientSiReference: "123456-7");
+
+        formatted.ToString().ShouldBe(compact.ToString());
+    }
+
+    [Fact]
     public void slovenian_upnqr_generator_should_limit_iban_length()
     {
         string payerName = "Payer";
@@ -428,6 +454,29 @@ public class SlovenianUpnQrTests
         string payload = generator.ToString();
 
         payload.ShouldContain("SI12\n");
+    }
+
+    [Theory]
+    [InlineData(25000000.00, "02500000000")]
+    [InlineData(999999999.99, "99999999999")]
+    public void slovenian_upnqr_generator_should_preserve_large_amounts(double amount, string encodedAmount)
+    {
+        var generator = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "Recipient", "Street", "City", "SI56011006001234567", "Payment", amount);
+
+        generator.ToString().Split('\n')[8].ShouldBe(encodedAmount);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1000000000.00)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void slovenian_upnqr_generator_should_reject_amounts_that_do_not_fit(double amount)
+    {
+        Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "Recipient", "Street", "City", "SI56011006001234567", "Payment", amount)).ParamName.ShouldBe("amount");
     }
 
     [Fact]

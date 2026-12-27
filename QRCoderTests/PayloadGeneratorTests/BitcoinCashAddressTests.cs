@@ -29,6 +29,20 @@ public class BitcoinCashAddressTests
     }
 
     [Theory]
+    [InlineData("bchtest:pr6m7j9njldwwzlg9v7v53unlr4jkmx6eyvwc0uz5t")]
+    [InlineData("bchreg:qqqqzqsrqszsvpcgpy9qkrqdpc83qygjzvxawl7f0c")]
+    public void bitcoincash_address_generator_preserves_explicit_cashaddr_network(string address)
+    {
+        string expected = $"{address}?label=Test%20Network";
+
+        foreach (string input in new[] { address, address.ToUpperInvariant() })
+        {
+            new PayloadGenerator.BitcoinCashAddress(input, null, "Test Network").ToString().ShouldBe(expected);
+            new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(BitcoinCash, input, null, "Test Network").ToString().ShouldBe(expected);
+        }
+    }
+
+    [Theory]
     [InlineData(MIXED_CASE_CASH_ADDRESS)]
     [InlineData("bitcoincash:" + MIXED_CASE_CASH_ADDRESS)]
     [InlineData("BitcoinCash:" + CASH_ADDRESS)]

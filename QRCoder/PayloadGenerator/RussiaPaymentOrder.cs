@@ -576,11 +576,17 @@ public static partial class PayloadGenerator
             /// </summary>
             public string? SpecFio { get; set; }
 
+            private string? _addAmount;
+
             /// <summary>
             /// Insurance / additional service amount / Penalty amount (in kopecks)
             /// <para>Сумма страховки/дополнительной услуги/Сумма пени (в копейках)</para>
             /// </summary>
-            public string? AddAmount { get; set; }
+            public string? AddAmount
+            {
+                get => _addAmount;
+                set => _addAmount = value == null ? null : ValidateInput(value, nameof(AddAmount), @"\A[0-9]+\z");
+            }
 
             /// <summary>
             /// Resolution number (for traffic police)
