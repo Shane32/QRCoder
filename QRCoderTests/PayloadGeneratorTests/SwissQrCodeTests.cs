@@ -7,6 +7,16 @@ namespace QRCoderTests.PayloadGeneratorTests;
 public class SwissQrCodeTests
 {
     [Theory]
+    [InlineData("CH840900000008576660", "A Swiss QR-bill IBAN must contain 21 characters.")]
+    [InlineData("CH4431999123000889012", "This IBAN contains a QR-IID. Pass IbanType.QrIban.")]
+    public void swissqrcode_generator_rejects_invalid_ordinary_iban(string iban, string message)
+    {
+        Should.Throw<PayloadGenerator.SwissQrCode.Iban.SwissQrCodeIbanException>(() =>
+            new PayloadGenerator.SwissQrCode.Iban(iban, PayloadGenerator.SwissQrCode.Iban.IbanType.Iban))
+            .Message.ShouldBe(message);
+    }
+
+    [Theory]
     [InlineData("\u010Cran \u20AC", true)]
     [InlineData("Invoice \U0001F680", false)]
     public void swissqrcode_generator_enforces_the_additional_text_character_set(string value, bool valid)
