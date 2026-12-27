@@ -2,6 +2,20 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class UrlTests
 {
+    [Theory]
+    [InlineData("httpbin.org", "http://httpbin.org")]
+    [InlineData("ftp://example.com/resource", "ftp://example.com/resource")]
+    [InlineData("mailto:test@example.com", "mailto:test@example.com")]
+    [InlineData("localhost:8080/resource", "http://localhost:8080/resource")]
+    [InlineData("//example.com/resource", "http://example.com/resource")]
+    public void url_uses_the_scheme_delimiter(string input, string expected)
+    {
+        string payload = new PayloadGenerator.Url(input).ToString();
+
+        payload.ShouldBe(expected);
+        Uri.IsWellFormedUriString(payload, UriKind.Absolute).ShouldBeTrue();
+    }
+
     [Fact]
     public void url_should_build_http()
     {

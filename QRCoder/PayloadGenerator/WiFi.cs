@@ -26,6 +26,10 @@ public static partial class PayloadGenerator
 
             _ssid = EscapeWiFiInput(ssid);
             _ssid = escapeHexStrings && isHexStyle(_ssid) ? $"\"{_ssid}\"" : _ssid;
+
+            if (authenticationMode != Authentication.nopass && string.IsNullOrEmpty(password))
+                throw new ArgumentException("A password is required for a secured WiFi network.", nameof(password));
+
             _password = EscapeWiFiInput(password);
             _password = escapeHexStrings && isHexStyle(_password) ? $"\"{_password}\"" : _password;
             _authenticationMode = authenticationMode.ToString();
