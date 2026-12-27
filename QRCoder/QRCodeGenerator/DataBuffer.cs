@@ -81,13 +81,13 @@ public partial class QRCodeGenerator
         /// </summary>
         /// <param name="index">The starting index in the DataBuffer where the bits will be stored.</param>
         /// <param name="value">The decimal number to convert to binary.</param>
-        /// <param name="bitCount">The number of bits to use for the binary representation (ensuring fixed-width like 8, 16, 32 bits).</param>
+        /// <param name="bitCount">The number of bits to use for the binary representation.</param>
         /// <returns>The next index in the DataBuffer after the last bit placed.</returns>
         public int WriteBits(int index, int value, int bitCount)
         {
             Debug.Assert((uint)index < (uint)Length);
+            Debug.Assert((uint)bitCount <= 24);
             Debug.Assert(index + bitCount <= Length);
-            Debug.Assert(bitCount <= 24);
             Debug.Assert(value < 1 << bitCount, "Value should not contain more than bitCount bits.");
 
             // Do we have a partial byte to fill, and do we have enough bits to do so?
