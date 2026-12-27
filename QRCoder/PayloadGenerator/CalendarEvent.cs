@@ -52,6 +52,9 @@ public static partial class PayloadGenerator
             string dtFormatStart = "yyyyMMdd", dtFormatEnd = "yyyyMMdd";
             if (!allDayEvent)
             {
+                if ((start.Kind == DateTimeKind.Utc) != (end.Kind == DateTimeKind.Utc))
+                    throw new ArgumentException("The event start and end must both use UTC or both use floating time.", nameof(end));
+
                 dtFormatStart = dtFormatEnd = "yyyyMMddTHHmmss";
                 if (start.Kind == DateTimeKind.Utc)
                     dtFormatStart = "yyyyMMddTHHmmssZ";
@@ -86,18 +89,18 @@ public static partial class PayloadGenerator
         /// <returns>A string representation of the calendar event in the VEVENT format.</returns>
         public override string ToString()
         {
-            string vEvent = $"BEGIN:VEVENT{Environment.NewLine}";
-            vEvent += $"SUMMARY:{_subject}{Environment.NewLine}";
-            vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}{Environment.NewLine}" : "";
-            vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}{Environment.NewLine}" : "";
+            string vEvent = "BEGIN:VEVENT\r\n";
+            vEvent += $"SUMMARY:{_subject}\r\n";
+            vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}\r\n" : "";
+            vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}\r\n" : "";
             string dateValue = _allDayEvent ? ";VALUE=DATE" : string.Empty;
-            vEvent += $"DTSTART{dateValue}:{_start}{Environment.NewLine}";
+            vEvent += $"DTSTART{dateValue}:{_start}\r\n";
             if (_end != _start)
-                vEvent += $"DTEND{dateValue}:{_end}{Environment.NewLine}";
+                vEvent += $"DTEND{dateValue}:{_end}\r\n";
             vEvent += "END:VEVENT";
 
             if (_encoding == EventEncoding.iCalComplete)
-                vEvent = $@"BEGIN:VCALENDAR{Environment.NewLine}VERSION:2.0{Environment.NewLine}{vEvent}{Environment.NewLine}END:VCALENDAR";
+                vEvent = $"BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{vEvent}\r\nEND:VCALENDAR\r\n";
 
             return _encoding == EventEncoding.iCalComplete ? FoldContentLines(vEvent) : vEvent;
         }
