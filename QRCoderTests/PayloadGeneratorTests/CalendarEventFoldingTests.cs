@@ -25,7 +25,7 @@ public class CalendarEventFoldingTests
         var start = new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc);
         var generator = new PayloadGenerator.CalendarEvent(summary, null, null, start, start.AddHours(1), false);
 
-        generator.ToString().ShouldContain($"SUMMARY:{summary}{Environment.NewLine}");
+        generator.ToString().ShouldContain($"SUMMARY:{summary}\r\n");
     }
 
     [Fact]
