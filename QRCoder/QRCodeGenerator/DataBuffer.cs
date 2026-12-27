@@ -86,6 +86,7 @@ public partial class QRCodeGenerator
         public int WriteBits(int index, int value, int bitCount)
         {
             Debug.Assert((uint)index < (uint)Length);
+            Debug.Assert(value >= 0);
             Debug.Assert((uint)bitCount <= 24);
             Debug.Assert(index + bitCount <= Length);
             Debug.Assert(value < 1 << bitCount, "Value should not contain more than bitCount bits.");
