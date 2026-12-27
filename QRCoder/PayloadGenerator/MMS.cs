@@ -23,10 +23,10 @@ public static partial class PayloadGenerator
         }
 
         /// <summary>
-        /// Creates a MMS payload with text (subject).
+        /// Creates an MMS payload with text.
         /// </summary>
         /// <param name="number">Receiver phone number.</param>
-        /// <param name="subject">Text of the MMS.</param>
+        /// <param name="subject">The MMS subject for <see cref="MMSEncoding.MMSTO"/>, or the message body for the other encodings.</param>
         /// <param name="encoding">Encoding type.</param>
         public MMS(string number, string subject, MMSEncoding encoding = MMSEncoding.MMS)
         {
@@ -36,16 +36,25 @@ public static partial class PayloadGenerator
         }
 
         /// <summary>
+        /// Uses UTF-8 ECI for ZXing payloads so QR readers can decode the literal message body.
+        /// </summary>
+        public override QRCodeGenerator.EciMode EciMode => _encoding == MMSEncoding.MMSTO_ZXING
+            ? QRCodeGenerator.EciMode.Utf8
+            : QRCodeGenerator.EciMode.Default;
+
+        /// <summary>
         /// Returns the MMS payload as a string.
         /// </summary>
         /// <returns>The MMS payload as a string.</returns>
         public override string ToString() => _encoding switch
         {
-            MMSEncoding.MMSTO => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $":{_subject}")}",
+            MMSEncoding.MMSTO => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?subject={Uri.EscapeDataString(_subject)}")}",
+            MMSEncoding.MMSTO_ZXING => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $":{_subject}")}",
             MMSEncoding.MMS => $"mms:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?body={Uri.EscapeDataString(_subject)}")}",
             _ => string.Empty,
         };
 
+#pragma warning disable CA1707 // Underscore in identifier
         /// <summary>
         /// Defines the encoding types for the MMS payload.
         /// </summary>
@@ -57,9 +66,15 @@ public static partial class PayloadGenerator
             MMS,
 
             /// <summary>
-            /// Uses the scanner convention "mmsto:number:body".
+            /// Uses the OMA "mmsto:" URI scheme with an optional "subject" query parameter.
             /// </summary>
-            MMSTO
+            MMSTO,
+
+            /// <summary>
+            /// Uses the ZXing scanner convention "mmsto:number:body", with an optional unescaped message body.
+            /// </summary>
+            MMSTO_ZXING
         }
+#pragma warning restore CA1707 // Underscore in identifier
     }
 }
