@@ -14,6 +14,12 @@ public static partial class PayloadGenerator
         private readonly string? _uid, _dtStamp;
 
         /// <summary>
+        /// Gets the ECI mode. Complete iCalendar streams use UTF-8.
+        /// </summary>
+        public override QRCodeGenerator.EciMode EciMode
+            => _encoding == EventEncoding.iCalComplete ? QRCodeGenerator.EciMode.Utf8 : base.EciMode;
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="CalendarEvent"/> class.
         /// </summary>
         /// <param name="subject">Subject/title of the calendar event.</param>
@@ -58,6 +64,9 @@ public static partial class PayloadGenerator
                 if (end.Kind == DateTimeKind.Utc)
                     dtFormatEnd = "yyyyMMddTHHmmssZ";
             }
+            if ((allDayEvent ? end.Date : end) < (allDayEvent ? start.Date : start))
+                throw new ArgumentException("The event end cannot precede the start.", nameof(end));
+
             _start = start.ToString(dtFormatStart, CultureInfo.InvariantCulture);
             _end = end.ToString(dtFormatEnd, CultureInfo.InvariantCulture);
         }
@@ -91,13 +100,47 @@ public static partial class PayloadGenerator
             vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}{Environment.NewLine}" : "";
             string dateValue = _allDayEvent ? ";VALUE=DATE" : string.Empty;
             vEvent += $"DTSTART{dateValue}:{_start}{Environment.NewLine}";
-            vEvent += $"DTEND{dateValue}:{_end}{Environment.NewLine}";
+            if (_end != _start)
+                vEvent += $"DTEND{dateValue}:{_end}{Environment.NewLine}";
             vEvent += "END:VEVENT";
 
             if (_encoding == EventEncoding.iCalComplete)
                 vEvent = $@"BEGIN:VCALENDAR{Environment.NewLine}VERSION:2.0{Environment.NewLine}PRODID:-//QRCoder//QRCoder//EN{Environment.NewLine}{vEvent}{Environment.NewLine}END:VCALENDAR";
 
-            return vEvent;
+            return _encoding == EventEncoding.iCalComplete ? FoldContentLines(vEvent) : vEvent;
+        }
+
+        private static string FoldContentLines(string content)
+        {
+            const int maxLineOctets = 75;
+            StringBuilder? folded = null;
+            int segmentStart = 0;
+            int lineOctets = 0;
+            for (int index = 0; index < content.Length;)
+            {
+                char character = content[index];
+                if (character == '\r' || character == '\n')
+                {
+                    lineOctets = 0;
+                    index++;
+                    continue;
+                }
+
+                bool surrogatePair = index + 1 < content.Length && char.IsSurrogatePair(content, index);
+                int octets = surrogatePair ? 4 : character < '\u0080' ? 1 : character < '\u0800' ? 2 : 3;
+                if (lineOctets + octets > maxLineOctets)
+                {
+                    folded ??= new StringBuilder(content.Length);
+                    folded.Append(content, segmentStart, index - segmentStart).Append("\r\n ");
+                    segmentStart = index;
+                    lineOctets = 1; // The continuation space occupies one octet.
+                }
+
+                lineOctets += octets;
+                index += surrogatePair ? 2 : 1;
+            }
+
+            return folded == null ? content : folded.Append(content, segmentStart, content.Length - segmentStart).ToString();
         }
 
         /// <summary>
