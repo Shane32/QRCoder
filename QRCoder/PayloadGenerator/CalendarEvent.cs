@@ -86,22 +86,20 @@ public static partial class PayloadGenerator
         /// <returns>A string representation of the calendar event in the VEVENT format.</returns>
         public override string ToString()
         {
-            bool complete = _encoding == EventEncoding.iCalComplete;
-            const string lineBreak = "\r\n";
-            string vEvent = $"BEGIN:VEVENT{lineBreak}";
-            vEvent += $"SUMMARY:{_subject}{lineBreak}";
-            vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}{lineBreak}" : "";
-            vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}{lineBreak}" : "";
+            string vEvent = "BEGIN:VEVENT\r\n";
+            vEvent += $"SUMMARY:{_subject}\r\n";
+            vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}\r\n" : "";
+            vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}\r\n" : "";
             string dateValue = _allDayEvent ? ";VALUE=DATE" : string.Empty;
-            vEvent += $"DTSTART{dateValue}:{_start}{lineBreak}";
+            vEvent += $"DTSTART{dateValue}:{_start}\r\n";
             if (_end != _start)
-                vEvent += $"DTEND{dateValue}:{_end}{lineBreak}";
+                vEvent += $"DTEND{dateValue}:{_end}\r\n";
             vEvent += "END:VEVENT";
 
-            if (complete)
-                vEvent = $"BEGIN:VCALENDAR{lineBreak}VERSION:2.0{lineBreak}{vEvent}{lineBreak}END:VCALENDAR{lineBreak}";
+            if (_encoding == EventEncoding.iCalComplete)
+                vEvent = $"BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{vEvent}\r\nEND:VCALENDAR\r\n";
 
-            return complete ? FoldContentLines(vEvent) : vEvent;
+            return _encoding == EventEncoding.iCalComplete ? FoldContentLines(vEvent) : vEvent;
         }
 
         private static string FoldContentLines(string content)
