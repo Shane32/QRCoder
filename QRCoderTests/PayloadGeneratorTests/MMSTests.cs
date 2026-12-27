@@ -29,19 +29,19 @@ public class MMSTests
     }
 
     [Fact]
-    public void mmsto_zxing_should_keep_unicode_body_literal()
+    public void mmsto_colon_should_keep_unicode_body_literal()
     {
-        var payload = new PayloadGenerator.MMS("01601234567", "A tiny MMS: café & tea", MMSEncoding.MMSTO_ZXING);
+        var payload = new PayloadGenerator.MMS("01601234567", "A tiny MMS: café & tea", MMSEncoding.MMSTO_COLON);
 
         payload.ToString().ShouldBe("mmsto:01601234567:A tiny MMS: café & tea");
     }
 
     [Fact]
-    public void mmsto_zxing_should_round_trip_ascii_body()
+    public void mmsto_colon_should_round_trip_ascii_body()
     {
         const string number = "01601234567";
         const string message = "A tiny MMS: tea & cake?";
-        var payload = new PayloadGenerator.MMS(number, message, MMSEncoding.MMSTO_ZXING);
+        var payload = new PayloadGenerator.MMS(number, message, MMSEncoding.MMSTO_COLON);
 
         using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, QRCodeGenerator.ECCLevel.M);
         DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qr), null);
@@ -56,7 +56,7 @@ public class MMSTests
 
     [Theory]
     [InlineData(MMSEncoding.MMSTO)]
-    [InlineData(MMSEncoding.MMSTO_ZXING)]
+    [InlineData(MMSEncoding.MMSTO_COLON)]
     public void mmsto_without_text_contains_only_the_number(MMSEncoding encoding)
     {
         var generator = new PayloadGenerator.MMS("+12125550123", encoding);

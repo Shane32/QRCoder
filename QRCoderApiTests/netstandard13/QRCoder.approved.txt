@@ -445,7 +445,7 @@ namespace QRCoder
             {
                 MMS = 0,
                 MMSTO = 1,
-                MMSTO_ZXING = 2,
+                MMSTO_COLON = 2,
             }
         }
         public class Mail : QRCoder.PayloadGenerator.Payload

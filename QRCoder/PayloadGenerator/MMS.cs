@@ -26,7 +26,10 @@ public static partial class PayloadGenerator
         /// Creates an MMS payload with text.
         /// </summary>
         /// <param name="number">Receiver phone number.</param>
-        /// <param name="subject">The MMS subject for <see cref="MMSEncoding.MMSTO"/>, or the message body for the other encodings.</param>
+        /// <param name="subject">
+        /// The MMS subject for <see cref="MMSEncoding.MMSTO"/>, or the message body for
+        /// <see cref="MMSEncoding.MMS"/> and <see cref="MMSEncoding.MMSTO_COLON"/>. Pass an empty string to omit the text.
+        /// </param>
         /// <param name="encoding">Encoding type.</param>
         public MMS(string number, string subject, MMSEncoding encoding = MMSEncoding.MMS)
         {
@@ -42,7 +45,7 @@ public static partial class PayloadGenerator
         public override string ToString() => _encoding switch
         {
             MMSEncoding.MMSTO => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?subject={Uri.EscapeDataString(_subject)}")}",
-            MMSEncoding.MMSTO_ZXING => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $":{_subject}")}",
+            MMSEncoding.MMSTO_COLON => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $":{_subject}")}",
             MMSEncoding.MMS => $"mms:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?body={Uri.EscapeDataString(_subject)}")}",
             _ => string.Empty,
         };
@@ -59,14 +62,16 @@ public static partial class PayloadGenerator
             MMS,
 
             /// <summary>
-            /// Uses the OMA "mmsto:" URI scheme with an optional "subject" query parameter.
+            /// Uses the OMA URI format <c>mmsto:number?subject=subject</c> with a percent-encoded subject.
+            /// With empty text, emits only <c>mmsto:number</c>.
             /// </summary>
             MMSTO,
 
             /// <summary>
-            /// Uses the ZXing scanner convention "mmsto:number:body", with an optional unescaped message body.
+            /// Uses the colon-delimited scanner format <c>mmsto:number:body</c> with the message body appended verbatim.
+            /// With empty text, emits only <c>mmsto:number</c>.
             /// </summary>
-            MMSTO_ZXING
+            MMSTO_COLON
         }
 #pragma warning restore CA1707 // Underscore in identifier
     }
