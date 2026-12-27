@@ -15,7 +15,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe("BEGIN:VEVENT\r\nSUMMARY:Release party\r\nDESCRIPTION:A small party for the new QRCoder. Bring some beer!\r\nLOCATION:Programmer's paradise\\, Beachtown\\, Paradise\r\nDTSTART:20160103T120000\r\nDTEND:20160103T143000\r\nEND:VEVENT");
     }
 
 
@@ -33,9 +33,9 @@ public class CalendarEventTests
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
         string payload = generator.ToString();
-        payload.ShouldStartWith($"BEGIN:VCALENDAR{Environment.NewLine}VERSION:2.0{Environment.NewLine}PRODID:-//QRCoder//QRCoder//EN{Environment.NewLine}BEGIN:VEVENT{Environment.NewLine}");
-        payload.ShouldMatch(@"UID:[0-9a-f-]{36}(?:\r?\n)DTSTAMP:[0-9]{8}T[0-9]{6}Z(?:\r?\n)");
-        payload.ShouldEndWith($"SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT{Environment.NewLine}END:VCALENDAR");
+        payload.ShouldStartWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//QRCoder//QRCoder//EN\r\nBEGIN:VEVENT\r\n");
+        payload.ShouldMatch(@"\r\nUID:[0-9a-f-]{36}\r\nDTSTAMP:[0-9]{8}T[0-9]{6}Z\r\n");
+        payload.ShouldEndWith("SUMMARY:Release party\r\nDESCRIPTION:A small party for the new QRCoder. Bring some beer!\r\nLOCATION:Programmer's paradise\\, Beachtown\\, Paradise\r\nDTSTART:20160103T120000\r\nDTEND:20160103T143000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
         generator.ToString().ShouldBe(payload);
     }
 
@@ -53,7 +53,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103T120000Z{Environment.NewLine}DTEND:20160103T143000Z{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe("BEGIN:VEVENT\r\nSUMMARY:Release party\r\nDESCRIPTION:A small party for the new QRCoder. Bring some beer!\r\nLOCATION:Programmer's paradise\\, Beachtown\\, Paradise\r\nDTSTART:20160103T120000Z\r\nDTEND:20160103T143000Z\r\nEND:VEVENT");
     }
 
 
@@ -70,7 +70,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103T090000Z{Environment.NewLine}DTEND:20160103T113000Z{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe("BEGIN:VEVENT\r\nSUMMARY:Release party\r\nDESCRIPTION:A small party for the new QRCoder. Bring some beer!\r\nLOCATION:Programmer's paradise\\, Beachtown\\, Paradise\r\nDTSTART:20160103T090000Z\r\nDTEND:20160103T113000Z\r\nEND:VEVENT");
     }
 
 
@@ -87,7 +87,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART;VALUE=DATE:20160103{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe("BEGIN:VEVENT\r\nSUMMARY:Release party\r\nDESCRIPTION:A small party for the new QRCoder. Bring some beer!\r\nLOCATION:Programmer's paradise\\, Beachtown\\, Paradise\r\nDTSTART;VALUE=DATE:20160103\r\nEND:VEVENT");
     }
 
     [Theory]
@@ -102,7 +102,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent("Release party", null, null, begin, end, true);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DTSTART;VALUE=DATE:20160103{Environment.NewLine}DTEND;VALUE=DATE:20160104{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe("BEGIN:VEVENT\r\nSUMMARY:Release party\r\nDTSTART;VALUE=DATE:20160103\r\nDTEND;VALUE=DATE:20160104\r\nEND:VEVENT");
     }
 
 
@@ -119,7 +119,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent, encoding);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe("BEGIN:VEVENT\r\nSUMMARY:Release party\r\nDTSTART:20160103T120000\r\nDTEND:20160103T143000\r\nEND:VEVENT");
     }
 
 
@@ -135,7 +135,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, alldayEvent);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party{Environment.NewLine}DESCRIPTION:A small party for the new QRCoder. Bring some beer!{Environment.NewLine}LOCATION:Programmer's paradise\\, Beachtown\\, Paradise{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe("BEGIN:VEVENT\r\nSUMMARY:Release party\r\nDESCRIPTION:A small party for the new QRCoder. Bring some beer!\r\nLOCATION:Programmer's paradise\\, Beachtown\\, Paradise\r\nDTSTART:20160103T120000\r\nDTEND:20160103T143000\r\nEND:VEVENT");
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(subject, description, location, begin, end, false);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:Release party\\; v2.0{Environment.NewLine}DESCRIPTION:Line one\\nLine two\\, with a \\\\ backslash{Environment.NewLine}LOCATION:Room 1\\; Building A\\, Beachtown{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe("BEGIN:VEVENT\r\nSUMMARY:Release party\\; v2.0\r\nDESCRIPTION:Line one\\nLine two\\, with a \\\\ backslash\r\nLOCATION:Room 1\\; Building A\\, Beachtown\r\nDTSTART:20160103T120000\r\nDTEND:20160103T143000\r\nEND:VEVENT");
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public class CalendarEventTests
 
         var generator = new PayloadGenerator.CalendarEvent(null!, null, null, begin, end, false);
 
-        generator.ToString().ShouldBe($"BEGIN:VEVENT{Environment.NewLine}SUMMARY:{Environment.NewLine}DTSTART:20160103T120000{Environment.NewLine}DTEND:20160103T143000{Environment.NewLine}END:VEVENT");
+        generator.ToString().ShouldBe("BEGIN:VEVENT\r\nSUMMARY:\r\nDTSTART:20160103T120000\r\nDTEND:20160103T143000\r\nEND:VEVENT");
     }
 
     [Fact]
@@ -173,6 +173,17 @@ public class CalendarEventTests
         string payload = generator.ToString();
         payload.ShouldContain("DTSTART;VALUE=DATE:20260302");
         payload.ShouldContain("DTEND;VALUE=DATE:20260303");
+    }
+
+    [Theory]
+    [InlineData(DateTimeKind.Utc, DateTimeKind.Unspecified)]
+    [InlineData(DateTimeKind.Local, DateTimeKind.Utc)]
+    public void calendar_events_reject_mixed_utc_and_floating_times(DateTimeKind startKind, DateTimeKind endKind)
+    {
+        var start = new DateTime(2026, 3, 2, 10, 0, 0, startKind);
+        var end = new DateTime(2026, 3, 2, 11, 0, 0, endKind);
+        ArgumentException error = Should.Throw<ArgumentException>(() => new PayloadGenerator.CalendarEvent("Meeting", null, null, start, end, false));
+        error.ParamName.ShouldBe("end");
     }
 
     [Fact]
