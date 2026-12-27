@@ -615,7 +615,7 @@ public static partial class PayloadGenerator
             public string? AddAmount
             {
                 get => _addAmount;
-                set => _addAmount = string.IsNullOrEmpty(value) ? value : ValidateInput(value!, nameof(AddAmount), @"\A[0-9]+\z");
+                set => _addAmount = value == null ? null : ValidateInput(value, nameof(AddAmount), @"\A[0-9]+\z");
             }
 
             /// <summary>

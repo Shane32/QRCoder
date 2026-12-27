@@ -5,6 +5,7 @@ namespace QRCoderTests.PayloadGeneratorTests;
 public class RussiaPaymentOrderTests
 {
     [Theory]
+    [InlineData("")]
     [InlineData("text")]
     [InlineData("-25")]
     [InlineData("1.25")]
