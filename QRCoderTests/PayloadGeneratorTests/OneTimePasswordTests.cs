@@ -376,18 +376,19 @@ public class OneTimePasswordTests
     }
 
     [Fact]
-    public void one_time_password_generator_totp_with_no_issuer_or_label()
+    public void one_time_password_generator_totp_should_throw_without_an_account_label()
     {
         var pg = new PayloadGenerator.OneTimePassword
         {
             Secret = "pwq6 5q55",
         };
 
-        pg.ToString().ShouldBe("otpauth://totp/?secret=pwq65q55");
+        Should.Throw<InvalidOperationException>(() => pg.ToString())
+            .Message.ShouldBe("An account label must be set for the OTP URI.");
     }
 
     [Fact]
-    public void one_time_password_generator_hotp_with_no_issuer_or_label()
+    public void one_time_password_generator_hotp_should_throw_without_an_account_label()
     {
         var pg = new PayloadGenerator.OneTimePassword
         {
@@ -396,7 +397,8 @@ public class OneTimePasswordTests
             Counter = 50,
         };
 
-        pg.ToString().ShouldBe("otpauth://hotp/?secret=pwq65q55&counter=50");
+        Should.Throw<InvalidOperationException>(() => pg.ToString())
+            .Message.ShouldBe("An account label must be set for the OTP URI.");
     }
 
     [Fact]
