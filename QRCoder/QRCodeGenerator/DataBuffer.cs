@@ -87,6 +87,7 @@ public partial class QRCodeGenerator
         {
             Debug.Assert((uint)index < (uint)Length);
             Debug.Assert(index + bitCount <= Length);
+            Debug.Assert(bitCount <= 24);
             Debug.Assert(value < 1 << bitCount, "Value should not contain more than bitCount bits.");
 
             // Do we have a partial byte to fill, and do we have enough bits to do so?
