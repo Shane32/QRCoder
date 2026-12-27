@@ -72,8 +72,9 @@ public static partial class PayloadGenerator
         /// <param name="recipientSiReference">The SI reference of the recipient.</param>
         /// <param name="code">The code of the payment.</param>
         /// <exception cref="ArgumentException">A field contains an embedded line break.</exception>
+        [Obsolete("Use FromEuros with a decimal amount.")]
         public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, string recipientSiModel = "SI00", string recipientSiReference = "", string code = "OTHR") :
-            this(payerName, payerAddress, payerPlace, recipientName, recipientAddress, recipientPlace, recipientIban, description, amount, null, recipientSiModel, recipientSiReference, code)
+            this(payerName, payerAddress, payerPlace, recipientName, recipientAddress, recipientPlace, recipientIban, description, ConvertLegacyAmount(amount), null, recipientSiModel, recipientSiReference, code)
         { }
 
         /// <summary>
@@ -93,7 +94,55 @@ public static partial class PayloadGenerator
         /// <param name="recipientSiReference">The SI reference of the recipient.</param>
         /// <param name="code">The code of the payment.</param>
         /// <exception cref="ArgumentException">A field contains an embedded line break.</exception>
+        [Obsolete("Use FromEuros with a decimal amount.")]
         public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, DateTime? deadline, string recipientSiModel = "SI99", string recipientSiReference = "", string code = "OTHR")
+            : this(payerName, payerAddress, payerPlace, recipientName, recipientAddress, recipientPlace, recipientIban, description, ConvertLegacyAmount(amount), deadline, recipientSiModel, recipientSiReference, code)
+        { }
+
+        /// <summary>
+        /// Creates a Slovenian UPN QR payment with a decimal amount.
+        /// </summary>
+        /// <param name="payerName">The name of the payer.</param>
+        /// <param name="payerAddress">The address of the payer.</param>
+        /// <param name="payerPlace">The place of the payer.</param>
+        /// <param name="recipientName">The name of the recipient.</param>
+        /// <param name="recipientAddress">The address of the recipient.</param>
+        /// <param name="recipientPlace">The place of the recipient.</param>
+        /// <param name="recipientIban">The IBAN of the recipient.</param>
+        /// <param name="description">The description of the payment.</param>
+        /// <param name="amount">The payment amount in euros. Fractional cents round to the nearest cent, with ties rounded to even.</param>
+        /// <param name="recipientSiModel">The SI model of the recipient.</param>
+        /// <param name="recipientSiReference">The SI reference of the recipient.</param>
+        /// <param name="code">The code of the payment.</param>
+        /// <exception cref="ArgumentException">A field contains an embedded line break.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The amount is outside the supported range.</exception>
+        /// <returns>The UPN QR payment payload.</returns>
+        public static SlovenianUpnQr FromEuros(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, decimal amount, string recipientSiModel = "SI00", string recipientSiReference = "", string code = "OTHR")
+            => new SlovenianUpnQr(payerName, payerAddress, payerPlace, recipientName, recipientAddress, recipientPlace, recipientIban, description, amount, null, recipientSiModel, recipientSiReference, code);
+
+        /// <summary>
+        /// Creates a Slovenian UPN QR payment with a decimal amount and a deadline.
+        /// </summary>
+        /// <param name="payerName">The name of the payer.</param>
+        /// <param name="payerAddress">The address of the payer.</param>
+        /// <param name="payerPlace">The place of the payer.</param>
+        /// <param name="recipientName">The name of the recipient.</param>
+        /// <param name="recipientAddress">The address of the recipient.</param>
+        /// <param name="recipientPlace">The place of the recipient.</param>
+        /// <param name="recipientIban">The IBAN of the recipient.</param>
+        /// <param name="description">The description of the payment.</param>
+        /// <param name="amount">The payment amount in euros. Fractional cents round to the nearest cent, with ties rounded to even.</param>
+        /// <param name="deadline">The deadline for the payment.</param>
+        /// <param name="recipientSiModel">The SI model of the recipient.</param>
+        /// <param name="recipientSiReference">The SI reference of the recipient.</param>
+        /// <param name="code">The code of the payment.</param>
+        /// <exception cref="ArgumentException">A field contains an embedded line break.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">The amount is outside the supported range.</exception>
+        /// <returns>The UPN QR payment payload.</returns>
+        public static SlovenianUpnQr FromEuros(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, decimal amount, DateTime? deadline, string recipientSiModel = "SI99", string recipientSiReference = "", string code = "OTHR")
+            => new SlovenianUpnQr(payerName, payerAddress, payerPlace, recipientName, recipientAddress, recipientPlace, recipientIban, description, amount, deadline, recipientSiModel, recipientSiReference, code);
+
+        private SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, decimal amount, DateTime? deadline, string recipientSiModel, string recipientSiReference, string code)
         {
             _payerName = NormalizeField(payerName, 33, nameof(payerName));
             _payerAddress = NormalizeField(payerAddress, 33, nameof(payerAddress));
@@ -118,13 +167,21 @@ public static partial class PayloadGenerator
         /// </summary>
         /// <param name="amount">The amount to format.</param>
         /// <returns>The formatted amount string.</returns>
-        private static string FormatAmount(double amount)
+        private static string FormatAmount(decimal amount)
         {
-            if (double.IsNaN(amount) || amount < 0 || amount > 999999999.99)
+            if (amount < 0 || amount > 999999999.99m)
                 throw new ArgumentOutOfRangeException(nameof(amount), "The amount must fit in eleven digits of cents.");
 
-            long cents = (long)Math.Round(amount * 100.0);
+            long cents = (long)(decimal.Round(amount, 2, MidpointRounding.ToEven) * 100m);
             return cents.ToString("00000000000", CultureInfo.InvariantCulture);
+        }
+
+        private static decimal ConvertLegacyAmount(double amount)
+        {
+            if (amount < 0 || !decimal.TryParse(amount.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal value))
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite and nonnegative.");
+
+            return value;
         }
 
         /// <summary>
