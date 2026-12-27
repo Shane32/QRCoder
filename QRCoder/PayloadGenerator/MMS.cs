@@ -36,13 +36,6 @@ public static partial class PayloadGenerator
         }
 
         /// <summary>
-        /// Uses UTF-8 ECI for ZXing payloads so QR readers can decode the literal message body.
-        /// </summary>
-        public override QRCodeGenerator.EciMode EciMode => _encoding == MMSEncoding.MMSTO_ZXING
-            ? QRCodeGenerator.EciMode.Utf8
-            : QRCodeGenerator.EciMode.Default;
-
-        /// <summary>
         /// Returns the MMS payload as a string.
         /// </summary>
         /// <returns>The MMS payload as a string.</returns>

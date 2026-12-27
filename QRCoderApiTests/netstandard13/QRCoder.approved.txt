@@ -440,7 +440,6 @@ namespace QRCoder
         {
             public MMS(string number, QRCoder.PayloadGenerator.MMS.MMSEncoding encoding = 0) { }
             public MMS(string number, string subject, QRCoder.PayloadGenerator.MMS.MMSEncoding encoding = 0) { }
-            public override QRCoder.QRCodeGenerator.EciMode EciMode { get; }
             public override string ToString() { }
             public enum MMSEncoding
             {

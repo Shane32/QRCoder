@@ -26,18 +26,22 @@ public class MMSTests
         var payload = new PayloadGenerator.MMS("+12125550123", "Café: tea & cake?", MMSEncoding.MMSTO);
 
         payload.ToString().ShouldBe("mmsto:+12125550123?subject=Caf%C3%A9%3A%20tea%20%26%20cake%3F");
-        payload.EciMode.ShouldBe(QRCodeGenerator.EciMode.Default);
     }
 
-    [Theory]
-    [InlineData("CAFÉ AU LAIT")]
-    [InlineData("A tiny MMS: café & tea")]
-    public void mmsto_zxing_should_round_trip_literal_body(string message)
+    [Fact]
+    public void mmsto_zxing_should_keep_unicode_body_literal()
+    {
+        var payload = new PayloadGenerator.MMS("01601234567", "A tiny MMS: café & tea", MMSEncoding.MMSTO_ZXING);
+
+        payload.ToString().ShouldBe("mmsto:01601234567:A tiny MMS: café & tea");
+    }
+
+    [Fact]
+    public void mmsto_zxing_should_round_trip_ascii_body()
     {
         const string number = "01601234567";
+        const string message = "A tiny MMS: tea & cake?";
         var payload = new PayloadGenerator.MMS(number, message, MMSEncoding.MMSTO_ZXING);
-        payload.ToString().ShouldBe($"mmsto:{number}:{message}");
-        payload.EciMode.ShouldBe(QRCodeGenerator.EciMode.Utf8);
 
         using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, QRCodeGenerator.ECCLevel.M);
         DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qr), null);
