@@ -23,10 +23,13 @@ public static partial class PayloadGenerator
         }
 
         /// <summary>
-        /// Creates a MMS payload with text (subject).
+        /// Creates an MMS payload with text.
         /// </summary>
         /// <param name="number">Receiver phone number.</param>
-        /// <param name="subject">Text of the MMS.</param>
+        /// <param name="subject">
+        /// The MMS subject for <see cref="MMSEncoding.MMSTO"/>, or the message body for
+        /// <see cref="MMSEncoding.MMS"/> and <see cref="MMSEncoding.MMSTO_COLON"/>. Pass an empty string to omit the text.
+        /// </param>
         /// <param name="encoding">Encoding type.</param>
         public MMS(string number, string subject, MMSEncoding encoding = MMSEncoding.MMS)
         {
@@ -42,10 +45,12 @@ public static partial class PayloadGenerator
         public override string ToString() => _encoding switch
         {
             MMSEncoding.MMSTO => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?subject={Uri.EscapeDataString(_subject)}")}",
+            MMSEncoding.MMSTO_COLON => $"mmsto:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $":{_subject}")}",
             MMSEncoding.MMS => $"mms:{_number}{(string.IsNullOrEmpty(_subject) ? string.Empty : $"?body={Uri.EscapeDataString(_subject)}")}",
             _ => string.Empty,
         };
 
+#pragma warning disable CA1707 // Underscore in identifier
         /// <summary>
         /// Defines the encoding types for the MMS payload.
         /// </summary>
@@ -57,9 +62,17 @@ public static partial class PayloadGenerator
             MMS,
 
             /// <summary>
-            /// Uses the "mmsto:" URI scheme.
+            /// Uses the OMA URI format <c>mmsto:number?subject=subject</c> with a percent-encoded subject.
+            /// With empty text, emits only <c>mmsto:number</c>.
             /// </summary>
-            MMSTO
+            MMSTO,
+
+            /// <summary>
+            /// Uses the colon-delimited scanner format <c>mmsto:number:body</c> with the message body appended verbatim.
+            /// With empty text, emits only <c>mmsto:number</c>.
+            /// </summary>
+            MMSTO_COLON
         }
+#pragma warning restore CA1707 // Underscore in identifier
     }
 }
