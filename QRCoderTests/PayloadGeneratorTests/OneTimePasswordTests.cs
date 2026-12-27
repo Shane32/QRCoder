@@ -376,18 +376,19 @@ public class OneTimePasswordTests
     }
 
     [Fact]
-    public void one_time_password_generator_totp_with_no_issuer_or_label()
+    public void one_time_password_generator_totp_should_throw_without_an_account_label()
     {
         var pg = new PayloadGenerator.OneTimePassword
         {
             Secret = "pwq6 5q55",
         };
 
-        pg.ToString().ShouldBe("otpauth://totp/?secret=pwq65q55");
+        Should.Throw<InvalidOperationException>(() => pg.ToString())
+            .Message.ShouldBe("An account label must be set for the OTP URI.");
     }
 
     [Fact]
-    public void one_time_password_generator_hotp_with_no_issuer_or_label()
+    public void one_time_password_generator_hotp_should_throw_without_an_account_label()
     {
         var pg = new PayloadGenerator.OneTimePassword
         {
@@ -396,7 +397,8 @@ public class OneTimePasswordTests
             Counter = 50,
         };
 
-        pg.ToString().ShouldBe("otpauth://hotp/?secret=pwq65q55&counter=50");
+        Should.Throw<InvalidOperationException>(() => pg.ToString())
+            .Message.ShouldBe("An account label must be set for the OTP URI.");
     }
 
     [Fact]
@@ -412,6 +414,21 @@ public class OneTimePasswordTests
         };
 
         pg.ToString().ShouldBe("otpauth://hotp/Google:test%40google.com?secret=pwq65q55&issuer=Google&counter=0");
+    }
+
+    [Fact]
+    public void one_time_password_generator_hotp_should_throw_with_negative_counter()
+    {
+        var pg = new PayloadGenerator.OneTimePassword
+        {
+            Secret = "JBSWY3DP",
+            Label = "account",
+            Type = PayloadGenerator.OneTimePassword.OneTimePasswordAuthType.HOTP,
+            Counter = -1,
+        };
+
+        Should.Throw<InvalidOperationException>(() => pg.ToString())
+            .Message.ShouldBe("The HOTP counter must be nonnegative.");
     }
 
     [Fact]
@@ -441,6 +458,31 @@ public class OneTimePasswordTests
         };
 
         pg.ToString().ShouldBe("otpauth://totp/Google:test%40google.com?secret=pwq65q55abcdefgh&issuer=Google");
+    }
+
+    [Theory]
+    [InlineData("MZXW6===")]
+    [InlineData("MZX W6")]
+    public void one_time_password_generator_should_emit_base32_without_padding(string secret)
+    {
+        var pg = new PayloadGenerator.OneTimePassword { Secret = secret, Label = "account" };
+
+        pg.ToString().ShouldBe("otpauth://totp/account?secret=MZXW6");
+    }
+
+    [Theory]
+    [InlineData("MZXW0")]
+    [InlineData("ABC")]
+    [InlineData("MZ=XW6")]
+    [InlineData("MZXW6=")]
+    [InlineData("========")]
+    [InlineData("MZXW6&issuer=Example")]
+    public void one_time_password_generator_should_throw_with_invalid_base32_secret(string secret)
+    {
+        var pg = new PayloadGenerator.OneTimePassword { Secret = secret, Label = "account" };
+
+        Should.Throw<InvalidOperationException>(() => pg.ToString())
+            .Message.ShouldBe("Secret must be a filled out base32 encoded string");
     }
 
     [Fact]
@@ -496,6 +538,22 @@ public class OneTimePasswordTests
         };
 
         pg.ToString().ShouldBe("otpauth://totp/Google:test%40google.com?secret=pwq65q55&issuer=Google&period=3600");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void one_time_password_generator_totp_should_throw_with_nonpositive_period(int period)
+    {
+        var pg = new PayloadGenerator.OneTimePassword
+        {
+            Secret = "JBSWY3DP",
+            Label = "account",
+            Period = period,
+        };
+
+        Should.Throw<InvalidOperationException>(() => pg.ToString())
+            .Message.ShouldBe("The TOTP period must be greater than zero.");
     }
 
     [Fact]

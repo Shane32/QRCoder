@@ -62,8 +62,12 @@ public static partial class PayloadGenerator
             /// </summary>
             SMSTO,
             /// <summary>
-            /// SMS encoding for iOS.
+            /// Uses the legacy iOS convention of appending a <c>;body=</c> field.
             /// </summary>
+            /// <remarks>
+            /// Message prefill depends on the scanner and the receiving app. Use the constructor without a message
+            /// to generate the recipient-only link documented in the Apple URL Scheme Reference.
+            /// </remarks>
             SMS_iOS
         }
 #pragma warning restore CA1707 // Underscore in identifier
