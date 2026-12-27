@@ -351,7 +351,7 @@ public static partial class PayloadGenerator
                 if (compactIban.Length != 21)
                     throw new SwissQrCodeIbanException("A Swiss QR-bill IBAN must contain 21 characters.");
                 if (ibanType == IbanType.Iban && IsValidQRIban(compactIban))
-                    throw new SwissQrCodeIbanException("An IBAN with a QR-IID must be marked as a QR-IBAN.");
+                    throw new SwissQrCodeIbanException("This IBAN contains a QR-IID. Pass IbanType.QrIban.");
                 _iban = compactIban;
                 _ibanType = ibanType;
             }
