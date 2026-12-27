@@ -11,7 +11,7 @@ public static partial class PayloadGenerator
         private readonly string _address;
         private readonly string? _cashAddressScheme;
         private readonly string? _label, _message;
-        private readonly double? _amount;
+        private readonly decimal? _amount;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="BitcoinLikeCryptoCurrencyAddress"/> class.
@@ -24,8 +24,27 @@ public static partial class PayloadGenerator
         /// <param name="message">A reference text or message.</param>           
         /// <exception cref="ArgumentException">Thrown when a Bitcoin Cash address in CashAddr format mixes uppercase and lowercase letters.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative, is not finite, or is positive but too small to round to one atomic unit.</exception>
+        [Obsolete("Use FromAmount with a decimal amount.")]
         public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label = null, string? message = null)
+            : this(currencyType, address, ConvertLegacyAmount(amount), label, message) { }
+
+        /// <summary>
+        /// Creates a payment payload with an exact amount in coins.
+        /// </summary>
+        /// <param name="currencyType">The cryptocurrency.</param>
+        /// <param name="address">The recipient's address.</param>
+        /// <param name="amount">An optional, nonnegative amount with at most eight fractional places.</param>
+        /// <param name="label">A reference label.</param>
+        /// <param name="message">A reference text or message.</param>
+        /// <returns>The payment payload.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The amount is negative or requires rounding to eight decimal places.</exception>
+        public static BitcoinLikeCryptoCurrencyAddress FromAmount(BitcoinLikeCryptoCurrencyType currencyType, string address, decimal? amount = null, string? label = null, string? message = null)
+            => new BitcoinLikeCryptoCurrencyAddress(currencyType, address, amount, label, message);
+
+        internal BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, decimal? amount, string? label, string? message)
         {
+            if (amount is decimal value && (value < 0 || decimal.Round(value, 8) != value))
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative and representable in whole atomic units.");
             _currencyType = currencyType;
             _address = currencyType == BitcoinLikeCryptoCurrencyType.BitcoinCash && address is not null
                 ? NormalizeBitcoinCashAddress(address, out _cashAddressScheme)
@@ -41,12 +60,22 @@ public static partial class PayloadGenerator
                 _message = Uri.EscapeDataString(message);
             }
 
-            if (amount.HasValue && (double.IsNaN(amount.Value) || double.IsInfinity(amount.Value) ||
-                amount.Value < 0 || amount is > 0 and < 0.000000005))
-            {
-                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite, nonnegative, and large enough to represent an atomic unit when positive.");
-            }
             _amount = amount;
+        }
+
+        internal static decimal? ConvertLegacyAmount(double? amount)
+        {
+            if (amount is not double value)
+                return null;
+
+            if (value < 0 || !decimal.TryParse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal converted))
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite and nonnegative.");
+
+            decimal rounded = decimal.Round(converted, 8, MidpointRounding.AwayFromZero);
+            if (value > 0 && rounded == 0)
+                throw new ArgumentOutOfRangeException(nameof(amount), "A positive amount must round to at least one atomic unit.");
+
+            return rounded;
         }
 
         private static string NormalizeBitcoinCashAddress(string address, out string scheme)

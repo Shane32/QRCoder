@@ -15,7 +15,23 @@ public static partial class PayloadGenerator
         /// <param name="amount">The amount of Bitcoin to transfer.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
+        [Obsolete("Use FromAmount with a decimal amount.")]
         public BitcoinAddress(string address, double? amount, string? label = null, string? message = null)
+            : this(address, ConvertLegacyAmount(amount), label, message) { }
+
+        private BitcoinAddress(string address, decimal? amount, string? label, string? message)
             : base(BitcoinLikeCryptoCurrencyType.Bitcoin, address, amount, label, message) { }
+
+        /// <summary>
+        /// Creates a Bitcoin payment payload with an exact amount in coins.
+        /// </summary>
+        /// <param name="address">The recipient's address.</param>
+        /// <param name="amount">An optional, nonnegative amount with at most eight fractional places.</param>
+        /// <param name="label">A reference label.</param>
+        /// <param name="message">A reference text or message.</param>
+        /// <returns>The payment payload.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The amount is negative or requires rounding to eight decimal places.</exception>
+        public static BitcoinAddress FromAmount(string address, decimal? amount = null, string? label = null, string? message = null)
+            => new BitcoinAddress(address, amount, label, message);
     }
 }
