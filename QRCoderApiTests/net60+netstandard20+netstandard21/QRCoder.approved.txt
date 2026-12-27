@@ -484,13 +484,22 @@ namespace QRCoder
         }
         public class MoneroTransaction : QRCoder.PayloadGenerator.Payload
         {
-            public MoneroTransaction(string address, float? txAmount = default, string? txPaymentId = null, string? recipientName = null, string? txDescription = null) { }
+            public MoneroTransaction(string address, decimal? txAmount = default, QRCoder.PayloadGenerator.MoneroTransaction.Options? options = null) { }
+            [System.Obsolete(("Use the decimal constructor with Options. Use an integrated address if a payment " +
+                "ID is required."))]
+            public MoneroTransaction(string address, float? txAmount, string? txPaymentId, string? recipientName, string? txDescription) { }
             public override string ToString() { }
             public class MoneroTransactionException : System.Exception
             {
                 public MoneroTransactionException() { }
                 public MoneroTransactionException(string message) { }
                 public MoneroTransactionException(string message, System.Exception inner) { }
+            }
+            public sealed class Options
+            {
+                public Options() { }
+                public string? Description { get; set; }
+                public string? RecipientName { get; set; }
             }
         }
         public class NanoAddress : QRCoder.PayloadGenerator.Payload

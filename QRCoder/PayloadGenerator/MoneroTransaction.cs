@@ -8,29 +8,78 @@ public static partial class PayloadGenerator
     public class MoneroTransaction : Payload
     {
         private readonly string _address;
-        private readonly string? _txPaymentId, _recipientName, _txDescription;
-        private readonly float? _txAmount;
+        private readonly string? _recipientName, _txDescription;
+        private readonly decimal? _txAmount;
 
         /// <summary>
-        /// Creates a Monero transaction payload.
+        /// Creates a Monero transaction payload with an exact amount in XMR.
         /// </summary>
         /// <param name="address">Receiver's Monero address.</param>
-        /// <param name="txAmount">Amount to transfer.</param>
-        /// <param name="txPaymentId">Payment ID.</param>
+        /// <param name="txAmount">Optional amount in XMR, expressed in whole atomic units.</param>
+        /// <param name="options">Optional recipient name and payment description.</param>
+        /// <exception cref="MoneroTransactionException">The address is empty or the amount is outside the supported range or precision.</exception>
+        public MoneroTransaction(string address, decimal? txAmount = null, Options? options = null)
+            : this(address, txAmount, options?.RecipientName, options?.Description) { }
+
+        /// <summary>
+        /// Creates a Monero transaction payload using the legacy floating-point signature.
+        /// </summary>
+        /// <param name="address">Receiver's Monero address.</param>
+        /// <param name="txAmount">Optional amount in XMR as a floating-point value.</param>
+        /// <param name="txPaymentId">Reserved for compatibility. Supply null or use an integrated address.</param>
         /// <param name="recipientName">Recipient's name.</param>
-        /// <param name="txDescription">Reference text / payment description.</param>
-        /// <exception cref="MoneroTransactionException">Thrown when the address is null or empty, or when the txAmount is less than or equal to 0.</exception>
-        public MoneroTransaction(string address, float? txAmount = null, string? txPaymentId = null, string? recipientName = null, string? txDescription = null)
+        /// <param name="txDescription">Payment description.</param>
+        /// <exception cref="MoneroTransactionException">The address or amount is invalid, or a standalone payment ID was supplied.</exception>
+        [Obsolete("Use the decimal constructor with Options. Use an integrated address if a payment ID is required.")]
+        public MoneroTransaction(string address, float? txAmount, string? txPaymentId, string? recipientName, string? txDescription)
+            : this(address, ConvertLegacyAmount(txAmount, txPaymentId), recipientName, txDescription) { }
+
+        private MoneroTransaction(string address, decimal? txAmount, string? recipientName, string? txDescription)
         {
             if (string.IsNullOrEmpty(address))
                 throw new MoneroTransactionException("The address is mandatory and has to be set.");
+            if (txAmount is decimal amount)
+            {
+                if (amount <= 0)
+                    throw new MoneroTransactionException("Value of 'txAmount' must be greater than 0.");
+
+                const decimal maxAmount = 18446744.073709551615m; // ulong.MaxValue in atomic units.
+                if (amount > maxAmount || decimal.Round(amount, 12) != amount)
+                    throw new MoneroTransactionException("The transaction amount must be a whole number of atomic units within the Monero amount range.");
+            }
+
             _address = address;
-            if (txAmount != null && txAmount <= 0)
-                throw new MoneroTransactionException("Value of 'txAmount' must be greater than 0.");
             _txAmount = txAmount;
-            _txPaymentId = txPaymentId;
             _recipientName = recipientName;
             _txDescription = txDescription;
+        }
+
+        private static decimal? ConvertLegacyAmount(float? txAmount, string? txPaymentId)
+        {
+            if (!string.IsNullOrEmpty(txPaymentId))
+                throw new MoneroTransactionException("Standalone payment IDs are not supported. Use an integrated address instead.");
+
+            if (txAmount is not float amount)
+                return null;
+            if (!decimal.TryParse(amount.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal converted))
+                throw new MoneroTransactionException("The transaction amount must be a finite decimal value.");
+            return converted;
+        }
+
+        /// <summary>
+        /// Optional details for a Monero transaction.
+        /// </summary>
+        public sealed class Options
+        {
+            /// <summary>
+            /// Gets or sets the recipient's name.
+            /// </summary>
+            public string? RecipientName { get; set; }
+
+            /// <summary>
+            /// Gets or sets the payment description.
+            /// </summary>
+            public string? Description { get; set; }
         }
 
         /// <summary>
@@ -39,10 +88,9 @@ public static partial class PayloadGenerator
         /// <returns>The Monero transaction payload as a URI string.</returns>
         public override string ToString()
         {
-            string moneroUri = $"monero:{_address}{(!string.IsNullOrEmpty(_txPaymentId) || !string.IsNullOrEmpty(_recipientName) || !string.IsNullOrEmpty(_txDescription) || _txAmount != null ? "?" : string.Empty)}";
-            moneroUri += (!string.IsNullOrEmpty(_txPaymentId) ? $"tx_payment_id={Uri.EscapeDataString(_txPaymentId)}&" : string.Empty);
+            string moneroUri = $"monero:{_address}{(!string.IsNullOrEmpty(_recipientName) || !string.IsNullOrEmpty(_txDescription) || _txAmount != null ? "?" : string.Empty)}";
             moneroUri += (!string.IsNullOrEmpty(_recipientName) ? $"recipient_name={Uri.EscapeDataString(_recipientName)}&" : string.Empty);
-            moneroUri += (_txAmount != null ? $"tx_amount={_txAmount.Value.ToString(CultureInfo.InvariantCulture)}&" : string.Empty);
+            moneroUri += (_txAmount != null ? $"tx_amount={_txAmount.Value.ToString("0.############", CultureInfo.InvariantCulture)}&" : string.Empty);
             moneroUri += (!string.IsNullOrEmpty(_txDescription) ? $"tx_description={Uri.EscapeDataString(_txDescription)}" : string.Empty);
             return moneroUri.TrimEnd('&');
         }
