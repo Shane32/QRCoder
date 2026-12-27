@@ -25,7 +25,7 @@ public static partial class PayloadGenerator
         /// Creates a Monero transaction payload using the legacy floating-point signature.
         /// </summary>
         /// <param name="address">Receiver's Monero address.</param>
-        /// <param name="txAmount">Optional amount in XMR as a floating-point value.</param>
+        /// <param name="txAmount">Optional amount in XMR. Conversion to decimal rounds to at most seven significant digits.</param>
         /// <param name="txPaymentId">Reserved for compatibility. Supply null or use an integrated address.</param>
         /// <param name="recipientName">Recipient's name.</param>
         /// <param name="txDescription">Payment description.</param>
@@ -61,9 +61,23 @@ public static partial class PayloadGenerator
 
             if (txAmount is not float amount)
                 return null;
-            if (!decimal.TryParse(amount.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal converted))
-                throw new MoneroTransactionException("The transaction amount must be a finite decimal value.");
-            return converted;
+            try
+            {
+                decimal converted = (decimal)amount;
+                if (converted <= 0 || converted >= 100_000_000m)
+                    return converted;
+
+                // .NET 11 retains more digits in the cast. Keep seven for the legacy API.
+                // Valid XMR amounts have at most eight whole digits, so only tens need rounding above the decimal point.
+                int decimalPlaces = 6 - (int)Math.Floor(Math.Log10(amount));
+                return decimalPlaces < 0
+                    ? decimal.Round(converted / 10m) * 10m
+                    : decimal.Round(converted, Math.Min(decimalPlaces, 28));
+            }
+            catch (OverflowException exception)
+            {
+                throw new MoneroTransactionException("The transaction amount must be a finite decimal value.", exception);
+            }
         }
 
         /// <summary>

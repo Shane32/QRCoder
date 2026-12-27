@@ -98,6 +98,21 @@ public class MoneroTransactionTests
     }
 
     [Fact]
+    public void legacy_monero_constructor_rounds_to_seven_significant_digits()
+    {
+        const string address = "46BeWrHpwXmHDpDEUmZBWZfoQpdc6HaERCNmx1pEYL2rAcuwufPN9rXHHtyUA4QVy66qeFQkn6sfK8aHYjA3jk3o1Bv16em";
+
+#pragma warning disable CS0618 // Exercise the legacy constructor.
+        new PayloadGenerator.MoneroTransaction(address, 1_000_000.24f, null, null, null).ToString()
+            .ShouldBe($"monero:{address}?tx_amount=1000000");
+        new PayloadGenerator.MoneroTransaction(address, 18_446_744f, null, null, null).ToString()
+            .ShouldBe($"monero:{address}?tx_amount=18446740");
+#pragma warning restore CS0618
+        new PayloadGenerator.MoneroTransaction(address, 1_000_000.24m).ToString()
+            .ShouldBe($"monero:{address}?tx_amount=1000000.24");
+    }
+
+    [Fact]
     public void monero_generator_should_throw_no_address_exception()
     {
         string address = "";
