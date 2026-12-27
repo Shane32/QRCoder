@@ -12,6 +12,22 @@ public class PhoneNumberTests
     }
 
     [Fact]
+    public void telephone_constructor_rejects_a_null_subscriber()
+    {
+        Should.Throw<ArgumentNullException>(() => new PayloadGenerator.PhoneNumber(null!))
+            .ParamName.ShouldBe("number");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void telephone_constructor_rejects_an_empty_subscriber(string number)
+    {
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.PhoneNumber(number))
+            .ParamName.ShouldBe("number");
+    }
+
+    [Fact]
     public void phonenumber_should_build()
     {
         string number = "+495321123456";

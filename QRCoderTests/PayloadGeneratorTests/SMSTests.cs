@@ -12,6 +12,26 @@ public class SMSTests
     }
 
     [Fact]
+    public void sms_constructors_reject_a_null_recipient()
+    {
+        Should.Throw<ArgumentNullException>(() => new PayloadGenerator.SMS(null!))
+            .ParamName.ShouldBe("number");
+        Should.Throw<ArgumentNullException>(() => new PayloadGenerator.SMS(null!, "A short message"))
+            .ParamName.ShouldBe("number");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void sms_constructors_reject_an_empty_recipient(string number)
+    {
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.SMS(number))
+            .ParamName.ShouldBe("number");
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.SMS(number, "A short message"))
+            .ParamName.ShouldBe("number");
+    }
+
+    [Fact]
     public void sms_should_build_type_SMS()
     {
         string number = "01601234567";
@@ -39,7 +59,7 @@ public class SMSTests
     [Fact]
     public void sms_ios_without_a_message_uses_the_recipient_only_link()
     {
-        var generator = new PayloadGenerator.SMS("+12125550123", PayloadGenerator.SMS.SMSEncoding.SMS_iOS);
+        var generator = new PayloadGenerator.SMS("+1 212 555 0123", PayloadGenerator.SMS.SMSEncoding.SMS_iOS);
 
         generator.ToString().ShouldBe("sms:+12125550123");
     }
@@ -48,7 +68,7 @@ public class SMSTests
     [Fact]
     public void sms_should_build_type_SMSTO()
     {
-        string number = "01601234567";
+        string number = "0160 123 4567";
         string message = "A small SMS";
         PayloadGenerator.SMS.SMSEncoding encoding = PayloadGenerator.SMS.SMSEncoding.SMSTO;
 
