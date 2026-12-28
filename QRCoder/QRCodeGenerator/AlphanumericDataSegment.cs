@@ -44,32 +44,31 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Writes this data segment to an existing BitArray at the specified index.
+        /// Writes this data segment starting at bit zero in the DataBuffer.
         /// </summary>
-        /// <param name="bitArray">The target BitArray to write to</param>
-        /// <param name="startIndex">The starting index in the BitArray</param>
+        /// <param name="dataBuffer">The target DataBuffer to write to</param>
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// <returns>The next index in the BitArray after the last bit written</returns>
-        public override int WriteTo(BitArray bitArray, int startIndex, int version)
+        /// <returns>The next index in the DataBuffer after the last bit written</returns>
+        public override int WriteTo(DataBuffer dataBuffer, int version)
         {
-            return WriteTo(Text, 0, Text.Length, bitArray, startIndex, version);
+            return WriteTo(Text, 0, Text.Length, dataBuffer, 0, version);
         }
 
         /// <summary>
-        /// Writes a portion of alphanumeric text to a BitArray at the specified index.
+        /// Writes a portion of alphanumeric text to a DataBuffer at the specified index.
         /// Includes mode indicator, count indicator, and data bits.
         /// </summary>
         /// <param name="text">The full alphanumeric text</param>
         /// <param name="offset">The starting index in the text to encode from</param>
         /// <param name="length">The number of characters to encode</param>
-        /// <param name="bitArray">The target BitArray to write to</param>
-        /// <param name="bitIndex">The starting index in the BitArray</param>
+        /// <param name="dataBuffer">The target DataBuffer to write to</param>
+        /// <param name="bitIndex">The starting index in the DataBuffer</param>
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// <returns>The next index in the BitArray after the last bit written</returns>
-        public static int WriteTo(string text, int offset, int length, BitArray bitArray, int bitIndex, int version)
+        /// <returns>The next index in the DataBuffer after the last bit written</returns>
+        public static int WriteTo(string text, int offset, int length, DataBuffer dataBuffer, int bitIndex, int version)
         {
-            bitIndex = WriteSegmentHeader(EncodingMode.Alphanumeric, length, version, bitArray, bitIndex);
-            return AlphanumericEncoder.WriteToBitArray(text, offset, length, bitArray, bitIndex);
+            bitIndex = WriteSegmentHeader(EncodingMode.Alphanumeric, length, version, dataBuffer, bitIndex);
+            return AlphanumericEncoder.WriteToDataBuffer(text, offset, length, dataBuffer, bitIndex);
         }
     }
 }
