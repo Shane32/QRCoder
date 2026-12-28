@@ -16,7 +16,7 @@ public class GirocodeTests
 
         var maximum = new PayloadGenerator.Girocode(iban, bic, name, 999999999.99m,
             remittanceInformation: remittance, purposeOfCreditTransfer: "GDDS", messageToGirocodeUser: new string('C', 48));
-        using QRCodeData symbol = QRCodeGenerator.GenerateQrCode(maximum);
+        QRCodeData symbol = QRCodeGenerator.GenerateQrCode(maximum);
         symbol.Version.ShouldBe(13);
 
         var oversized = new PayloadGenerator.Girocode(iban, bic, name, 999999999.99m,

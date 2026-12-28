@@ -29,8 +29,8 @@ public class PngByteQRCodeRendererTests
     [InlineData(195, false)] // A version 1 row is 513 bytes with its filter byte, so it uses the pool.
     public void pngbyte_scanlines_have_the_expected_length_and_adler_checksum(int pixelsPerModule, bool drawQuietZones)
     {
-        using QRCodeData data = QRCodeGenerator.GenerateQrCode("PNG test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
-        using var renderer = new PngByteQRCode(data);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("PNG test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
+        var renderer = new PngByteQRCode(data);
         byte[] png = renderer.GetGraphic(pixelsPerModule, drawQuietZones);
 
         // For grayscale PNG, IDAT follows the signature and IHDR without a palette.
@@ -100,14 +100,6 @@ public class PngByteQRCodeRendererTests
         QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pngCodeGfx = new PngByteQRCode(data).GetGraphic(5, new byte[] { 255, 255, 255, 127 }, new byte[] { 0, 0, 255 }, false);
         pngCodeGfx.ShouldMatchApprovedImage();
-    }
-
-    [Fact]
-    public void can_instantate_pngbyte_qrcode_parameterless()
-    {
-        var pngCode = new PngByteQRCode();
-        pngCode.ShouldNotBeNull();
-        pngCode.ShouldBeOfType<PngByteQRCode>();
     }
 
     [Fact]

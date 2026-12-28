@@ -19,9 +19,8 @@ public class TransposeVerificationTests
         _sharedQrCodeData = gen.CreateQrCode("ABCD", QRCodeGenerator.ECCLevel.L);
     }
 
-#if SYSTEM_DRAWING
     [Theory]
-    [InlineData("QRCode")]
+    [InlineData(nameof(BitmapQRCode))]
     [InlineData("BitmapByteQRCode")]
     [InlineData("Base64QRCode")]
     [InlineData("PngByteQRCode")]
@@ -30,7 +29,7 @@ public class TransposeVerificationTests
     {
         byte[] imageBytes = rendererType switch
         {
-            "QRCode" => GetQRCodeBytes(),
+            nameof(BitmapQRCode) => GetBitmapQRCodeBytes(),
             "BitmapByteQRCode" => GetBitmapByteQRCodeBytes(),
             "Base64QRCode" => GetBase64QRCodeBytes(),
             "PngByteQRCode" => GetPngByteQRCodeBytes(),
@@ -41,9 +40,9 @@ public class TransposeVerificationTests
         imageBytes.ShouldMatchApprovedImage(asMonochrome: true);
     }
 
-    private byte[] GetQRCodeBytes()
+    private byte[] GetBitmapQRCodeBytes()
     {
-        var qrCode = new QRCode(_sharedQrCodeData);
+        var qrCode = new BitmapQRCode(_sharedQrCodeData);
         using Bitmap bitmap = qrCode.GetGraphic(10);
         using var ms = new MemoryStream();
         bitmap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
@@ -89,7 +88,6 @@ public class TransposeVerificationTests
         using Bitmap bitmap = qrCode.GetGraphic(10, Color.Black, Color.White, Color.White, null, 1, true, ArtQRCode.QuietZoneStyle.Flat, ArtQRCode.BackgroundImageStyle.Fill, null);
         bitmap.ShouldMatchApproved();
     }
-#endif
 
     [Theory]
     [InlineData("FullSize")]
@@ -146,7 +144,6 @@ public class TransposeVerificationTests
         }
     }
 
-#if SYSTEM_DRAWING
     [Fact]
     public void black_module_reference()
     {
@@ -163,9 +160,8 @@ public class TransposeVerificationTests
         referenceData.ModuleMatrix[blackModuleRow][blackModuleCol] = true;
 
         // Render this reference image for human verification
-        var qrCode = new QRCode(referenceData);
+        var qrCode = new BitmapQRCode(referenceData);
         using Bitmap bitmap = qrCode.GetGraphic(10);
         bitmap.ShouldMatchApproved();
     }
-#endif
 }

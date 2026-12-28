@@ -1,6 +1,4 @@
-#if HAS_SPAN
 using System.Buffers;
-#endif
 using System.IO.Compression;
 using static QRCoder.QRCodeGenerator;
 
@@ -9,14 +7,8 @@ namespace QRCoder;
 /// <summary>
 /// Represents a QR code generator that outputs QR codes as PNG byte arrays.
 /// </summary>
-public sealed class PngByteQRCode : AbstractQRCode, IDisposable
+public sealed class PngByteQRCode : AbstractQRCode
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PngByteQRCode"/> class.
-    /// Constructor without parameters to be used in COM objects connections.
-    /// </summary>
-    public PngByteQRCode() { }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="PngByteQRCode"/> class with the specified <see cref="QRCodeData"/>.
     /// </summary>
@@ -34,7 +26,7 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
     /// <returns>Returns the QR code graphic as a PNG byte array.</returns>
     public byte[] GetGraphic(int pixelsPerModule, bool drawQuietZones = true)
     {
-        using var png = new PngBuilder();
+        var png = new PngBuilder();
         int size = (QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : 8)) * pixelsPerModule;
         png.WriteHeader(size, size, 1, PngBuilder.ColorType.Greyscale);
         png.WriteScanlines(QrCodeData.ModuleMatrix, pixelsPerModule, drawQuietZones);
@@ -42,7 +34,6 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
         return png.GetBytes();
     }
 
-#if !NETSTANDARD1_3
     /// <summary>
     /// Creates a 2-color PNG of the QR code, using 1-bit indexed color. Colors may contain transparency.
     /// </summary>
@@ -52,8 +43,9 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
     /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
     /// <returns>Returns the QR code graphic as a PNG byte array.</returns>
     public byte[] GetGraphic(int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, bool drawQuietZones = true)
-        => GetGraphic(pixelsPerModule, new byte[] { darkColor.R, darkColor.G, darkColor.B, darkColor.A }, new byte[] { lightColor.R, lightColor.G, lightColor.B, lightColor.A }, drawQuietZones);
-#endif
+        => darkColor == System.Drawing.Color.Black && lightColor == System.Drawing.Color.White
+            ? GetGraphic(pixelsPerModule, drawQuietZones)
+            : GetGraphic(pixelsPerModule, [darkColor.R, darkColor.G, darkColor.B, darkColor.A], [lightColor.R, lightColor.G, lightColor.B, lightColor.A], drawQuietZones);
 
     /// <summary>
     /// Creates a 2-color PNG of the QR code, using 1-bit indexed color. Accepts 3-byte RGB colors for normal images and 4-byte RGBA-colors for transparent images.
@@ -65,7 +57,7 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
     /// <returns>Returns the QR code graphic as a PNG byte array.</returns>
     public byte[] GetGraphic(int pixelsPerModule, byte[] darkColorRgba, byte[] lightColorRgba, bool drawQuietZones = true)
     {
-        using var png = new PngBuilder();
+        var png = new PngBuilder();
         int size = (QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : 8)) * pixelsPerModule;
         png.WriteHeader(size, size, 1, PngBuilder.ColorType.Indexed);
         png.WritePalette(darkColorRgba, lightColorRgba);
@@ -80,7 +72,8 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
     /// <remarks>
     /// See https://www.w3.org/TR/2003/REC-PNG-20031110 and https://www.ietf.org/rfc/rfc1950.txt.
     /// </remarks>
-    private sealed class PngBuilder : IDisposable
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The MemoryStream only holds managed memory and has no writes to flush during disposal.")]
+    private sealed class PngBuilder
     {
         private static readonly byte[] _pngSignature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
 
@@ -110,13 +103,7 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
             Indexed = 3
         }
 
-        private MemoryStream _stream = new MemoryStream();
-
-        public void Dispose()
-        {
-            _stream?.Dispose();
-            _stream = null!;
-        }
+        private readonly MemoryStream _stream = new();
 
         public byte[] GetBytes()
         {
@@ -262,34 +249,39 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
             int scanlineLength = (matrixSize * pixelsPerModule + 7) / 8 + 1;
             using var deflateStream = new DeflateStream(output, CompressionMode.Compress, leaveOpen: true);
 
-#if HAS_SPAN
+#if !NETSTANDARD2_0
             const int MaxStackScanlineBytes = 512;
             if (scanlineLength is >= 0 and <= MaxStackScanlineBytes)
             {
                 return CompressScanlines(deflateStream, moduleMatrix, pixelsPerModule, quietZoneOffset, stackalloc byte[scanlineLength]);
             }
+#endif
 
             byte[] rented = ArrayPool<byte>.Shared.Rent(scanlineLength);
             try
             {
+#if NETSTANDARD2_0
+                return CompressScanlines(deflateStream, moduleMatrix, pixelsPerModule, quietZoneOffset, rented, scanlineLength);
+#else
                 return CompressScanlines(deflateStream, moduleMatrix, pixelsPerModule, quietZoneOffset, rented.AsSpan(0, scanlineLength));
+#endif
             }
             finally
             {
                 ArrayPool<byte>.Shared.Return(rented);
             }
-#else
-            return CompressScanlines(deflateStream, moduleMatrix, pixelsPerModule, quietZoneOffset, new byte[scanlineLength]);
-#endif
         }
 
         private static uint CompressScanlines(DeflateStream deflateStream, List<BitArray> moduleMatrix, int pixelsPerModule, int quietZoneOffset,
-#if HAS_SPAN
-            Span<byte> scanline)
+#if NETSTANDARD2_0
+            byte[] scanlineBuffer, int scanlineLength)
 #else
-            byte[] scanline)
+            Span<byte> scanline)
 #endif
         {
+#if NETSTANDARD2_0
+            Span<byte> scanline = scanlineBuffer.AsSpan(0, scanlineLength);
+#endif
             const uint Base = 65521;
             uint s1 = 1, s2 = 0;
             uint scanlineLengthModulo = (uint)scanline.Length % Base;
@@ -297,11 +289,7 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
 
             for (int y = 0; y < matrixSize; y++)
             {
-#if HAS_SPAN
                 scanline.Clear();
-#else
-                Array.Clear(scanline, 0, scanline.Length);
-#endif
                 BitArray modules = moduleMatrix[y + quietZoneOffset];
                 for (int x = 0; x < matrixSize; x++)
                 {
@@ -332,10 +320,10 @@ public sealed class PngByteQRCode : AbstractQRCode, IDisposable
                 uint prefixSum = (uint)(scanlinePrefixSum % Base);
                 for (int repeat = 0; repeat < pixelsPerModule; repeat++)
                 {
-#if HAS_SPAN
-                    deflateStream.Write(scanline);
+#if NETSTANDARD2_0
+                    deflateStream.Write(scanlineBuffer, 0, scanlineLength);
 #else
-                    deflateStream.Write(scanline, 0, scanline.Length);
+                    deflateStream.Write(scanline);
 #endif
                     s2 = (s2 + prefixSum + s1 * scanlineLengthModulo) % Base;
                     s1 = (s1 + sum) % Base;
@@ -382,9 +370,8 @@ public static class PngByteQRCodeHelper
     /// <returns>Returns the QR code graphic as a PNG byte array.</returns>
     public static byte[] GetQRCode(string plainText, int pixelsPerModule, byte[] darkColorRgba, byte[] lightColorRgba, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-        using var qrCode = new PngByteQRCode(qrCodeData);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new PngByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorRgba, lightColorRgba, drawQuietZones);
     }
 
@@ -400,9 +387,8 @@ public static class PngByteQRCodeHelper
     /// <returns>Returns the QR code graphic as a PNG byte array.</returns>
     public static byte[] GetQRCode(string txt, QRCodeGenerator.ECCLevel eccLevel, int size, bool drawQuietZones = true)
     {
-        using var qrGen = new QRCodeGenerator();
-        using QRCodeData qrCode = qrGen.CreateQrCode(txt, eccLevel);
-        using var qrPng = new PngByteQRCode(qrCode);
+        QRCodeData qrCode = QRCodeGenerator.GenerateQrCode(txt, eccLevel);
+        var qrPng = new PngByteQRCode(qrCode);
         return qrPng.GetGraphic(size, drawQuietZones);
     }
 }

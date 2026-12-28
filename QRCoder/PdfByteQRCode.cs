@@ -7,15 +7,9 @@ namespace QRCoder;
 /// <summary>
 /// Represents a QR code generator that outputs QR codes as PDF byte arrays.
 /// </summary>
-public class PdfByteQRCode : AbstractQRCode, IDisposable
+public class PdfByteQRCode : AbstractQRCode
 {
-    private readonly byte[] _pdfBinaryComment = new byte[] { 0x25, 0xe2, 0xe3, 0xcf, 0xd3 };
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PdfByteQRCode"/> class.
-    /// Constructor without parameters to be used in COM objects connections.
-    /// </summary>
-    public PdfByteQRCode() { }
+    private static readonly byte[] _pdfBinaryComment = [0x25, 0xe2, 0xe3, 0xcf, 0xd3];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PdfByteQRCode"/> class with the specified <see cref="QRCodeData"/>.
@@ -48,163 +42,137 @@ public class PdfByteQRCode : AbstractQRCode, IDisposable
         float pdfMediaSize = imgSize * 72 / (float)dpi;
 
         // Parse colors
-#if HAS_SPAN
         Span<byte> scratch = stackalloc byte[8];
         Span<byte> darkColor = scratch.Slice(0, 3);
         Span<byte> lightColor = scratch.Slice(3, 3);
         darkColorHtmlHex.HexColorToBytes(darkColor);
         lightColorHtmlHex.HexColorToBytes(lightColor);
-#else
-        byte[] darkColor = darkColorHtmlHex.HexColorToByteArray();
-        byte[] lightColor = lightColorHtmlHex.HexColorToByteArray();
-        ValidateColor(darkColor);
-        ValidateColor(lightColor);
-#endif
 
         //Create PDF document
         using var stream = new MemoryStream();
-#if NETFRAMEWORK
-        var writer = new StreamWriter(stream, System.Text.Encoding.ASCII);
-#elif NET6_0_OR_GREATER
-        var writer = new StreamWriter(stream, System.Text.Encoding.ASCII, leaveOpen: true);
+        using var writer = new StreamWriter(stream, Encoding.ASCII, 1024, true);
+        Span<long> xrefs = stackalloc long[4];
+        int objectCount = 0;
+
+        // PDF header - declares PDF version 1.5
+        writer.Write("%PDF-1.5\r\n");
+        writer.Flush();
+
+        // Binary comment - ensures PDF is treated as binary file (prevents text mode corruption)
+        stream.Write(_pdfBinaryComment, 0, _pdfBinaryComment.Length);
+        writer.Write("\r\n");
+
+        writer.Flush();
+        xrefs[objectCount++] = stream.Position;
+
+        // Object 1: Catalog - root of PDF document structure
+        writer.WriteInvariant($"{objectCount} 0 obj\r\n");  // Object number and generation number (0)
+        writer.Write(
+            "<<\r\n" +                                      // Begin dictionary
+            "/Type /Catalog\r\n" +                          // Declares this as the document catalog
+            "/Pages 2 0 R\r\n" +                            // References the Pages object (object 2)
+            ">>\r\n" +                                      // End dictionary
+            "endobj\r\n"                                    // End object
+        );
+
+        writer.Flush();
+        xrefs[objectCount++] = stream.Position;
+
+        // Object 2: Pages - defines page tree structure
+        writer.WriteInvariant($"{objectCount} 0 obj\r\n");  // Object number and generation number (0)
+        writer.Write(
+            "<<\r\n" +                                      // Begin dictionary
+            "/Count 1\r\n" +                                // Number of pages in document
+            "/Kids [ 3 0 R ]\r\n" +                         // Kids must contain indirect references to Page objects
+            ">>\r\n" +                                      // End dictionary
+            "endobj\r\n"                                    // End object
+        );
+
+        // Content stream - PDF drawing instructions
+        float scale = imgSize * 72 / (float)dpi / moduleCount;                                // Scale factor to convert module units to PDF points
+        var content = new StringBuilder();
+        const float inv255 = 1 / 255f;
+        content.Append("q\r\n");                                                            // 'q' = Save graphics state
+        content.AppendInvariant($"{scale:G7} 0 0 -{scale:G7} 0 {pdfMediaSize:G7} cm\r\n");  // 'cm' = Transformation matrix: scale X, scale & flip Y, translate to top
+
+        content.AppendInvariant(                                                            // 'rg' = Set RGB fill color for background
+            $"{lightColor[0] * inv255:G7} {lightColor[1] * inv255:G7} {lightColor[2] * inv255:G7} rg\r\n");
+        content.AppendInvariant($"0 0 {moduleCount} {moduleCount} re\r\n");                 // 're' = Rectangle covering entire QR code
+        content.Append("f\r\n");                                                            // 'f' = Fill background
+
+        content.AppendInvariant(                                                            // 'rg' = Set RGB fill color for dark modules
+            $"{darkColor[0] * inv255:G7} {darkColor[1] * inv255:G7} {darkColor[2] * inv255:G7} rg\r\n");
+        CreatePathFromModules(content);                                                     // Add all dark module rectangles to path
+        content.Append("f*\r\n");                                                           // 'f*' = Fill with even-odd rule
+        content.Append('Q');                                                                // 'Q' = Restore graphics state
+
+        writer.Flush();
+        xrefs[objectCount++] = stream.Position;
+
+        // Object 3: Page - indirect page object (Kids array must reference pages indirectly)
+        writer.WriteInvariant($"{objectCount} 0 obj\r\n");                                  // Object number and generation number (0)
+        writer.Write(
+            "<<\r\n" +                                                                      // Begin dictionary
+            "/Type /Page\r\n" +                                                             // Declares this as a page
+            "/Parent 2 0 R\r\n"                                                             // References parent Pages object
+        );
+        writer.WriteInvariant($"/MediaBox [0 0 {pdfMediaSize:G7} {pdfMediaSize:G7}]\r\n");  // Page dimensions [x1 y1 x2 y2]
+        writer.Write(
+            "/Resources << /ProcSet [ /PDF ] >>\r\n" +                                      // Required resources: PDF operations only (no images)
+            "/Contents 4 0 R\r\n" +                                                         // References content stream (object 4)
+            ">>\r\n" +                                                                      // End dictionary
+            "endobj\r\n"                                                                    // End object
+        );
+
+        writer.Flush();
+        xrefs[objectCount++] = stream.Position;
+
+        // Object 4: Content stream - contains the drawing instructions
+        writer.WriteInvariant($"{objectCount} 0 obj\r\n");             // Object number and generation number (0)
+        // Content commands are ASCII, so their character count equals the encoded byte length.
+        writer.WriteInvariant($"<< /Length {content.Length} >>\r\n");  // Dictionary with stream length in bytes
+        writer.Write("stream\r\n");                                    // Begin stream data
+        writer.Flush();
+#if NET6_0_OR_GREATER
+        writer.Write(content);                                         // Stream content, emitted directly from the builder chunks
 #else
-        var writer = new StreamWriter(stream, System.Text.Encoding.ASCII, 1024, true);
+        writer.Write(content.ToString());                              // Stream content
 #endif
-        try
+        writer.Write(
+            "endstream\r\n" +                                          // End stream marker
+            "endobj\r\n"                                               // End object
+        );
+
+        writer.Flush();
+        int startxref = checked((int)stream.Position);
+
+        // Cross-reference table - maps object numbers to byte offsets
+        writer.Write("xref\r\n");                           // Cross-reference table keyword
+        writer.WriteInvariant($"0 {objectCount + 1}\r\n");  // First object number (0) and count of entries
+        writer.Write("0000000000 65535 f\r\n");             // Entry 0: always free, generation 65535, 'f' = free
+
+        // Write byte offset for each object
+        for (int i = 0; i < objectCount; i++)
         {
-#if HAS_SPAN
-            Span<long> xrefs = stackalloc long[4];
-#else
-            long[] xrefs = new long[4];
-#endif
-            int objectCount = 0;
-
-            // PDF header - declares PDF version 1.5
-            writer.Write("%PDF-1.5\r\n");
-            writer.Flush();
-
-            // Binary comment - ensures PDF is treated as binary file (prevents text mode corruption)
-            stream.Write(_pdfBinaryComment, 0, _pdfBinaryComment.Length);
-            writer.Write("\r\n");
-
-            writer.Flush();
-            xrefs[objectCount++] = stream.Position;
-
-            // Object 1: Catalog - root of PDF document structure
-            writer.WriteInvariant($"{objectCount} 0 obj\r\n");  // Object number and generation number (0)
-            writer.Write(
-                "<<\r\n" +                                      // Begin dictionary
-                "/Type /Catalog\r\n" +                          // Declares this as the document catalog
-                "/Pages 2 0 R\r\n" +                            // References the Pages object (object 2)
-                ">>\r\n" +                                      // End dictionary
-                "endobj\r\n"                                    // End object
-            );
-
-            writer.Flush();
-            xrefs[objectCount++] = stream.Position;
-
-            // Object 2: Pages - defines page tree structure
-            writer.WriteInvariant($"{objectCount} 0 obj\r\n");  // Object number and generation number (0)
-            writer.Write(
-                "<<\r\n" +                                      // Begin dictionary
-                "/Count 1\r\n" +                                // Number of pages in document
-                "/Kids [ 3 0 R ]\r\n" +                         // Kids must contain indirect references to Page objects
-                ">>\r\n" +                                      // End dictionary
-                "endobj\r\n"                                    // End object
-            );
-
-            // Content stream - PDF drawing instructions
-            float scale = imgSize * 72 / (float)dpi / moduleCount;                                // Scale factor to convert module units to PDF points
-            var content = new StringBuilder();
-            const float inv255 = 1 / 255f;
-            content.Append("q\r\n");                                                            // 'q' = Save graphics state
-            content.AppendInvariant($"{scale:G7} 0 0 -{scale:G7} 0 {pdfMediaSize:G7} cm\r\n");  // 'cm' = Transformation matrix: scale X, scale & flip Y, translate to top
-
-            content.AppendInvariant(                                                            // 'rg' = Set RGB fill color for background
-                $"{lightColor[0] * inv255:G7} {lightColor[1] * inv255:G7} {lightColor[2] * inv255:G7} rg\r\n");
-            content.AppendInvariant($"0 0 {moduleCount} {moduleCount} re\r\n");                 // 're' = Rectangle covering entire QR code
-            content.Append("f\r\n");                                                            // 'f' = Fill background
-
-            content.AppendInvariant(                                                            // 'rg' = Set RGB fill color for dark modules
-                $"{darkColor[0] * inv255:G7} {darkColor[1] * inv255:G7} {darkColor[2] * inv255:G7} rg\r\n");
-            CreatePathFromModules(content);                                                     // Add all dark module rectangles to path
-            content.Append("f*\r\n");                                                           // 'f*' = Fill with even-odd rule
-            content.Append('Q');                                                                // 'Q' = Restore graphics state
-
-            writer.Flush();
-            xrefs[objectCount++] = stream.Position;
-
-            // Object 3: Page - indirect page object (Kids array must reference pages indirectly)
-            writer.WriteInvariant($"{objectCount} 0 obj\r\n");                                  // Object number and generation number (0)
-            writer.Write(
-                "<<\r\n" +                                                                      // Begin dictionary
-                "/Type /Page\r\n" +                                                             // Declares this as a page
-                "/Parent 2 0 R\r\n"                                                             // References parent Pages object
-            );
-            writer.WriteInvariant($"/MediaBox [0 0 {pdfMediaSize:G7} {pdfMediaSize:G7}]\r\n");  // Page dimensions [x1 y1 x2 y2]
-            writer.Write(
-                "/Resources << /ProcSet [ /PDF ] >>\r\n" +                                      // Required resources: PDF operations only (no images)
-                "/Contents 4 0 R\r\n" +                                                         // References content stream (object 4)
-                ">>\r\n" +                                                                      // End dictionary
-                "endobj\r\n"                                                                    // End object
-            );
-
-            writer.Flush();
-            xrefs[objectCount++] = stream.Position;
-
-            // Object 4: Content stream - contains the drawing instructions
-            writer.WriteInvariant($"{objectCount} 0 obj\r\n");             // Object number and generation number (0)
-            // Content commands are ASCII, so their character count equals the encoded byte length.
-            writer.WriteInvariant($"<< /Length {content.Length} >>\r\n");  // Dictionary with stream length in bytes
-            writer.Write("stream\r\n");                                    // Begin stream data
-            writer.Flush();
-#if NET5_0_OR_GREATER
-            writer.Write(content);                                         // Stream content, emitted directly from the builder chunks
-#else
-            writer.Write(content.ToString());                              // Stream content
-#endif
-            writer.Write(
-                "endstream\r\n" +                                          // End stream marker
-                "endobj\r\n"                                               // End object
-            );
-
-            writer.Flush();
-            int startxref = checked((int)stream.Position);
-
-            // Cross-reference table - maps object numbers to byte offsets
-            writer.Write("xref\r\n");                           // Cross-reference table keyword
-            writer.WriteInvariant($"0 {objectCount + 1}\r\n");  // First object number (0) and count of entries
-            writer.Write("0000000000 65535 f\r\n");             // Entry 0: always free, generation 65535, 'f' = free
-
-            // Write byte offset for each object
-            for (int i = 0; i < objectCount; i++)
-            {
-                // Write each entry as a 10-digit zero-padded byte offset, 5-digit zero-padded generation number (0), and 'n' = in use
-                writer.WriteInvariant($"{checked((int)xrefs[i]):0000000000} 00000 n\r\n");
-            }
-
-            // Trailer - provides location of catalog and xref table
-            writer.Write(
-                "trailer\r\n" +                                     // Trailer keyword
-                "<<\r\n"                                            // Begin trailer dictionary
-            );
-            writer.WriteInvariant($"/Size {objectCount + 1}\r\n");  // Total number of entries in xref table
-            writer.Write(
-                "/Root 1 0 R\r\n" +                                 // Reference to catalog object
-                ">>\r\n" +                                          // End trailer dictionary
-                "startxref\r\n"                                     // Start of xref keyword
-            );
-            writer.WriteInvariant($"{startxref}\r\n");              // Byte offset of xref table
-            writer.Write("%%EOF");                                  // End of file marker
-
-            writer.Flush();
+            // Write each entry as a 10-digit zero-padded byte offset, 5-digit zero-padded generation number (0), and 'n' = in use
+            writer.WriteInvariant($"{checked((int)xrefs[i]):0000000000} 00000 n\r\n");
         }
-        finally
-        {
-#if !NETFRAMEWORK
-            writer.Dispose();
-#endif
-        }
+
+        // Trailer - provides location of catalog and xref table
+        writer.Write(
+            "trailer\r\n" +                                     // Trailer keyword
+            "<<\r\n"                                            // Begin trailer dictionary
+        );
+        writer.WriteInvariant($"/Size {objectCount + 1}\r\n");  // Total number of entries in xref table
+        writer.Write(
+            "/Root 1 0 R\r\n" +                                 // Reference to catalog object
+            ">>\r\n" +                                          // End trailer dictionary
+            "startxref\r\n"                                     // Start of xref keyword
+        );
+        writer.WriteInvariant($"{startxref}\r\n");              // Byte offset of xref table
+        writer.Write("%%EOF");                                  // End of file marker
+
+        writer.Flush();
 
         return stream.ToArray();
     }
@@ -249,18 +217,6 @@ public class PdfByteQRCode : AbstractQRCode, IDisposable
             }
         }
     }
-
-#if !HAS_SPAN
-    /// <summary>
-    /// Validates that an RGB color contains exactly three bytes.
-    /// </summary>
-    /// <param name="color">RGB color as byte array.</param>
-    private static void ValidateColor(byte[] color)
-    {
-        if (color.Length != 3)
-            throw new ArgumentException("Color must be a 3-byte RGB array", nameof(color));
-    }
-#endif
 }
 
 /// <summary>
@@ -285,10 +241,9 @@ public static class PdfByteQRCodeHelper
         string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false,
         EciMode eciMode = EciMode.Default, int requestedVersion = -1)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
                 requestedVersion);
-        using var qrCode = new PdfByteQRCode(qrCodeData);
+        var qrCode = new PdfByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHtmlHex, lightColorHtmlHex);
     }
 
@@ -301,9 +256,8 @@ public static class PdfByteQRCodeHelper
     /// <returns>Returns the QR code graphic as a PDF byte array.</returns>
     public static byte[] GetQRCode(string txt, ECCLevel eccLevel, int size)
     {
-        using var qrGen = new QRCodeGenerator();
-        using QRCodeData qrCode = qrGen.CreateQrCode(txt, eccLevel);
-        using var qrBmp = new PdfByteQRCode(qrCode);
+        QRCodeData qrCode = QRCodeGenerator.GenerateQrCode(txt, eccLevel);
+        var qrBmp = new PdfByteQRCode(qrCode);
         return qrBmp.GetGraphic(size);
     }
 }

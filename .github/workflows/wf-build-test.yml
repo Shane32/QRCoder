@@ -2,8 +2,6 @@ name: Build, test (Pull Request)
 
 on:
   pull_request:
-    branches:
-      - master 
 
 concurrency:
   group: pr-${{ github.event.pull_request.number }}
@@ -18,9 +16,7 @@ jobs:
       matrix:
         dotnet-framework:
           - { name: ".NET Framework 4.6.2", framework: "net462", coverage: false, no-build: true, sdk: "" }
-          - { name: ".NET Core 2.1", framework: "netcoreapp2.1", coverage: true, no-build: false, sdk: "2.1.x" }
           - { name: ".NET Core 3.1", framework: "netcoreapp3.1", coverage: true, no-build: true, sdk: "3.1.x" }
-          - { name: ".NET 5.0 Windows", framework: "net5.0-windows", coverage: true, no-build: true, sdk: "5.0.x" }
           - { name: ".NET 6.0 Windows", framework: "net6.0-windows", coverage: true, no-build: true, sdk: "6.0.x" }
           - { name: ".NET 8.0 Windows", framework: "net8.0-windows", coverage: true, no-build: true, sdk: "8.0.x" }
           - { name: ".NET 10.0 Windows", framework: "net10.0-windows", coverage: true, no-build: true, sdk: "10.0.x" }

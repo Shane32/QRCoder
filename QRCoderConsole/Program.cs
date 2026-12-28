@@ -4,11 +4,12 @@ using System.IO;
 using System.Windows.Markup;
 using NDesk.Options;
 using QRCoder;
+using QRCoder.SystemDrawing;
 using QRCoderConsole.DataObjects;
 
 namespace QRCoderConsole;
 
-#if NET6_0 && WINDOWS
+#if NET6_0
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
 #endif
 internal sealed class MainClass
@@ -136,8 +137,8 @@ internal sealed class MainClass
 
     private static void GenerateQRCode(string payloadString, QRCodeGenerator.ECCLevel eccLevel, string outputFileName, SupportedImageFormat imgFormat, int pixelsPerModule, string foreground, string background)
     {
-        using var generator = new QRCodeGenerator();
-        using QRCodeData data = generator.CreateQrCode(payloadString, eccLevel);
+        var generator = new QRCodeGenerator();
+        QRCodeData data = generator.CreateQrCode(payloadString, eccLevel);
         switch (imgFormat)
         {
             case SupportedImageFormat.Png:
@@ -145,44 +146,44 @@ internal sealed class MainClass
             case SupportedImageFormat.Gif:
             case SupportedImageFormat.Bmp:
             case SupportedImageFormat.Tiff:
-                using (var code = new QRCode(data))
-                {
-                    using Bitmap bitmap = code.GetGraphic(pixelsPerModule, foreground, background, true);
-                    ImageFormat actualFormat = OptionSetter.GetImageFormat(imgFormat.ToString());
-                    bitmap.Save(outputFileName, actualFormat);
-                }
+            {
+                var code = new BitmapQRCode(data);
+                using Bitmap bitmap = code.GetGraphic(pixelsPerModule, foreground, background, true);
+                ImageFormat actualFormat = OptionSetter.GetImageFormat(imgFormat.ToString());
+                bitmap.Save(outputFileName, actualFormat);
                 break;
+            }
             case SupportedImageFormat.Svg:
-                using (var code = new SvgQRCode(data))
-                {
-                    string test = code.GetGraphic(pixelsPerModule, foreground, background, true);
-                    using StreamWriter f = File.CreateText(outputFileName);
-                    f.Write(test);
-                    f.Flush();
-                }
+            {
+                var code = new SvgQRCode(data);
+                string test = code.GetGraphic(pixelsPerModule, foreground, background, true);
+                using StreamWriter f = File.CreateText(outputFileName);
+                f.Write(test);
+                f.Flush();
                 break;
+            }
 #if NETFRAMEWORK || WINDOWS
             case SupportedImageFormat.Xaml:
-                using (var code = new QRCoder.Xaml.XamlQRCode(data))
-                {
-                    string test = XamlWriter.Save(code.GetGraphic(pixelsPerModule, foreground, background, true));
-                    using StreamWriter f = File.CreateText(outputFileName);
-                    f.Write(test);
-                    f.Flush();
-                }
+            {
+                var code = new QRCoder.Xaml.XamlQRCode(data);
+                string test = XamlWriter.Save(code.GetGraphic(pixelsPerModule, foreground, background, true));
+                using StreamWriter f = File.CreateText(outputFileName);
+                f.Write(test);
+                f.Flush();
                 break;
+            }
 #endif
             case SupportedImageFormat.Ps:
             case SupportedImageFormat.Eps:
-                using (var code = new PostscriptQRCode(data))
-                {
-                    string test = code.GetGraphic(pixelsPerModule, foreground, background, true,
-                        imgFormat == SupportedImageFormat.Eps);
-                    using StreamWriter f = File.CreateText(outputFileName);
-                    f.Write(test);
-                    f.Flush();
-                }
+            {
+                var code = new PostscriptQRCode(data);
+                string test = code.GetGraphic(pixelsPerModule, foreground, background, true,
+                    imgFormat == SupportedImageFormat.Eps);
+                using StreamWriter f = File.CreateText(outputFileName);
+                f.Write(test);
+                f.Flush();
                 break;
+            }
             default:
                 throw new ArgumentOutOfRangeException(nameof(imgFormat), imgFormat, null);
         }
@@ -221,7 +222,7 @@ public static class OptionSetter
     public static QRCodeGenerator.ECCLevel GetECCLevel(string value)
         => Enum.TryParse(value, true, out QRCodeGenerator.ECCLevel level) ? level : QRCodeGenerator.ECCLevel.Default;
 
-#if NET6_0 && WINDOWS
+#if NET6_0
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
 #endif
     public static ImageFormat GetImageFormat(string value) => value.ToLowerInvariant() switch

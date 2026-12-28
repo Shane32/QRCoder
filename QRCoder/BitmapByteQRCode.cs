@@ -1,9 +1,4 @@
-#if HAS_SPAN
-using System.Buffers;
-#endif
-#if NETCOREAPP2_1_OR_GREATER
 using System.Buffers.Binary;
-#endif
 using System.Diagnostics;
 
 using static QRCoder.QRCodeGenerator;
@@ -15,24 +10,14 @@ namespace QRCoder;
 /// Represents a QR code generator that outputs QR codes as bitmap byte arrays.
 /// </summary>
 // ReSharper disable once InconsistentNaming
-public class BitmapByteQRCode : AbstractQRCode, IDisposable
+public class BitmapByteQRCode : AbstractQRCode
 {
     // First 32 bytes of a bitmap file header (for 24-bit bitmaps)
-#if HAS_SPAN
     private static ReadOnlySpan<byte> _bitmapHeader =>
-#else
-    private static readonly byte[] _bitmapHeader =
-#endif
     [
         0x42, 0x4D, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x36, 0x00, 0x00, 0x00, 0x28, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00, 0x18, 0x00, 0x00, 0x00
     ];
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="BitmapByteQRCode"/> class.
-    /// Constructor without parameters to be used in COM objects connections.
-    /// </summary>
-    public BitmapByteQRCode() { }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="BitmapByteQRCode"/> class with the specified <see cref="QRCodeData"/>.
@@ -56,7 +41,6 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
     /// <param name="lightColorHtmlHex">The color of the light modules in HTML hex format.</param>
     /// <returns>Returns the QR code graphic as a bitmap byte array.</returns>
     public byte[] GetGraphic(int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex)
-#if HAS_SPAN
     {
         Span<byte> scratch = stackalloc byte[8];
         Span<byte> darkColor = scratch.Slice(0, 3);
@@ -65,9 +49,6 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
         lightColorHtmlHex.HexColorToBytes(lightColor, allowExtraBytes: true);
         return GetGraphicCore(pixelsPerModule, darkColor, lightColor);
     }
-#else
-        => GetGraphic(pixelsPerModule, darkColorHtmlHex.HexColorToByteArray(), lightColorHtmlHex.HexColorToByteArray());
-#endif
 
     /// <summary>
     /// Returns the QR code graphic as a bitmap byte array.
@@ -79,12 +60,7 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
     public byte[] GetGraphic(int pixelsPerModule, byte[] darkColorRgb, byte[] lightColorRgb)
         => GetGraphicCore(pixelsPerModule, darkColorRgb, lightColorRgb);
 
-    private byte[] GetGraphicCore(int pixelsPerModule,
-#if HAS_SPAN
-        ReadOnlySpan<byte> darkColorRgb, ReadOnlySpan<byte> lightColorRgb)
-#else
-        byte[] darkColorRgb, byte[] lightColorRgb)
-#endif
+    private byte[] GetGraphicCore(int pixelsPerModule, ReadOnlySpan<byte> darkColorRgb, ReadOnlySpan<byte> lightColorRgb)
     {
         // Pre-calculate color/module bytes
         int bytesPerModule = pixelsPerModule * 3;
@@ -117,11 +93,7 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
         byte[] bmp = new byte[fileSize];
 
         // Header
-#if HAS_SPAN
         _bitmapHeader.CopyTo(bmp);
-#else
-        Array.Copy(_bitmapHeader, 0, bmp, 0, _bitmapHeader.Length);
-#endif
 
         // File size
         CopyIntAs4ByteToArray(fileSize, 2, bmp);
@@ -132,6 +104,9 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
 
         // Header is 54 bytes in total, remaining bytes are zero.
         Debug.Assert(bmp[10] == 54);
+        if (sideLength == 0)
+            return bmp;
+
         int ix = 54;
 
         // Draw qr code
@@ -141,7 +116,7 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
 
             // Write data for first line of pixelsPerModule lines
             int lineStart = ix;
-            for (int x = 0; x < modules.Length; x++)
+            for (int x = 0; x < moduleMatrix.Count; x++)
             {
                 byte[] module = modules[x] ? moduleDark : moduleLight;
                 Array.Copy(module, 0, bmp, ix, module.Length);
@@ -171,19 +146,7 @@ public class BitmapByteQRCode : AbstractQRCode, IDisposable
     /// <param name="destinationIndex">Index of destinationArray where the converted bytes are written to</param>
     /// <param name="destinationArray">Destination byte array that receives the bytes</param>
     private static void CopyIntAs4ByteToArray(int inp, int destinationIndex, byte[] destinationArray)
-    {
-#if NETCOREAPP2_1_OR_GREATER
-        BinaryPrimitives.WriteInt32LittleEndian(destinationArray.AsSpan(destinationIndex), inp);
-#else
-        unchecked
-        {
-            destinationArray[destinationIndex + 3] = (byte)(inp >> 24);
-            destinationArray[destinationIndex + 2] = (byte)(inp >> 16);
-            destinationArray[destinationIndex + 1] = (byte)(inp >> 8);
-            destinationArray[destinationIndex + 0] = (byte)(inp);
-        }
-#endif
-    }
+        => BinaryPrimitives.WriteInt32LittleEndian(destinationArray.AsSpan(destinationIndex), inp);
 }
 
 
@@ -209,10 +172,9 @@ public static class BitmapByteQRCodeHelper
         string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false,
         EciMode eciMode = EciMode.Default, int requestedVersion = -1)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
                 requestedVersion);
-        using var qrCode = new BitmapByteQRCode(qrCodeData);
+        var qrCode = new BitmapByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHtmlHex, lightColorHtmlHex);
     }
 
@@ -225,9 +187,8 @@ public static class BitmapByteQRCodeHelper
     /// <returns>Returns the QR code graphic as a bitmap byte array.</returns>
     public static byte[] GetQRCode(string txt, QRCodeGenerator.ECCLevel eccLevel, int size)
     {
-        using var qrGen = new QRCodeGenerator();
-        using QRCodeData qrCode = qrGen.CreateQrCode(txt, eccLevel);
-        using var qrBmp = new BitmapByteQRCode(qrCode);
+        QRCodeData qrCode = QRCodeGenerator.GenerateQrCode(txt, eccLevel);
+        var qrBmp = new BitmapByteQRCode(qrCode);
         return qrBmp.GetGraphic(size);
 
     }

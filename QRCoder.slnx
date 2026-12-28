@@ -11,6 +11,7 @@
     <File Path="Directory.Build.targets" />
     <File Path="global.json" />
   </Folder>
+  <Project Path="QRCoder.SystemDrawing/QRCoder.SystemDrawing.csproj" />
   <Project Path="QRCoder.Xaml/QRCoder.Xaml.csproj" />
   <Project Path="QRCoder/QRCoder.csproj" />
   <Project Path="QRCoderApiTests/QRCoderApiTests.csproj" />

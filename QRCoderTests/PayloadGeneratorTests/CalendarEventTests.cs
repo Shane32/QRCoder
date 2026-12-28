@@ -189,7 +189,7 @@ public class CalendarEventTests
         var generator = new PayloadGenerator.CalendarEvent("Café", null, null, start, start.AddDays(1), true,
             PayloadGenerator.CalendarEvent.EventEncoding.iCalComplete);
 
-        using QRCodeData qr = QRCodeGenerator.GenerateQrCode(generator);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode(generator);
         ZXing.Common.DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qr), null);
 
         decoded.Text.ShouldBe(generator.ToString());
