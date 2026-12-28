@@ -54,6 +54,7 @@ public class ArtQRCodeRendererTests
         using Bitmap bmp = new ArtQRCode(data).GetGraphic(pixelsPerModule, Color.Black, Color.White, Color.Blue, pixelSizeFactor: 0.5, drawQuietZones: drawQuietZones);
 
         int offset = drawQuietZones ? 4 : 0;
+        int matrixOffset = 4 - offset;
         int numModules = bmp.Width / pixelsPerModule;
         for (int y = 0; y < numModules; y++)
         {
@@ -63,6 +64,11 @@ public class ArtQRCodeRendererTests
                 bool isFinder = x >= offset && x < offset + 7 && y >= offset && y < offset + 7;
                 bool isFilled = bmp.GetPixel(x * pixelsPerModule, y * pixelsPerModule).ToArgb() != Color.Blue.ToArgb();
                 isFilled.ShouldBe(isFinder, $"module {x},{y}");
+
+                // The center of every module shows its color, whether it is a square or a dot
+                Color expected = data.ModuleMatrix[y + matrixOffset][x + matrixOffset] ? Color.Black : Color.White;
+                Color center = bmp.GetPixel(x * pixelsPerModule + pixelsPerModule / 2, y * pixelsPerModule + pixelsPerModule / 2);
+                center.ToArgb().ShouldBe(expected.ToArgb(), $"center of module {x},{y}");
             }
         }
     }
