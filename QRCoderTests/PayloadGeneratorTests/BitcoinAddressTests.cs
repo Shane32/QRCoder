@@ -46,20 +46,19 @@ public class BitcoinAddressTests
             .ShouldNotContain("message");
     }
 
-    [Fact]
-    public void bitcoin_address_generator_should_round_to_satoshi()
+    [Theory]
+    [InlineData(.123456789, ".12345679")]
+    [InlineData(.123456785, ".12345679")]
+    [InlineData(.000000005, ".00000001")]
+    public void bitcoin_address_generator_should_round_to_satoshi(double amount, string expected)
     {
-        string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
-        double amount = .123456789;
-
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
 
 #pragma warning disable CS0618 // Exercise legacy rounding.
         var generator = new PayloadGenerator.BitcoinAddress(address, amount, null, null);
 #pragma warning restore CS0618
 
-        generator
-            .ToString()
-            .ShouldContain("amount=.12345679");
+        generator.ToString().ShouldBe($"bitcoin:{address}?amount={expected}");
     }
 
     [Theory]

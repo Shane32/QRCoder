@@ -29,7 +29,25 @@ public static partial class PayloadGenerator
         [Obsolete("Use the constructor that takes a decimal amount.")]
         [OverloadResolutionPriority(-1)]
         public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label, string? message)
-            : this(currencyType, address, ConvertLegacyAmount(amount), label, message) { }
+        {
+            if (amount < 0)
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative.");
+
+            try
+            {
+                _amount = amount?.ToLegacyDecimal();
+            }
+            catch (OverflowException)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite and within the decimal range.");
+            }
+
+            if (amount > 0 && _amount < 0.000000005m)
+                throw new ArgumentOutOfRangeException(nameof(amount), "A positive amount must round to at least one atomic unit.");
+
+            _currencyType = currencyType;
+            (_address, _cashAddressScheme, _label, _message) = FormatPaymentDetails(currencyType, address, label, message);
+        }
 
         /// <summary>
         /// Creates a payment payload with an exact amount in coins.
@@ -44,44 +62,22 @@ public static partial class PayloadGenerator
         {
             if (amount is decimal value && (value < 0 || decimal.Round(value, 8) != value))
                 throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative and representable in whole atomic units.");
-            _currencyType = currencyType;
-            _address = currencyType == BitcoinLikeCryptoCurrencyType.BitcoinCash && address is not null
-                ? NormalizeBitcoinCashAddress(address, out _cashAddressScheme)
-                : address!;
-
-            if (!string.IsNullOrEmpty(label))
-            {
-                _label = Uri.EscapeDataString(label);
-            }
-
-            if (!string.IsNullOrEmpty(message))
-            {
-                _message = Uri.EscapeDataString(message);
-            }
-
             _amount = amount;
+            _currencyType = currencyType;
+            (_address, _cashAddressScheme, _label, _message) = FormatPaymentDetails(currencyType, address, label, message);
         }
 
-        private static decimal? ConvertLegacyAmount(double? amount)
+        private static (string Address, string? Scheme, string? Label, string? Message) FormatPaymentDetails(
+            BitcoinLikeCryptoCurrencyType currencyType, string address, string? label, string? message)
         {
-            if (amount < 0)
-                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative.");
+            string? scheme = null;
+            string normalizedAddress = currencyType == BitcoinLikeCryptoCurrencyType.BitcoinCash && address is not null
+                ? NormalizeBitcoinCashAddress(address, out scheme)
+                : address!;
 
-            try
-            {
-                if (amount?.ToLegacyDecimal() is not decimal converted)
-                    return null;
-
-                decimal rounded = decimal.Round(converted, 8, MidpointRounding.AwayFromZero);
-                if (amount > 0 && rounded == 0)
-                    throw new ArgumentOutOfRangeException(nameof(amount), "A positive amount must round to at least one atomic unit.");
-
-                return rounded;
-            }
-            catch (OverflowException)
-            {
-                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite and within the decimal range.");
-            }
+            return (normalizedAddress, scheme,
+                string.IsNullOrEmpty(label) ? null : Uri.EscapeDataString(label),
+                string.IsNullOrEmpty(message) ? null : Uri.EscapeDataString(message));
         }
 
         private static string NormalizeBitcoinCashAddress(string address, out string scheme)
