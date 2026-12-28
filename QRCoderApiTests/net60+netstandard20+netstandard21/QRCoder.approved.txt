@@ -422,8 +422,8 @@ namespace QRCoder
         }
         public class Geolocation : QRCoder.PayloadGenerator.Payload
         {
-            public Geolocation(decimal latitude, decimal longitude, QRCoder.PayloadGenerator.Geolocation.GeolocationEncoding encoding = 0) { }
-            [System.Obsolete("Use the constructor that takes decimal coordinates.")]
+            public Geolocation(double latitude, double longitude, QRCoder.PayloadGenerator.Geolocation.GeolocationEncoding encoding = 0) { }
+            [System.Obsolete("Use the constructor that takes double coordinates.")]
             public Geolocation(string latitude, string longitude, QRCoder.PayloadGenerator.Geolocation.GeolocationEncoding encoding = 0) { }
             public override string ToString() { }
             public enum GeolocationEncoding
