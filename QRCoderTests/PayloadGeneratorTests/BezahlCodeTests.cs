@@ -10,24 +10,14 @@ public class BezahlCodeTests
         var payload = new PayloadGenerator.BezahlCode(
             AuthorityType.contact_v2, "Payee", "0001194700", "10020500");
 
-        payload.ToString().ShouldContain("account=0001194700&bnc=10020500");
-    }
-
-    [Theory]
-    [InlineData("1002050")]
-    [InlineData("100205000")]
-    public void bezahlcode_should_require_an_eight_digit_bank_sort_code(string bnc)
-    {
-        Should.Throw<BezahlCodeException>(() => new PayloadGenerator.BezahlCode(
-            AuthorityType.contact_v2, "Payee", "001194700", bnc))
-            .Message.ShouldBe("The bnc entered isn't valid.");
+        payload.ToString().ShouldBe("bank://contact_v2?name=Payee&account=0001194700&bnc=10020500");
     }
 
     [Fact]
     public void bezahlcode_generator_can_generate_payload_singlepayment_minimal()
     {
         string account = "001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         decimal amount = 10.00m;
 #pragma warning disable CS0618
@@ -35,7 +25,7 @@ public class BezahlCodeTests
 #pragma warning restore CS0618
         generator
             .ToString()
-            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=10020500&amount=10,00&currency=EUR&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
+            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=100205000&amount=10,00&currency=EUR&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
     }
 
 
@@ -43,7 +33,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_can_generate_payload_singlepayment_full()
     {
         string account = "001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
         decimal amount = 10.00m;
@@ -54,7 +44,7 @@ public class BezahlCodeTests
 #pragma warning restore CS0618
         generator
             .ToString()
-            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=10020500&postingkey=69&amount=10,00&reason=Thanks%20for%20all%20your%20efforts&currency=USD&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
+            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=100205000&postingkey=69&amount=10,00&reason=Thanks%20for%20all%20your%20efforts&currency=USD&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
     }
 
 
@@ -62,7 +52,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_can_generate_payload_singledirectdebit()
     {
         string account = "001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
         decimal amount = 10.00m;
@@ -73,7 +63,7 @@ public class BezahlCodeTests
 #pragma warning restore CS0618
         generator
             .ToString()
-            .ShouldBe("bank://singledirectdebit?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=10020500&postingkey=69&amount=10,00&reason=Thanks%20for%20all%20your%20efforts&currency=USD&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
+            .ShouldBe("bank://singledirectdebit?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=100205000&postingkey=69&amount=10,00&reason=Thanks%20for%20all%20your%20efforts&currency=USD&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
     }
 
 
@@ -81,7 +71,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_can_generate_payload_periodicsinglepayment()
     {
         string account = "001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
         decimal amount = 10.00m;
@@ -96,7 +86,7 @@ public class BezahlCodeTests
 #pragma warning restore CS0618
         generator
             .ToString()
-            .ShouldBe("bank://periodicsinglepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=10020500&postingkey=69&amount=10,00&reason=Thanks%20for%20all%20your%20efforts&currency=USD&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "&periodictimeunit=W&periodictimeunitrotation=2&periodicfirstexecutiondate=" + periodicFirstExecutionDate.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "&periodiclastexecutiondate=" + periodicLastExecutionDate.ToString("ddMMyyyy", CultureInfo.InvariantCulture));
+            .ShouldBe("bank://periodicsinglepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=100205000&postingkey=69&amount=10,00&reason=Thanks%20for%20all%20your%20efforts&currency=USD&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "&periodictimeunit=W&periodictimeunitrotation=2&periodicfirstexecutiondate=" + periodicFirstExecutionDate.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "&periodiclastexecutiondate=" + periodicLastExecutionDate.ToString("ddMMyyyy", CultureInfo.InvariantCulture));
     }
 
 
@@ -183,14 +173,14 @@ public class BezahlCodeTests
     public void bezahlcode_generator_can_generate_payload_contact()
     {
         string account = "001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
 
         var generator = new PayloadGenerator.BezahlCode(AuthorityType.contact, name, account: account, bnc: bnc);
 
         generator
             .ToString()
-            .ShouldBe("bank://contact?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=10020500");
+            .ShouldBe("bank://contact?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=100205000");
     }
 
 
@@ -198,14 +188,14 @@ public class BezahlCodeTests
     public void bezahlcode_generator_can_generate_payload_contact_full()
     {
         string account = "001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
 
         var generator = new PayloadGenerator.BezahlCode(AuthorityType.contact, name, account, bnc, "", "", "New business contact.");
 
         generator
             .ToString()
-            .ShouldBe("bank://contact?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=10020500&reason=New%20business%20contact.");
+            .ShouldBe("bank://contact?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=100205000&reason=New%20business%20contact.");
     }
 
 
@@ -214,14 +204,14 @@ public class BezahlCodeTests
     public void bezahlcode_generator_can_generate_payload_contactv2_classic()
     {
         string account = "001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
 
         var generator = new PayloadGenerator.BezahlCode(AuthorityType.contact_v2, name, account: account, bnc: bnc);
 
         generator
             .ToString()
-            .ShouldBe("bank://contact_v2?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=10020500");
+            .ShouldBe("bank://contact_v2?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=100205000");
     }
 
 
@@ -261,7 +251,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_should_handle_account_whitespaces()
     {
         string account = "01 194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         decimal amount = 10.00m;
 #pragma warning disable CS0618
@@ -269,7 +259,7 @@ public class BezahlCodeTests
 #pragma warning restore CS0618
         generator
             .ToString()
-            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=01194700&bnc=10020500&amount=10,00&currency=EUR&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
+            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=01194700&bnc=100205000&amount=10,00&currency=EUR&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
     }
 
 
@@ -277,7 +267,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_should_handle_bnc_whitespaces()
     {
         string account = "001194700";
-        string bnc = "10020 500";
+        string bnc = "10020 5000";
         string name = "Wikimedia Fördergesellschaft";
         decimal amount = 10.00m;
 #pragma warning disable CS0618
@@ -285,7 +275,7 @@ public class BezahlCodeTests
 #pragma warning restore CS0618
         generator
             .ToString()
-            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=10020500&amount=10,00&currency=EUR&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
+            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=100205000&amount=10,00&currency=EUR&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
     }
 
 
@@ -341,7 +331,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_should_add_decimals()
     {
         string account = "001194700";
-        string bnc = "10020 500";
+        string bnc = "10020 5000";
         string name = "Wikimedia Fördergesellschaft";
         int amount = 10;
 #pragma warning disable CS0618
@@ -349,7 +339,7 @@ public class BezahlCodeTests
 #pragma warning restore CS0618
         generator
             .ToString()
-            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=10020500&amount=10,00&currency=EUR&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
+            .ShouldBe("bank://singlepayment?name=Wikimedia%20F%C3%B6rdergesellschaft&account=001194700&bnc=100205000&amount=10,00&currency=EUR&executiondate=" + DateTime.Now.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "");
     }
 
 
@@ -357,7 +347,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_should_throw_wrong_contact_constructor_exception()
     {
         string account = "0001194700";
-        string bnc = "10020 500";
+        string bnc = "10020 5000";
         string name = "Wikimedia Fördergesellschaft";
 #pragma warning disable CS0618
         BezahlCodeException exception = Should.Throw<BezahlCodeException>(() => new PayloadGenerator.BezahlCode(AuthorityType.singlepayment, name, account, bnc, "", "", "New business contact."));
@@ -383,7 +373,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_should_throw_wrong_nonsepa_constructor_exception()
     {
         string account = "0001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         int amount = 10;
 
@@ -396,7 +386,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_should_throw_wrong_nonsepa_constructor_periodic_exception()
     {
         string account = "0001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
         decimal amount = 10.00m;
@@ -482,10 +472,11 @@ public class BezahlCodeTests
 
     [Theory]
     [InlineData("1194700AD")]
+    [InlineData("12345678901")]
     [InlineData("001194700\n")]
     public void bezahlcode_generator_should_throw_invalid_account_exception(string account)
     {
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         decimal amount = 10.00m;
 #pragma warning disable CS0618
@@ -513,7 +504,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_should_throw_invalid_postingkey_exception()
     {
         string account = "001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         int postingKey = 101;
         decimal amount = 10.00m;
@@ -662,7 +653,7 @@ public class BezahlCodeTests
     public void bezahlcode_generator_should_throw_invalid_executiondate_exception()
     {
         string account = "001194700";
-        string bnc = "10020500";
+        string bnc = "100205000";
         string name = "Wikimedia Fördergesellschaft";
         string reason = "Thanks for all your efforts";
         decimal amount = 10.00m;
