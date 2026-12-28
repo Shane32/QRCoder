@@ -6,7 +6,7 @@ namespace QRCoder;
 /// <summary>
 /// Represents the data structure of a QR code.
 /// </summary>
-public class QRCodeData : IDisposable
+public class QRCodeData
 {
     /// <summary>
     /// Gets or sets the module matrix of the QR code.
@@ -175,16 +175,12 @@ public class QRCodeData : IDisposable
         try
         {
             // Add header - signature ("QRR")
-#if HAS_SPAN
             targetStream.Write([0x51, 0x52, 0x52, 0x00]);
-#else
-            targetStream.Write([0x51, 0x52, 0x52, 0x00], 0, 4);
-#endif
 
             // Add header - rowsize
             targetStream.WriteByte((byte)ModuleMatrix.Count);
 
-#if HAS_SPAN
+#if !NETSTANDARD2_0
             using var writer = new StackBufferedByteWriter(targetStream, stackalloc byte[256]);
 #else
             Stream writer = targetStream;
@@ -246,16 +242,6 @@ public class QRCodeData : IDisposable
         => version > 0
             ? 21 + (version - 1) * 4
             : 11 + (-version - 1) * 2;
-
-    /// <summary>
-    /// Releases all resources used by the <see cref="QRCodeData"/>.
-    /// </summary>
-    public virtual void Dispose()
-    {
-        ModuleMatrix = null!;
-        Version = 0;
-        GC.SuppressFinalize(this);
-    }
 
     /// <summary>
     /// Specifies the compression mode used for the raw data.

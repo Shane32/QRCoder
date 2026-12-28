@@ -192,6 +192,17 @@ public class NanoAddressTests
             .ShouldBe($"nano:{SAMPLE_ADDRESS}?message=Some%20Message%20to%20Encode");
     }
 
+    [Fact]
+    public void nano_address_generator_can_generate_long_escaped_label()
+    {
+        string label = new(' ', 100);
+        string escapedLabel = string.Concat(Enumerable.Repeat("%20", label.Length));
+
+        var generator = new PayloadGenerator.NanoAddress(SAMPLE_ADDRESS, label: label, message: "note");
+
+        generator.ToString().ShouldBe($"nano:{SAMPLE_ADDRESS}?label={escapedLabel}&message=note");
+    }
+
     public static TheoryData<decimal> OutOfRangeXnoAmounts => new()
     {
         decimal.MinValue,
