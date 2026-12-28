@@ -1,64 +1,9 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace QRCoder;
 
 internal static class StringExtensions
 {
-    /// <summary>
-    /// Indicates whether the specified string is null, empty, or consists only of white-space characters.
-    /// </summary>
-    /// <returns>
-    ///   <see langword="true"/> if the <paramref name="value"/> is null, empty, or white space; otherwise, <see langword="false"/>.
-    /// </returns>
-    public static bool IsNullOrWhiteSpace(
-        [NotNullWhen(false)]
-        this string? value)
-    {
-#if NET35
-        if (value == null)
-            return true;
-
-        for (int i = 0; i < value.Length; i++)
-        {
-            if (!char.IsWhiteSpace(value[i]))
-                return false;
-        }
-
-        return true;
-#else
-        return string.IsNullOrWhiteSpace(value);
-#endif
-    }
-
-#if !NETCOREAPP2_0_OR_GREATER && !NETSTANDARD2_1_OR_GREATER
-    /// <summary>
-    /// Determines whether the beginning of this string instance matches the specified character.
-    /// </summary>
-    /// <param name="value">The string to check.</param>
-    /// <param name="c">The character to compare.</param>
-    /// <returns>true if value starts with c; otherwise, false.</returns>
-    internal static bool StartsWith(this string value, char c)
-        => value.Length > 0 && value[0] == c;
-#endif
-
-#if !HAS_SPAN
-    /// <summary>
-    /// Converts a hex color string to a byte array.
-    /// </summary>
-    /// <param name="colorString">Color in HEX format like #ffffff.</param>
-    /// <returns>Returns the color as a byte array.</returns>
-    internal static byte[] HexColorToByteArray(this string colorString)
-    {
-        int offset = 0;
-        if (colorString.StartsWith('#'))
-            offset = 1;
-        byte[] byteColor = new byte[(colorString.Length - offset) / 2];
-        for (int i = 0; i < byteColor.Length; i++)
-            byteColor[i] = byte.Parse(colorString.Substring(i * 2 + offset, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        return byteColor;
-    }
-#else
     /// <summary>
     /// Converts a hex color string into a caller-provided buffer without allocating.
     /// </summary>
@@ -73,17 +18,17 @@ internal static class StringExtensions
             throw new ArgumentException("Color length must match the destination buffer length", nameof(color));
 
         for (int i = 0; i < color.Length; i++)
-            color[i] = byte.Parse(colorString.AsSpan(i * 2 + offset, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            color[i] = ParseHexByte(colorString, i * 2 + offset);
 
         for (int i = color.Length; i < byteCount; i++)
-            _ = byte.Parse(colorString.AsSpan(i * 2 + offset, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            _ = ParseHexByte(colorString, i * 2 + offset);
     }
-#endif
 
-#if NETSTANDARD1_3
-    /// <inheritdoc cref="char.ToString()"/>
-    internal static string ToString(this char c, CultureInfo _)
-        => c.ToString();
+    private static byte ParseHexByte(string colorString, int offset)
+#if NETSTANDARD2_0
+        => byte.Parse(colorString.Substring(offset, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+#else
+        => byte.Parse(colorString.AsSpan(offset, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
 #endif
 
     /// <summary>
@@ -109,7 +54,7 @@ internal static class StringExtensions
 #if NET6_0_OR_GREATER
         sb.AppendInvariant($"{num}");
 #else
-#if HAS_SPAN
+#if !NETSTANDARD2_0
         Span<char> buffer = stackalloc char[16];
         if (num.TryFormat(buffer, out int charsWritten, default, CultureInfo.InvariantCulture))
         {
@@ -131,7 +76,7 @@ internal static class StringExtensions
 #if NET6_0_OR_GREATER
         sb.AppendInvariant($"{num:G7}");
 #else
-#if HAS_SPAN
+#if !NETSTANDARD2_0
         Span<char> buffer = stackalloc char[16];
         if (num.TryFormat(buffer, out int charsWritten, "G7", CultureInfo.InvariantCulture))
         {
@@ -142,4 +87,11 @@ internal static class StringExtensions
         sb.Append(num.ToString("G7", CultureInfo.InvariantCulture));
 #endif
     }
+
+#if NETSTANDARD2_0
+    public static bool StartsWith(this string target, char value)
+    {
+        return target.Length > 0 && target[0] == value;
+    }
+#endif
 }

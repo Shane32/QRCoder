@@ -1,9 +1,4 @@
-#if HAS_SPAN
 using System.Buffers;
-using SegmentTrace = System.Span<ushort>;
-#else
-using SegmentTrace = ushort[];
-#endif
 
 namespace QRCoder;
 
@@ -22,9 +17,7 @@ public partial class QRCodeGenerator
         // The starting index fits in 13 bits, leaving 3 bits for the mode (1, 2, or 4).
         private const int INDEX_BITS = 13;
         private const int INDEX_MASK = (1 << INDEX_BITS) - 1;
-#if HAS_SPAN
         private const int MAX_STACK_ENTRIES = 512;
-#endif
 
         /// <summary>
         /// Checks if the given string can be encoded using optimized Latin-1 encoding.
@@ -70,7 +63,6 @@ public partial class QRCodeGenerator
                 return startIndex;
 
             System.Diagnostics.Debug.Assert(length <= MAX_CHARACTER_COUNT);
-#if HAS_SPAN
             if (length <= MAX_STACK_ENTRIES)
                 return WriteSegments(bitArray, startIndex, version, stackalloc ushort[length]);
 
@@ -83,16 +75,13 @@ public partial class QRCodeGenerator
             {
                 ArrayPool<ushort>.Shared.Return(rented);
             }
-#else
-            return WriteSegments(bitArray, startIndex, version, new ushort[length]);
-#endif
         }
 
         /// <summary>
         /// Measures the same segments that will be emitted once the version is known.
         /// Records boundaries only when preparing to write the selected version.
         /// </summary>
-        private int PlanSegments(int version, SegmentTrace trace)
+        private int PlanSegments(int version, Span<ushort> trace)
         {
             int numericHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Numeric) * COST_UNITS_PER_BIT;
             int alphanumericHeaderCost = GetSegmentHeaderLength(version, EncodingMode.Alphanumeric) * COST_UNITS_PER_BIT;
@@ -154,7 +143,7 @@ public partial class QRCodeGenerator
         /// <summary>
         /// Plans the segments for the selected version and writes them to the bit buffer at the specified offset.
         /// </summary>
-        private int WriteSegments(BitArray bitArray, int startIndex, int version, SegmentTrace trace)
+        private int WriteSegments(BitArray bitArray, int startIndex, int version, Span<ushort> trace)
         {
             int endIndex = startIndex + PlanSegments(version, trace);
             int bitIndex = endIndex;
