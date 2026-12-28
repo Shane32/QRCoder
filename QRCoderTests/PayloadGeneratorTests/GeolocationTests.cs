@@ -85,13 +85,15 @@ public class GeolocationTests
     }
 
     [Theory]
+    [InlineData(null, "0", "latitude")]
+    [InlineData("0", null, "longitude")]
     [InlineData("", "0", "latitude")]
     [InlineData("0", "5.1.2", "longitude")]
     [InlineData("51,2.3", "0", "latitude")]
     [InlineData("51e0", "0", "latitude")]
-    public void geolocation_rejects_invalid_text_syntax(string latitude, string longitude, string parameter)
+    public void geolocation_rejects_unparseable_coordinate_strings(string? latitude, string? longitude, string parameter)
     {
-        Should.Throw<ArgumentException>(() => new PayloadGenerator.Geolocation(latitude, longitude))
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.Geolocation(latitude!, longitude!))
             .ParamName.ShouldBe(parameter);
     }
 

@@ -32,8 +32,7 @@ public static partial class PayloadGenerator
         /// <param name="latitude">Latitude from -90 to 90 degrees, with a period or comma as the decimal separator.</param>
         /// <param name="longitude">Longitude from -180 to 180 degrees, with a period or comma as the decimal separator.</param>
         /// <param name="encoding">Encoding type for the location.</param>
-        /// <exception cref="ArgumentNullException">A coordinate is null.</exception>
-        /// <exception cref="ArgumentException">A coordinate has invalid decimal syntax.</exception>
+        /// <exception cref="ArgumentException">A coordinate could not be parsed.</exception>
         /// <exception cref="ArgumentOutOfRangeException">A coordinate is nonfinite or outside its allowed range.</exception>
         [Obsolete("Use the constructor that takes double coordinates.")]
         public Geolocation(string latitude, string longitude, GeolocationEncoding encoding = GeolocationEncoding.GEO)
@@ -51,13 +50,10 @@ public static partial class PayloadGenerator
             return coordinate == "-0" ? "0" : coordinate;
         }
 
-        private static double ParseCoordinate(string value, string parameterName)
+        private static double ParseCoordinate(string? value, string parameterName)
         {
-            if (value == null)
-                throw new ArgumentNullException(parameterName);
-
             const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
-            if (!double.TryParse(value.Replace(',', '.'), styles, CultureInfo.InvariantCulture, out double coordinate))
+            if (!double.TryParse(value?.Replace(',', '.'), styles, CultureInfo.InvariantCulture, out double coordinate))
                 throw new ArgumentException("Expected a decimal coordinate.", parameterName);
 
             return coordinate;
