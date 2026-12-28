@@ -56,22 +56,17 @@ public static partial class PayloadGenerator
             if (value == null)
                 throw new ArgumentNullException(parameterName);
 
-            string coordinate = value.Replace(',', '.');
-            Match match = Regex.Match(coordinate, @"\A(?<whole>-?[0-9]{1,3})(?:\.(?<fraction>[0-9]+))?\z");
-            if (!match.Success)
+            Match match = Regex.Match(value, @"\A-?(?<whole>[0-9]{1,3})(?:[.,](?<fraction>[0-9]+))?\z");
+            Group wholePart = match.Groups["whole"];
+            if (!match.Success || wholePart.Length > wholeDigitLimit)
                 throw new ArgumentException("Expected a decimal coordinate.", parameterName);
 
-            string wholePart = match.Groups["whole"].Value;
-            if (wholePart.Length - (wholePart[0] == '-' ? 1 : 0) > wholeDigitLimit)
-                throw new ArgumentException("The coordinate has too many digits before the decimal point.", parameterName);
-
-            // Check the text before parsing so an out-of-range coordinate cannot round into range.
-            int whole = int.Parse(wholePart, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
-            if (whole < -maximum || whole > maximum
-                || (Math.Abs(whole) == maximum && match.Groups["fraction"].Value.Trim('0').Length != 0))
+            // Validate the magnitude before parsing so values just outside the bounds cannot round into range.
+            int whole = int.Parse(wholePart.Value, CultureInfo.InvariantCulture);
+            if (whole > maximum || (whole == maximum && match.Groups["fraction"].Value.TrimEnd('0').Length != 0))
                 throw new ArgumentOutOfRangeException(parameterName, value, $"The coordinate must be between -{maximum} and {maximum} degrees.");
 
-            return double.Parse(coordinate, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+            return double.Parse(value.Replace(',', '.'), CultureInfo.InvariantCulture);
         }
 
         /// <summary>
