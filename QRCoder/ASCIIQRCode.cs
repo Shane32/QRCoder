@@ -41,13 +41,13 @@ public class AsciiQRCode : AbstractQRCode
     /// <returns></returns>
     public string[] GetLineByLineGraphic(int repeatPerModule, string darkColorString = "██", string whiteSpaceString = "  ", bool drawQuietZones = true)
     {
-        //We need to adjust the repeatPerModule based on number of characters in darkColorString
+        //We need to adjust the number of lines per module based on number of characters in darkColorString
         //(we assume whiteSpaceString has the same number of characters)
-        //to keep the QR code as square as possible.
+        //to keep the QR code as square as possible. A character is about twice as tall as it is wide,
+        //so a module needs one line for every two characters. Single characters are repeated equally in both directions.
         int quietZonesModifier = (drawQuietZones ? 0 : 8);
         int quietZonesOffset = (int)(quietZonesModifier * 0.5);
-        int adjustmentValueForNumberOfCharacters = darkColorString.Length / 2 != 1 ? darkColorString.Length / 2 : 0;
-        int verticalNumberOfRepeats = repeatPerModule + adjustmentValueForNumberOfCharacters;
+        int verticalNumberOfRepeats = darkColorString.Length > 1 ? repeatPerModule * darkColorString.Length / 2 : repeatPerModule;
         int sideLength = (QrCodeData.ModuleMatrix.Count - quietZonesModifier) * verticalNumberOfRepeats;
         string[] qrCode = new string[sideLength];
         int lineCapacity = (QrCodeData.ModuleMatrix.Count - quietZonesModifier) * repeatPerModule * darkColorString.Length;

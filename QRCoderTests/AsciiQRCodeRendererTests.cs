@@ -329,6 +329,39 @@ public class AsciiQRCodeRendererTests
         string asciiCode = AsciiQRCodeHelper.GetQRCode("A", 2, "X", " ", QRCodeGenerator.ECCLevel.Q);
         asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
     }
+
+    [Theory]
+    [InlineData(1, 1, 1)]
+    [InlineData(2, 1, 2)]
+    [InlineData(1, 2, 1)]
+    [InlineData(3, 2, 3)]
+    [InlineData(1, 3, 1)]
+    [InlineData(2, 3, 3)]
+    [InlineData(1, 4, 2)]
+    [InlineData(2, 4, 4)]
+    [InlineData(3, 4, 6)]
+    [InlineData(1, 6, 3)]
+    [InlineData(3, 6, 9)]
+    public void module_height_matches_module_width(int repeatPerModule, int stringLength, int expectedLinesPerModule)
+    {
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("A", QRCodeGenerator.ECCLevel.Q);
+        string dark = new string('#', stringLength);
+        string light = new string('.', stringLength);
+
+        string[] lines = new AsciiQRCode(data).GetLineByLineGraphic(repeatPerModule, dark, light);
+
+        // Characters are about twice as tall as they are wide, so a square module has half as many lines as characters
+        int charsPerModule = repeatPerModule * stringLength;
+        lines.Length.ShouldBe(data.ModuleMatrix.Count * expectedLinesPerModule);
+        for (int y = 0; y < lines.Length; y++)
+        {
+            string expectedLine = string.Concat(data.ModuleMatrix[y / expectedLinesPerModule]
+                .Cast<bool>()
+                .Select(module => new string(module ? '#' : '.', charsPerModule)));
+            lines[y].ShouldBe(expectedLine, $"line {y}");
+        }
+    }
 }
 
 
