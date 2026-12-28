@@ -179,10 +179,7 @@ public static partial class PayloadGenerator
             }
 
             if (value is decimal amount)
-            {
-                // Format and remove the decimal point to avoid overflow from multiplying by 100.
-                return amount == 0 ? "0" : amount.ToString("0.00", CultureInfo.InvariantCulture).Replace(".", "").TrimStart('0');
-            }
+                return (amount * 100m).ToString("0", CultureInfo.InvariantCulture);
 
             return value is DateTime date ? date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : value.ToString();
         }
@@ -605,11 +602,17 @@ public static partial class PayloadGenerator
             /// <para>Сумма страховки/дополнительной услуги/Сумма пени (в рублях)</para>
             /// </summary>
             /// <remarks>The payload encodes whole kopecks. Use <see langword="null"/> to omit the field.</remarks>
-            /// <exception cref="ArgumentOutOfRangeException">The amount is negative or contains a fractional kopeck.</exception>
+            /// <exception cref="ArgumentOutOfRangeException">The amount is negative, contains a fractional kopeck, or exceeds the decimal range in kopecks.</exception>
             public decimal? AddAmount
             {
                 get => _addAmount;
-                set => _addAmount = ValidateAmount(value);
+                set
+                {
+                    if (value > decimal.MaxValue / 100m)
+                        throw new ArgumentOutOfRangeException(nameof(value), value, "The amount is too large to convert to kopecks.");
+
+                    _addAmount = ValidateAmount(value);
+                }
             }
 
             /// <summary>

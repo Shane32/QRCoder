@@ -20,10 +20,10 @@ public class RussiaPaymentOrderTests
         encodedFields.ShouldContain("AddAmount=1");
 
         fields.Sum = 0m;
-        fields.AddAmount = decimal.MaxValue;
+        fields.AddAmount = decimal.MaxValue / 100m;
         encodedFields = generator.ToString().Split('|');
         encodedFields.ShouldContain("Sum=0");
-        encodedFields.ShouldContain("AddAmount=7922816251426433759354395033500");
+        encodedFields.ShouldContain("AddAmount=79228162514264337593543950335");
 
         fields.Sum = null;
         fields.AddAmount = null;
@@ -42,6 +42,7 @@ public class RussiaPaymentOrderTests
         Should.Throw<ArgumentOutOfRangeException>(() => fields.Sum = 10000000000000000m);
         Should.Throw<ArgumentOutOfRangeException>(() => fields.AddAmount = -1m);
         Should.Throw<ArgumentOutOfRangeException>(() => fields.AddAmount = 0.001m);
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.AddAmount = decimal.MaxValue);
         fields.Sum.ShouldBe(0.01m);
         fields.AddAmount.ShouldBe(0.02m);
     }
