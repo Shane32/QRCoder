@@ -178,6 +178,9 @@ public static partial class PayloadGenerator
                 return ((int)techCode).ToString("D2", CultureInfo.InvariantCulture);
             }
 
+            if (value is decimal amount)
+                return (amount * 100m).ToString("0", CultureInfo.InvariantCulture);
+
             return value is DateTime date ? date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : value.ToString();
         }
 
@@ -276,15 +279,26 @@ public static partial class PayloadGenerator
                     : fields.OrderBy(field => fieldOrder.TryGetValue(field.Substring(0, field.IndexOf('=')), out int priority) ? priority : int.MaxValue).ToList();
             }
 
-            private string? _sum;
+            private decimal? _sum;
             /// <summary>
-            /// Payment amount, in kopecks (FTI’s Amount.)
-            /// <para>Сумма платежа, в копейках</para>
+            /// Payment amount in rubles (FTI’s Amount).
+            /// <para>Сумма платежа, в рублях</para>
             /// </summary>
-            public string? Sum
+            /// <remarks>The payload encodes whole kopecks. Use <see langword="null"/> to omit the field.</remarks>
+            /// <exception cref="ArgumentOutOfRangeException">The amount is negative, contains a fractional kopeck, or exceeds eighteen digits of kopecks.</exception>
+            public decimal? Sum
             {
                 get => _sum;
-                set => _sum = value == null ? null : ValidateInput(value, "Sum", @"\A[0-9]{1,18}\z");
+                set => _sum = ValidateAmount(value);
+            }
+
+            private static decimal? ValidateAmount(decimal? value)
+            {
+                const decimal maximumRubles = 9_999_999_999_999_999.99m;
+                if (value is decimal amount && (amount < 0 || amount > maximumRubles || decimal.Round(amount, 2) != amount))
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "The amount must represent a nonnegative whole number of kopecks with at most eighteen digits.");
+
+                return value;
             }
 
             private string? _purpose;
@@ -576,16 +590,18 @@ public static partial class PayloadGenerator
             /// </summary>
             public string? SpecFio { get; set; }
 
-            private string? _addAmount;
+            private decimal? _addAmount;
 
             /// <summary>
-            /// Insurance / additional service amount / Penalty amount (in kopecks)
-            /// <para>Сумма страховки/дополнительной услуги/Сумма пени (в копейках)</para>
+            /// Insurance, additional service, or penalty amount in rubles.
+            /// <para>Сумма страховки/дополнительной услуги/Сумма пени (в рублях)</para>
             /// </summary>
-            public string? AddAmount
+            /// <remarks>The payload encodes whole kopecks. Use <see langword="null"/> to omit the field.</remarks>
+            /// <exception cref="ArgumentOutOfRangeException">The amount is negative, contains a fractional kopeck, or exceeds eighteen digits of kopecks.</exception>
+            public decimal? AddAmount
             {
                 get => _addAmount;
-                set => _addAmount = value == null ? null : ValidateInput(value, nameof(AddAmount), @"\A[0-9]+\z");
+                set => _addAmount = ValidateAmount(value);
             }
 
             /// <summary>

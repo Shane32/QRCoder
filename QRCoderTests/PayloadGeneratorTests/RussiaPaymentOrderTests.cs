@@ -4,16 +4,47 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class RussiaPaymentOrderTests
 {
-    [Theory]
-    [InlineData("")]
-    [InlineData("text")]
-    [InlineData("-25")]
-    [InlineData("1.25")]
-    [InlineData("12 50")]
-    public void russia_payment_order_rejects_non_integer_additional_amounts(string value)
+    [Fact]
+    public void russiapayment_decimal_amounts_are_encoded_in_kopecks()
     {
-        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
-        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => fields.AddAmount = value);
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields
+        {
+            Sum = 9999999999999999.99m,
+            AddAmount = 0.01m,
+        };
+
+        var generator = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "0", fields);
+
+        string[] encodedFields = generator.ToString().Split('|');
+        encodedFields.ShouldContain("Sum=999999999999999999");
+        encodedFields.ShouldContain("AddAmount=1");
+
+        fields.Sum = 0m;
+        fields.AddAmount = 9999999999999999.99m;
+        encodedFields = generator.ToString().Split('|');
+        encodedFields.ShouldContain("Sum=0");
+        encodedFields.ShouldContain("AddAmount=999999999999999999");
+
+        fields.Sum = null;
+        fields.AddAmount = null;
+        string cleared = generator.ToString();
+        cleared.ShouldNotContain("|Sum=");
+        cleared.ShouldNotContain("|AddAmount=");
+    }
+
+    [Fact]
+    public void russiapayment_decimal_amounts_reject_invalid_values()
+    {
+        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields { Sum = 0.01m, AddAmount = 0.02m };
+
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.Sum = -1m);
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.Sum = 0.001m);
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.Sum = 10000000000000000m);
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.AddAmount = -1m);
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.AddAmount = 0.001m);
+        Should.Throw<ArgumentOutOfRangeException>(() => fields.AddAmount = 10000000000000000m);
+        fields.Sum.ShouldBe(0.01m);
+        fields.AddAmount.ShouldBe(0.02m);
     }
 
     [Fact]
@@ -96,7 +127,7 @@ public class RussiaPaymentOrderTests
         {
             LastName = "Herrmann",
             Purpose = "Invoice 7 | March",
-            Sum = "125000"
+            Sum = 1250m
         };
 
         var generator = new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc, optionalFields);
@@ -201,7 +232,7 @@ public class RussiaPaymentOrderTests
             FirstName = "Another long long long long long long long long long long long long long long firstname",
             LastName = "Another long long long long long long long long long long long long long long lastname",
             Category = "A pretty long long long long long long long long long long long long long category",
-            Sum = "125000"
+            Sum = 1250m
         };
         var generator = new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc, optionalFields);
 
@@ -239,13 +270,10 @@ public class RussiaPaymentOrderTests
     }
 
     [Fact]
-    public void russiapayment_generator_rejects_trailing_line_feeds_in_validated_fields()
+    public void russiapayment_generator_rejects_trailing_line_feeds_in_payee_name()
     {
-        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
-
         Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() =>
             new PayloadGenerator.RussiaPaymentOrder("Payee\n", "40702810138250123017", "Bank", "044525225", "30101810400000000225"));
-        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => fields.Sum = "125000\n");
     }
 
     [Fact]
@@ -258,14 +286,6 @@ public class RussiaPaymentOrderTests
             new PayloadGenerator.RussiaPaymentOrder("Payee", nonAsciiAccount, "Bank", "044525225", validAccount));
         Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() =>
             new PayloadGenerator.RussiaPaymentOrder("Payee", validAccount, "Bank", "044525225", nonAsciiAccount));
-    }
-
-    [Fact]
-    public void russiapayment_generator_rejects_non_ascii_sum_digits()
-    {
-        var fields = new PayloadGenerator.RussiaPaymentOrder.OptionalFields();
-
-        Should.Throw<PayloadGenerator.RussiaPaymentOrder.RussiaPaymentOrderException>(() => fields.Sum = "12500\u0660");
     }
 
     [Fact]
@@ -291,14 +311,14 @@ public class RussiaPaymentOrderTests
         {
             FirstName = "Raffael",
             LastName = "Herrmann",
-            Sum = "125000"
+            Sum = 1250m
         };
 
         var generator = new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc, optionalFields);
 
         generator
             .ToString()
-            .ShouldBe($"ST00012|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}|Sum={optionalFields.Sum}|LastName={optionalFields.LastName}|FirstName={optionalFields.FirstName}");
+            .ShouldBe($"ST00012|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}|Sum=125000|LastName={optionalFields.LastName}|FirstName={optionalFields.FirstName}");
     }
 
     [Fact]
@@ -309,7 +329,7 @@ public class RussiaPaymentOrderTests
             FirstName = "Anna",
             LastName = "Smith",
             Purpose = "Rent",
-            Sum = "125000"
+            Sum = 1250m
         };
         optionalFields.SetFieldOrder("lastName", "UIN", "PURPOSE");
         var order = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "30101810400000000225", optionalFields);
@@ -334,8 +354,8 @@ public class RussiaPaymentOrderTests
             FirstName = "R",
             MiddleName = "C",
             LastName = "Hann",
-            Sum = "1250",
-            AddAmount = "10",
+            Sum = 12.50m,
+            AddAmount = 0.10m,
             BirthDate = new DateTime(1990, 1, 1),
             Category = "1",
             CBC = "CBC1",
@@ -348,7 +368,7 @@ public class RussiaPaymentOrderTests
 
         generator
             .ToString()
-            .ShouldBe($"ST00012|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}|Sum={optionalFields.Sum}|CBC=CBC1|LastName=Hann|FirstName=R|MiddleName=C|Contract=99|ChildFio=J Doe|BirthDate=01.01.1990|Category=1|ClassNum=1|AddAmount=10");
+            .ShouldBe($"ST00012|Name={name}|PersonalAcc={account}|BankName={bankName}|BIC={bic}|CorrespAcc={correspAcc}|Sum=1250|CBC=CBC1|LastName=Hann|FirstName=R|MiddleName=C|Contract=99|ChildFio=J Doe|BirthDate=01.01.1990|Category=1|ClassNum=1|AddAmount=10");
     }
 
     [Fact]
