@@ -44,6 +44,58 @@ public class ArtQRCodeRendererTests
         bmp.ShouldMatchApproved();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void micro_qrcode_has_only_one_finder_pattern(bool drawQuietZones)
+    {
+        const int pixelsPerModule = 10;
+        QRCodeData data = QRCodeGenerator.GenerateMicroQrCode("12345", QRCodeGenerator.ECCLevel.L);
+        using Bitmap bmp = new ArtQRCode(data).GetGraphic(pixelsPerModule, Color.Black, Color.White, Color.Blue, pixelSizeFactor: 0.5, drawQuietZones: drawQuietZones);
+
+        int offset = drawQuietZones ? 4 : 0;
+        int numModules = bmp.Width / pixelsPerModule;
+        for (int y = 0; y < numModules; y++)
+        {
+            for (int x = 0; x < numModules; x++)
+            {
+                // Modules of the finder pattern are filled squares, all others are dots that leave the corner of the module empty
+                bool isFinder = x >= offset && x < offset + 7 && y >= offset && y < offset + 7;
+                bool isFilled = bmp.GetPixel(x * pixelsPerModule, y * pixelsPerModule).ToArgb() != Color.Blue.ToArgb();
+                isFilled.ShouldBe(isFinder, $"module {x},{y}");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void micro_qrcode_custom_finder_does_not_cover_data(bool drawQuietZones)
+    {
+        const int pixelsPerModule = 10;
+        QRCodeData data = QRCodeGenerator.GenerateMicroQrCode("12345", QRCodeGenerator.ECCLevel.L);
+        using var finder = new Bitmap(70, 70);
+        using (var g = Graphics.FromImage(finder))
+        {
+            g.FillRectangle(Brushes.Red, 0, 0, 70, 70);
+        }
+        using Bitmap bmp = new ArtQRCode(data).GetGraphic(pixelsPerModule, Color.Black, Color.White, Color.White, drawQuietZones: drawQuietZones, finderPatternImage: finder);
+
+        int offset = drawQuietZones ? 4 : 0;
+        int matrixOffset = 4 - offset;
+        int numModules = bmp.Width / pixelsPerModule;
+        for (int y = 0; y < numModules; y++)
+        {
+            for (int x = 0; x < numModules; x++)
+            {
+                bool isFinder = x >= offset && x < offset + 7 && y >= offset && y < offset + 7;
+                Color expected = isFinder ? Color.Red : data.ModuleMatrix[y + matrixOffset][x + matrixOffset] ? Color.Black : Color.White;
+                Color center = bmp.GetPixel(x * pixelsPerModule + pixelsPerModule / 2, y * pixelsPerModule + pixelsPerModule / 2);
+                center.ToArgb().ShouldBe(expected.ToArgb(), $"module {x},{y}");
+            }
+        }
+    }
+
     [Fact]
     public void should_throw_pixelfactor_oor_exception()
     {
