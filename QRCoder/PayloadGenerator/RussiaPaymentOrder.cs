@@ -289,19 +289,14 @@ public static partial class PayloadGenerator
             public decimal? Sum
             {
                 get => _sum;
-                set
-                {
-                    if (value > 9999999999999999.99m)
-                        throw new ArgumentOutOfRangeException(nameof(value), value, "The amount must fit in eighteen digits of kopecks.");
-
-                    _sum = ValidateAmount(value);
-                }
+                set => _sum = ValidateAmount(value);
             }
 
             private static decimal? ValidateAmount(decimal? value)
             {
-                if (value is decimal amount && (amount < 0 || decimal.Round(amount, 2) != amount))
-                    throw new ArgumentOutOfRangeException(nameof(value), value, "The amount must be nonnegative and represent a whole number of kopecks.");
+                const decimal maximumRubles = 9_999_999_999_999_999.99m;
+                if (value is decimal amount && (amount < 0 || amount > maximumRubles || decimal.Round(amount, 2) != amount))
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "The amount must represent a nonnegative whole number of kopecks with at most eighteen digits.");
 
                 return value;
             }
@@ -602,17 +597,11 @@ public static partial class PayloadGenerator
             /// <para>Сумма страховки/дополнительной услуги/Сумма пени (в рублях)</para>
             /// </summary>
             /// <remarks>The payload encodes whole kopecks. Use <see langword="null"/> to omit the field.</remarks>
-            /// <exception cref="ArgumentOutOfRangeException">The amount is negative, contains a fractional kopeck, or exceeds the decimal range in kopecks.</exception>
+            /// <exception cref="ArgumentOutOfRangeException">The amount is negative, contains a fractional kopeck, or exceeds eighteen digits of kopecks.</exception>
             public decimal? AddAmount
             {
                 get => _addAmount;
-                set
-                {
-                    if (value > decimal.MaxValue / 100m)
-                        throw new ArgumentOutOfRangeException(nameof(value), value, "The amount is too large to convert to kopecks.");
-
-                    _addAmount = ValidateAmount(value);
-                }
+                set => _addAmount = ValidateAmount(value);
             }
 
             /// <summary>
