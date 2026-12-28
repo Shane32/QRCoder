@@ -63,16 +63,7 @@ public static partial class PayloadGenerator
                 return null;
             try
             {
-                decimal converted = (decimal)amount;
-                if (converted <= 0 || converted >= 100_000_000m)
-                    return converted;
-
-                // .NET 11 retains more digits in the cast. Keep seven for the legacy API.
-                // Valid XMR amounts have at most eight whole digits, so only tens need rounding above the decimal point.
-                int decimalPlaces = 6 - (int)Math.Floor(Math.Log10(amount));
-                return decimalPlaces < 0
-                    ? decimal.Round(converted / 10m) * 10m
-                    : decimal.Round(converted, Math.Min(decimalPlaces, 28));
+                return amount.ToLegacyDecimal();
             }
             catch (OverflowException exception)
             {
