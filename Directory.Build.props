@@ -12,7 +12,7 @@
   <PropertyGroup>
     <!-- Set version and default properties -->
     <VersionPrefix>2.0.0-preview</VersionPrefix>
-    <LangVersion>12</LangVersion>
+    <LangVersion>13</LangVersion>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <ImplicitUsings>enable</ImplicitUsings>
