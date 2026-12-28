@@ -53,7 +53,7 @@ public partial class QRCodeGenerator
         /// <param name="codeText">The target DataBuffer to write to.</param>
         /// <param name="codeIndex">The starting index in the DataBuffer where writing should begin.</param>
         /// <returns>The next index in the DataBuffer after the last bit written.</returns>
-        public static int WriteToBitArray(string plainText, int index, int count, DataBuffer codeText, int codeIndex)
+        public static int WriteToDataBuffer(string plainText, int index, int count, DataBuffer codeText, int codeIndex)
         {
             // Process each pair of characters.
             while (count >= 2)

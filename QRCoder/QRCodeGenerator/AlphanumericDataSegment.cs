@@ -68,7 +68,7 @@ public partial class QRCodeGenerator
         public static int WriteTo(string text, int offset, int length, DataBuffer dataBuffer, int bitIndex, int version)
         {
             bitIndex = WriteSegmentHeader(EncodingMode.Alphanumeric, length, version, dataBuffer, bitIndex);
-            return AlphanumericEncoder.WriteToBitArray(text, offset, length, dataBuffer, bitIndex);
+            return AlphanumericEncoder.WriteToDataBuffer(text, offset, length, dataBuffer, bitIndex);
         }
     }
 }
