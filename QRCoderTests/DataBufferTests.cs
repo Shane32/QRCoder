@@ -36,4 +36,21 @@ public class DataBufferTests
 
         (dataBuffer.Bytes[0] | dataBuffer.Bytes[1] << 8 | dataBuffer.Bytes[2] << 16 | dataBuffer.Bytes[3] << 24).ShouldBe(expected);
     }
+
+    [Fact]
+    public void unaligned_writes_preserve_adjacent_bits_in_shared_bytes()
+    {
+        var dataBuffer = new QRCodeGenerator.DataBuffer(48);
+        byte[] expected = [0xDE, 0xFB, 0xBB, 0xF5, 0xCA, 0x7B];
+
+        // Write the surrounding fields first so both unaligned writes share bytes with already written bits.
+        dataBuffer.WriteBits(0, 0xD, 4).ShouldBe(4);
+        dataBuffer.WriteBits(28, 0x5C, 8).ShouldBe(36);
+        dataBuffer.WriteBits(44, 0xB, 4).ShouldBe(48);
+
+        dataBuffer.WriteByte(36, 0xA7);
+        dataBuffer.WriteBits(4, 0xEFBBBF, 24).ShouldBe(28);
+
+        dataBuffer.Bytes.ShouldBe(expected);
+    }
 }

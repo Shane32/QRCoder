@@ -463,6 +463,13 @@ public partial class QRCodeGenerator
     /// <summary>
     /// Calculates a block's error correction codewords using in-place polynomial division.
     /// </summary>
+    /// <param name="dataBuffer">The buffer containing the data codewords.</param>
+    /// <param name="offset">The byte-aligned bit offset of the first data codeword.</param>
+    /// <param name="bitCount">The number of data bits in the block.</param>
+    /// <param name="remainder">The destination for the error correction codewords.</param>
+    /// <remarks>
+    /// If the block ends in a partial byte, the unused low bits of that byte must be zero before calculating parity.
+    /// </remarks>
     internal static void CalculateECCWords(DataBuffer dataBuffer, int offset, int bitCount, Span<byte> remainder)
     {
         int eccWords = remainder.Length;

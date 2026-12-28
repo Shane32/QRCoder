@@ -50,7 +50,7 @@ public partial class QRCodeGenerator
             => Text.Length <= MAX_CHARACTER_COUNT ? PlanSegments(version, default!) : int.MaxValue;
 
         /// <summary>
-        /// Writes this data segment to an existing DataBuffer at the specified index.
+        /// Writes this data segment starting at bit zero in the DataBuffer.
         /// </summary>
         /// <param name="dataBuffer">The target DataBuffer to write to</param>
         /// <param name="version">The standard QR code version (1-40)</param>

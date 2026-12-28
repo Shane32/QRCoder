@@ -32,8 +32,7 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Writes this data segment to an existing DataBuffer at the specified index for a specific QR code version.
-        /// Chains to the next segment if present.
+        /// Writes this data segment for the specified QR code version, starting at bit zero in the DataBuffer.
         /// </summary>
         /// <param name="dataBuffer">The target DataBuffer to write to</param>
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>

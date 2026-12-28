@@ -4,6 +4,12 @@ namespace QRCoder;
 
 public partial class QRCodeGenerator
 {
+    /// <summary>
+    /// Stores QR code data with the most significant bit first in each byte.
+    /// </summary>
+    /// <remarks>
+    /// Before writing, the destination bits must be zero. Writes preserve neighboring bits that share a byte with the destination.
+    /// </remarks>
     internal readonly struct DataBuffer
     {
         public DataBuffer(int length)
