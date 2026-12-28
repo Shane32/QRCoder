@@ -8,7 +8,7 @@ public class SlovenianUpnQrTests
     [InlineData("Payer", "Invoice", "ABCD\rEF", "code")]
     public void slovenian_upnqr_generator_should_reject_embedded_line_breaks(string payerName, string description, string code, string parameter)
     {
-        ArgumentException exception = Should.Throw<ArgumentException>(() => PayloadGenerator.SlovenianUpnQr.FromEuros(
+        ArgumentException exception = Should.Throw<ArgumentException>(() => new PayloadGenerator.SlovenianUpnQr(
             payerName, "Address", "City", "Recipient", "Recipient Address", "Recipient City",
             "SI56011006001234567", description, 10, code: code));
 
@@ -28,7 +28,7 @@ public class SlovenianUpnQrTests
         string description = "Payment for services";
         decimal amount = 150.50m;
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount);
@@ -52,7 +52,7 @@ public class SlovenianUpnQrTests
         decimal amount = 99.99m;
         var deadline = new DateTime(2024, 12, 31);
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount, deadline);
@@ -71,7 +71,7 @@ public class SlovenianUpnQrTests
     [InlineData("ABC\u010C")]
     public void slovenian_upnqr_generator_should_reject_invalid_purpose_codes(string code)
     {
-        Should.Throw<ArgumentException>(() => PayloadGenerator.SlovenianUpnQr.FromEuros(
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.SlovenianUpnQr(
             "Payer", "Street", "City", "Recipient", "Street", "City",
             "SI56011006001234567", "Payment", 10, code: code)).ParamName.ShouldBe("code");
     }
@@ -90,7 +90,7 @@ public class SlovenianUpnQrTests
         decimal amount = 25.00m;
         string code = "GDSV";
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount,
@@ -117,7 +117,7 @@ public class SlovenianUpnQrTests
         string recipientSiModel = "SI12";
         string recipientSiReference = "00012345678901234";
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount,
@@ -142,7 +142,7 @@ public class SlovenianUpnQrTests
         string description = "Payment";
         decimal amount = 100.00m;
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount);
@@ -166,7 +166,7 @@ public class SlovenianUpnQrTests
         string description = "This is a very long description that exceeds the maximum allowed length of 42 characters for the purpose field";
         decimal amount = 50.00m;
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount);
@@ -190,25 +190,25 @@ public class SlovenianUpnQrTests
         string description = "Payment";
 
         // Test various amounts
-        var generator1 = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator1 = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, 0.01m);
         generator1.ToString().ShouldContain("00000000001\n");
 
-        var generator2 = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator2 = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, 1.00m);
         generator2.ToString().ShouldContain("00000000100\n");
 
-        var generator3 = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator3 = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, 1234.56m);
         generator3.ToString().ShouldContain("00000123456\n");
 
-        var generator4 = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator4 = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, 999999.99m);
@@ -228,7 +228,7 @@ public class SlovenianUpnQrTests
         string description = "Test Payment";
         decimal amount = 100.00m;
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount);
@@ -255,7 +255,7 @@ public class SlovenianUpnQrTests
         string description = "  Payment  ";
         decimal amount = 50.00m;
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount);
@@ -283,7 +283,7 @@ public class SlovenianUpnQrTests
         decimal amount = 100.00m;
         string code = "othr";
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount,
@@ -308,7 +308,7 @@ public class SlovenianUpnQrTests
         string description = "Payment";
         decimal amount = 100.00m;
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount);
@@ -331,7 +331,7 @@ public class SlovenianUpnQrTests
         string description = "Payment";
         decimal amount = 0.00m;
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount);
@@ -344,10 +344,10 @@ public class SlovenianUpnQrTests
     [Fact]
     public void slovenian_upnqr_generator_should_encode_compact_iban_and_reference()
     {
-        var formatted = PayloadGenerator.SlovenianUpnQr.FromEuros("Payer", "Street", "City",
+        var formatted = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
             "Recipient", "Street", "City", "SI56 0203 6025 3863 406", "Payment", 10,
             recipientSiModel: "SI 00", recipientSiReference: "123 456-7");
-        var compact = PayloadGenerator.SlovenianUpnQr.FromEuros("Payer", "Street", "City",
+        var compact = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
             "Recipient", "Street", "City", "SI56020360253863406", "Payment", 10,
             recipientSiModel: "SI00", recipientSiReference: "123456-7");
 
@@ -367,7 +367,7 @@ public class SlovenianUpnQrTests
         string description = "Payment";
         decimal amount = 100.00m;
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount);
@@ -393,7 +393,7 @@ public class SlovenianUpnQrTests
         string recipientSiModel = "SI12";
         string recipientSiReference = "123456789012345678901234567890"; // Too long
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount,
@@ -418,7 +418,7 @@ public class SlovenianUpnQrTests
         string description = "Payment";
         decimal amount = 100.00m;
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount,
@@ -429,6 +429,7 @@ public class SlovenianUpnQrTests
         // Should have empty line for deadline
         string[] lines = payload.Split('\n');
         lines[13].ShouldBe(""); // Deadline line should be empty
+        lines[15].ShouldBe("SI99");
     }
 
     [Fact]
@@ -445,7 +446,7 @@ public class SlovenianUpnQrTests
         decimal amount = 100.00m;
         string recipientSiModel = "si12";
 
-        var generator = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, amount,
@@ -463,7 +464,7 @@ public class SlovenianUpnQrTests
     public void slovenian_upnqr_generator_should_preserve_large_amounts(double amount, string encodedAmount)
     {
         var generator = new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
-            "Recipient", "Street", "City", "SI56011006001234567", "Payment", amount);
+            "Recipient", "Street", "City", "SI56011006001234567", "Payment", amount, "SI00", "", "OTHR");
 
         generator.ToString().Split('\n')[8].ShouldBe(encodedAmount);
     }
@@ -471,13 +472,21 @@ public class SlovenianUpnQrTests
     [Theory]
     [InlineData(-1)]
     [InlineData(1000000000.00)]
-    [InlineData(double.NaN)]
-    [InlineData(double.PositiveInfinity)]
-    [InlineData(double.NegativeInfinity)]
     public void slovenian_upnqr_generator_should_reject_amounts_that_do_not_fit(double amount)
     {
         Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
-            "Recipient", "Street", "City", "SI56011006001234567", "Payment", amount)).ParamName.ShouldBe("amount");
+            "Recipient", "Street", "City", "SI56011006001234567", "Payment", amount, "SI00", "", "OTHR")).ParamName.ShouldBe("amount");
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(double.MaxValue)]
+    public void slovenian_upnqr_legacy_constructor_rejects_amounts_outside_the_decimal_range(double amount)
+    {
+        Should.Throw<OverflowException>(() => new PayloadGenerator.SlovenianUpnQr("Payer", "Street", "City",
+            "Recipient", "Street", "City", "SI56011006001234567", "Payment", amount, "SI00", "", "OTHR"));
     }
 #pragma warning restore CS0618
 
@@ -494,13 +503,13 @@ public class SlovenianUpnQrTests
         string description = "Payment";
 
         // Test rounding
-        var generator1 = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator1 = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, 10.555m);
         generator1.ToString().ShouldContain("00000001056\n"); // Rounds to 10.56
 
-        var generator2 = PayloadGenerator.SlovenianUpnQr.FromEuros(
+        var generator2 = new PayloadGenerator.SlovenianUpnQr(
             payerName, payerAddress, payerPlace,
             recipientName, recipientAddress, recipientPlace,
             recipientIban, description, 10.545m);
@@ -510,22 +519,40 @@ public class SlovenianUpnQrTests
     [Fact]
     public void slovenian_upnqr_accepts_the_full_eleven_digit_amount()
     {
-        var payment = PayloadGenerator.SlovenianUpnQr.FromEuros("Payer", "Address", "City",
+        var payment = new PayloadGenerator.SlovenianUpnQr("Payer", "Address", "City",
             "Recipient", "Address", "City", "SI56011006001234567", "Payment", 999999999.99m);
         payment.ToString().Split('\n')[8].ShouldBe("99999999999");
 
-        Should.Throw<ArgumentOutOfRangeException>(() => PayloadGenerator.SlovenianUpnQr.FromEuros("Payer", "Address", "City",
+        Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.SlovenianUpnQr("Payer", "Address", "City",
             "Recipient", "Address", "City", "SI56011006001234567", "Payment", 1000000000m))
             .ParamName.ShouldBe("amount");
     }
 
     [Fact]
-    public void slovenian_upnqr_legacy_constructor_converts_the_amount_to_decimal()
+    public void slovenian_upnqr_legacy_constructors_preserve_fifteen_significant_digits()
     {
-#pragma warning disable CS0618 // Exercise the legacy constructor.
-        var payment = new PayloadGenerator.SlovenianUpnQr("Payer", "Address", "City",
-            "Recipient", "Address", "City", "SI56011006001234567", "Payment", 10.545);
+        const double amount = 10.54500000000001;
+
+#pragma warning disable CS0618 // Exercise the legacy double constructors.
+        var withoutDeadline = new PayloadGenerator.SlovenianUpnQr("Payer", "Address", "City",
+            "Recipient", "Address", "City", "SI56011006001234567", "Payment", amount, "SI00", "", "OTHR");
+        var withDeadline = new PayloadGenerator.SlovenianUpnQr("Payer", "Address", "City",
+            "Recipient", "Address", "City", "SI56011006001234567", "Payment", amount, new DateTime(2024, 12, 31), "SI99", "", "OTHR");
 #pragma warning restore CS0618
-        payment.ToString().Split('\n')[8].ShouldBe("00000001054");
+
+        withoutDeadline.ToString().Split('\n')[8].ShouldBe("00000001054");
+        withDeadline.ToString().Split('\n')[8].ShouldBe("00000001054");
+    }
+
+    [Fact]
+    public void slovenian_upnqr_prefers_decimal_constructors_for_integer_amounts()
+    {
+        var withoutDeadline = new PayloadGenerator.SlovenianUpnQr("Payer", "Address", "City",
+            "Recipient", "Address", "City", "SI56011006001234567", "Payment", 10, "SI00", "", "OTHR");
+        var withDeadline = new PayloadGenerator.SlovenianUpnQr("Payer", "Address", "City",
+            "Recipient", "Address", "City", "SI56011006001234567", "Payment", 10, new DateTime(2024, 12, 31), "SI99", "", "OTHR");
+
+        withoutDeadline.ToString().Split('\n')[8].ShouldBe("00000001000");
+        withDeadline.ToString().Split('\n')[8].ShouldBe("00000001000");
     }
 }

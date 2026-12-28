@@ -723,16 +723,18 @@ namespace QRCoder
         }
         public class SlovenianUpnQr : QRCoder.PayloadGenerator.Payload
         {
-            [System.Obsolete("Use FromEuros with a decimal amount.")]
-            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, string recipientSiModel = "SI00", string recipientSiReference = "", string code = "OTHR") { }
-            [System.Obsolete("Use FromEuros with a decimal amount.")]
-            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, System.DateTime? deadline, string recipientSiModel = "SI99", string recipientSiReference = "", string code = "OTHR") { }
+            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, decimal amount, string recipientSiModel = "SI00", string recipientSiReference = "", string code = "OTHR") { }
+            [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, string recipientSiModel, string recipientSiReference, string code) { }
+            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, decimal amount, System.DateTime? deadline, string recipientSiModel = "SI99", string recipientSiReference = "", string code = "OTHR") { }
+            [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, System.DateTime? deadline, string recipientSiModel, string recipientSiReference, string code) { }
             public override QRCoder.QRCodeGenerator.ECCLevel EccLevel { get; }
             public override QRCoder.QRCodeGenerator.EciMode EciMode { get; }
             public override int Version { get; }
             public override string ToString() { }
-            public static QRCoder.PayloadGenerator.SlovenianUpnQr FromEuros(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, decimal amount, string recipientSiModel = "SI00", string recipientSiReference = "", string code = "OTHR") { }
-            public static QRCoder.PayloadGenerator.SlovenianUpnQr FromEuros(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, decimal amount, System.DateTime? deadline, string recipientSiModel = "SI99", string recipientSiReference = "", string code = "OTHR") { }
         }
         public class SwissQrCode : QRCoder.PayloadGenerator.Payload
         {
