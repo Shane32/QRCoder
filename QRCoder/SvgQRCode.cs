@@ -1,6 +1,4 @@
-#if !NETSTANDARD1_3
 using System.Drawing;
-using QRCoder.Extensions;
 using static QRCoder.QRCodeGenerator;
 using static QRCoder.SvgQRCode;
 
@@ -9,14 +7,8 @@ namespace QRCoder;
 /// <summary>
 /// Represents a QR code generator that outputs QR codes as SVG images.
 /// </summary>
-public class SvgQRCode : AbstractQRCode, IDisposable
+public class SvgQRCode : AbstractQRCode
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="SvgQRCode"/> class.
-    /// Constructor without parameters to be used in COM objects connections.
-    /// </summary>
-    public SvgQRCode() { }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="SvgQRCode"/> class with the specified <see cref="QRCodeData"/>.
     /// </summary>
@@ -385,7 +377,7 @@ public class SvgQRCode : AbstractQRCode, IDisposable
             if (colorHex.Length == 9)
             {
                 // Extract alpha channel (last 2 characters)
-#if HAS_SPAN
+#if !NETSTANDARD2_0
                 if (int.TryParse(colorHex.AsSpan(7, 2), NumberStyles.HexNumber, null, out int alpha))
 #else
                 if (int.TryParse(colorHex.Substring(7, 2), NumberStyles.HexNumber, null, out int alpha))
@@ -398,7 +390,7 @@ public class SvgQRCode : AbstractQRCode, IDisposable
             else if (colorHex.Length == 5)
             {
                 // Extract alpha channel (last character) and multiply by 17 to convert 4-bit to 8-bit
-#if HAS_SPAN
+#if !NETSTANDARD2_0
                 if (int.TryParse(colorHex.AsSpan(4, 1), NumberStyles.HexNumber, null, out int alpha))
 #else
                 if (int.TryParse(colorHex.Substring(4, 1), NumberStyles.HexNumber, null, out int alpha))
@@ -490,32 +482,6 @@ public class SvgQRCode : AbstractQRCode, IDisposable
         private readonly object _logoRaw;
         private readonly bool _isEmbedded;
 
-#if SYSTEM_DRAWING
-        /// <summary>
-        /// Create a logo object to be used in SvgQRCode renderer
-        /// </summary>
-        /// <param name="iconRasterized">Logo to be rendered as Bitmap/rasterized graphic</param>
-        /// <param name="iconSizePercent">Degree of percentage coverage of the QR code by the logo</param>
-        /// <param name="fillLogoBackground">If true, the background behind the logo will be cleaned</param>
-#if NET6_0_OR_GREATER
-        [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-#endif
-        public SvgLogo(Bitmap iconRasterized, int iconSizePercent = 15, bool fillLogoBackground = true)
-        {
-            _iconSizePercent = iconSizePercent;
-            using (var ms = new System.IO.MemoryStream())
-            {
-                using var bitmap = new Bitmap(iconRasterized);
-                bitmap.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
-                _logoData = Convert.ToBase64String(ms.GetBuffer(), 0, (int)ms.Length, Base64FormattingOptions.None);
-            }
-            _mediaType = MediaType.PNG;
-            _fillLogoBackground = fillLogoBackground;
-            _logoRaw = iconRasterized;
-            _isEmbedded = false;
-        }
-#endif
-
         /// <summary>
         /// Create a logo object to be used in SvgQRCode renderer
         /// </summary>
@@ -590,17 +556,11 @@ public class SvgQRCode : AbstractQRCode, IDisposable
             /// <summary>
             /// Portable Network Graphics (PNG) image format
             /// </summary>
-#pragma warning disable CS0618 // Type or member is obsolete
-            [StringValue("image/png")]
-#pragma warning restore CS0618 // Type or member is obsolete
             PNG = 0,
 
             /// <summary>
             /// Scalable Vector Graphics (SVG) image format
             /// </summary>
-#pragma warning disable CS0618 // Type or member is obsolete
-            [StringValue("image/svg+xml")]
-#pragma warning restore CS0618 // Type or member is obsolete
             SVG = 1
         }
 
@@ -637,11 +597,8 @@ public static class SvgQRCodeHelper
     /// <returns>Returns the QR code graphic as an SVG string.</returns>
     public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true, SizingMode sizingMode = SizingMode.WidthHeightAttribute, SvgLogo? logo = null)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-        using var qrCode = new SvgQRCode(qrCodeData);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new SvgQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHex, lightColorHex, drawQuietZones, sizingMode, logo);
     }
 }
-
-#endif

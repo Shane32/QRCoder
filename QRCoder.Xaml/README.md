@@ -22,12 +22,10 @@ The release notes for the current and all past releases can be read here: [📄 
 You only need four lines of code, to generate and view your first QR code.
 
 ```csharp
-using (QRCodeGenerator qrGenerator = new QRCodeGenerator())
-using (QRCodeData qrCodeData = qrGenerator.CreateQrCode("The text which should be encoded.", eccLevel))
-using (XamlQRCode qrCode = new XamlQRCode(qrCodeData))
-{
-    DrawingImage qrCodeAsXaml = qrCode.GetGraphic(20);
-}
+QRCodeGenerator.ECCLevel eccLevel = QRCodeGenerator.ECCLevel.Q;
+QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode("The text which should be encoded.", eccLevel);
+var qrCode = new XamlQRCode(qrCodeData);
+DrawingImage qrCodeAsXaml = qrCode.GetGraphic(20);
 ```
 
 ### Optional parameters and overloads

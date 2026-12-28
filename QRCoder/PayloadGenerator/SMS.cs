@@ -15,9 +15,12 @@ public static partial class PayloadGenerator
         /// </summary>
         /// <param name="number">Receiver phone number. Standard SMS requires global numbers or local numbers with a phone-context parameter.</param>
         /// <param name="encoding">Encoding type.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="number"/> is null.</exception>
+        /// <exception cref="ArgumentException"><paramref name="number"/> is empty or contains only spaces, or a local recipient lacks a valid phone-context parameter in standard SMS mode.</exception>
         public SMS(string number, SMSEncoding encoding = SMSEncoding.SMS)
             : this(number, string.Empty, encoding)
-        { }
+        {
+        }
 
         /// <summary>
         /// Creates an SMS payload with text (subject).
@@ -25,15 +28,23 @@ public static partial class PayloadGenerator
         /// <param name="number">Receiver phone number. Standard SMS requires global numbers or local numbers with a phone-context parameter.</param>
         /// <param name="subject">Text of the SMS.</param>
         /// <param name="encoding">Encoding type.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="number"/> is null.</exception>
+        /// <exception cref="ArgumentException"><paramref name="number"/> is empty or contains only spaces, or a local recipient lacks a valid phone-context parameter in standard SMS mode.</exception>
         public SMS(string number, string subject, SMSEncoding encoding = SMSEncoding.SMS)
         {
+            if (number == null)
+                throw new ArgumentNullException(nameof(number));
+
+            _number = number.Replace(" ", string.Empty);
+            if (_number.Length == 0)
+                throw new ArgumentException("The phone number must not be empty.", nameof(number));
+
             if (encoding == SMSEncoding.SMS)
             {
-                foreach (string recipient in number.Split(','))
+                foreach (string recipient in _number.Split(','))
                     RequireLocalPhoneContext(recipient);
             }
 
-            _number = number;
             _subject = subject;
             _encoding = encoding;
         }

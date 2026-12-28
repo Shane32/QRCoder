@@ -17,7 +17,7 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentException">The URL is empty or whitespace.</exception>
         public Bookmark(string url, string title)
         {
-            if (url.IsNullOrWhiteSpace())
+            if (string.IsNullOrWhiteSpace(url))
                 throw new ArgumentException("A bookmark URL is required.", nameof(url));
 
             _url = EscapeInput(url);
