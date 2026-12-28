@@ -10,7 +10,7 @@ public class LitecoinAddressTests
         string label = "Some Label to Encode";
         string message = "Some Message to Encode";
 
-        var generator = PayloadGenerator.LitecoinAddress.FromAmount(address, amount, label, message);
+        var generator = new PayloadGenerator.LitecoinAddress(address, amount, label, message);
 
         generator
             .ToString()
@@ -25,7 +25,7 @@ public class LitecoinAddressTests
         string message = "Some Message to Encode";
 
 
-        var generator = PayloadGenerator.LitecoinAddress.FromAmount(address, amount, null, message);
+        var generator = new PayloadGenerator.LitecoinAddress(address, amount, null, message);
 
         generator
             .ToString()
@@ -39,7 +39,7 @@ public class LitecoinAddressTests
         decimal amount = .123m;
 
 
-        var generator = PayloadGenerator.LitecoinAddress.FromAmount(address, amount);
+        var generator = new PayloadGenerator.LitecoinAddress(address, amount);
 
         generator
             .ToString()
@@ -54,7 +54,7 @@ public class LitecoinAddressTests
 
 
 #pragma warning disable CS0618 // Exercise legacy rounding.
-        var generator = new PayloadGenerator.LitecoinAddress(address, amount);
+        var generator = new PayloadGenerator.LitecoinAddress(address, amount, null, null);
 #pragma warning restore CS0618
 
         generator
@@ -72,7 +72,7 @@ public class LitecoinAddressTests
         decimal amount = .123m;
 
 
-        var generator = PayloadGenerator.LitecoinAddress.FromAmount(address, amount);
+        var generator = new PayloadGenerator.LitecoinAddress(address, amount);
 
         generator
             .ToString()

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace QRCoder;
 
 public static partial class PayloadGenerator
@@ -24,8 +26,9 @@ public static partial class PayloadGenerator
         /// <param name="message">A reference text or message.</param>           
         /// <exception cref="ArgumentException">Thrown when a Bitcoin Cash address in CashAddr format mixes uppercase and lowercase letters.</exception>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative, is not finite, or is positive but too small to round to one atomic unit.</exception>
-        [Obsolete("Use FromAmount with a decimal amount.")]
-        public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label = null, string? message = null)
+        [Obsolete("Use the constructor that takes a decimal amount.")]
+        [OverloadResolutionPriority(-1)]
+        public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label, string? message)
             : this(currencyType, address, ConvertLegacyAmount(amount), label, message) { }
 
         /// <summary>
@@ -36,12 +39,8 @@ public static partial class PayloadGenerator
         /// <param name="amount">An optional, nonnegative amount with at most eight fractional places.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
-        /// <returns>The payment payload.</returns>
         /// <exception cref="ArgumentOutOfRangeException">The amount is negative or requires rounding to eight decimal places.</exception>
-        public static BitcoinLikeCryptoCurrencyAddress FromAmount(BitcoinLikeCryptoCurrencyType currencyType, string address, decimal? amount = null, string? label = null, string? message = null)
-            => new BitcoinLikeCryptoCurrencyAddress(currencyType, address, amount, label, message);
-
-        internal BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, decimal? amount, string? label, string? message)
+        public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, decimal? amount = null, string? label = null, string? message = null)
         {
             if (amount is decimal value && (value < 0 || decimal.Round(value, 8) != value))
                 throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative and representable in whole atomic units.");

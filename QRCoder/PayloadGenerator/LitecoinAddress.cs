@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace QRCoder;
 
 public static partial class PayloadGenerator
@@ -15,11 +17,9 @@ public static partial class PayloadGenerator
         /// <param name="amount">The amount of Litecoin to transfer.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
-        [Obsolete("Use FromAmount with a decimal amount.")]
-        public LitecoinAddress(string address, double? amount, string? label = null, string? message = null)
-            : base(BitcoinLikeCryptoCurrencyType.Litecoin, address, amount, label, message) { }
-
-        private LitecoinAddress(string address, decimal? amount, string? label, string? message)
+        [Obsolete("Use the constructor that takes a decimal amount.")]
+        [OverloadResolutionPriority(-1)]
+        public LitecoinAddress(string address, double? amount, string? label, string? message)
             : base(BitcoinLikeCryptoCurrencyType.Litecoin, address, amount, label, message) { }
 
         /// <summary>
@@ -29,9 +29,8 @@ public static partial class PayloadGenerator
         /// <param name="amount">An optional, nonnegative amount with at most eight fractional places.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
-        /// <returns>The payment payload.</returns>
         /// <exception cref="ArgumentOutOfRangeException">The amount is negative or requires rounding to eight decimal places.</exception>
-        public static LitecoinAddress FromAmount(string address, decimal? amount = null, string? label = null, string? message = null)
-            => new LitecoinAddress(address, amount, label, message);
+        public LitecoinAddress(string address, decimal? amount = null, string? label = null, string? message = null)
+            : base(BitcoinLikeCryptoCurrencyType.Litecoin, address, amount, label, message) { }
     }
 }

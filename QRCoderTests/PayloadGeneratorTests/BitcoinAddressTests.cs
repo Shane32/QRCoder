@@ -10,7 +10,7 @@ public class BitcoinAddressTests
         string label = "Some Label to Encode";
         string message = "Some Message to Encode";
 
-        var generator = PayloadGenerator.BitcoinAddress.FromAmount(address, amount, label, message);
+        var generator = new PayloadGenerator.BitcoinAddress(address, amount, label, message);
 
         generator
             .ToString()
@@ -25,7 +25,7 @@ public class BitcoinAddressTests
         string message = "Some Message to Encode";
 
 
-        var generator = PayloadGenerator.BitcoinAddress.FromAmount(address, amount, null, message);
+        var generator = new PayloadGenerator.BitcoinAddress(address, amount, null, message);
 
         generator
             .ToString()
@@ -39,7 +39,7 @@ public class BitcoinAddressTests
         decimal amount = .123m;
 
 
-        var generator = PayloadGenerator.BitcoinAddress.FromAmount(address, amount);
+        var generator = new PayloadGenerator.BitcoinAddress(address, amount);
 
         generator
             .ToString()
@@ -54,7 +54,7 @@ public class BitcoinAddressTests
 
 
 #pragma warning disable CS0618 // Exercise legacy rounding.
-        var generator = new PayloadGenerator.BitcoinAddress(address, amount);
+        var generator = new PayloadGenerator.BitcoinAddress(address, amount, null, null);
 #pragma warning restore CS0618
 
         generator
@@ -74,7 +74,7 @@ public class BitcoinAddressTests
         const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
 
 #pragma warning disable CS0618 // It must remain safe to pass legacy double values.
-        Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.BitcoinAddress(address, amount))
+        Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.BitcoinAddress(address, amount, null, null))
             .ParamName.ShouldBe("amount");
 #pragma warning restore CS0618
     }
@@ -89,7 +89,7 @@ public class BitcoinAddressTests
         decimal amount = .123m;
 
 
-        var generator = PayloadGenerator.BitcoinAddress.FromAmount(address, amount);
+        var generator = new PayloadGenerator.BitcoinAddress(address, amount);
 
         generator
             .ToString()
@@ -103,12 +103,12 @@ public class BitcoinAddressTests
     {
         const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
 
-        PayloadGenerator.BitcoinAddress.FromAmount(address, 20999999.99999999m).ToString()
+        new PayloadGenerator.BitcoinAddress(address, 20999999.99999999m).ToString()
             .ShouldBe($"bitcoin:{address}?amount=20999999.99999999");
         Should.Throw<ArgumentOutOfRangeException>(() =>
-            PayloadGenerator.BitcoinAddress.FromAmount(address, 0.000000001m)).ParamName.ShouldBe("amount");
+            new PayloadGenerator.BitcoinAddress(address, 0.000000001m)).ParamName.ShouldBe("amount");
         Should.Throw<ArgumentOutOfRangeException>(() =>
-            PayloadGenerator.BitcoinAddress.FromAmount(address, -1m)).ParamName.ShouldBe("amount");
+            new PayloadGenerator.BitcoinAddress(address, -1m)).ParamName.ShouldBe("amount");
     }
 
     [Fact]
@@ -117,10 +117,18 @@ public class BitcoinAddressTests
         const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
 
 #pragma warning disable CS0618 // Exercise the legacy constructor.
-        new PayloadGenerator.BitcoinAddress(address, 20999999.99999999).ToString()
+        new PayloadGenerator.BitcoinAddress(address, 20999999.99999999, null, null).ToString()
             .ShouldBe($"bitcoin:{address}?amount=21000000");
-        new PayloadGenerator.BitcoinAddress(address, null).ToString().ShouldBe($"bitcoin:{address}");
-        new PayloadGenerator.BitcoinAddress(address, 1).ToString().ShouldBe($"bitcoin:{address}?amount=1");
 #pragma warning restore CS0618
+    }
+
+    [Fact]
+    public void bitcoin_decimal_constructor_is_preferred_for_null_and_integer_amounts()
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+        new PayloadGenerator.BitcoinAddress(address).ToString().ShouldBe($"bitcoin:{address}");
+        new PayloadGenerator.BitcoinAddress(address, null, null, null).ToString().ShouldBe($"bitcoin:{address}");
+        new PayloadGenerator.BitcoinAddress(address, 1, null, null).ToString().ShouldBe($"bitcoin:{address}?amount=1");
     }
 }

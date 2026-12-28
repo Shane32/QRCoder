@@ -24,8 +24,8 @@ public class BitcoinCashAddressTests
     {
         string expected = $"bitcoincash:{lowercaseCashAddress}?message=Coffee%20%26%20cake";
 
-        PayloadGenerator.BitcoinCashAddress.FromAmount(address, null, message: "Coffee & cake").ToString().ShouldBe(expected);
-        PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.FromAmount(BitcoinCash, address, null, message: "Coffee & cake").ToString().ShouldBe(expected);
+        new PayloadGenerator.BitcoinCashAddress(address, null, message: "Coffee & cake").ToString().ShouldBe(expected);
+        new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(BitcoinCash, address, null, message: "Coffee & cake").ToString().ShouldBe(expected);
     }
 
     [Theory]
@@ -37,8 +37,8 @@ public class BitcoinCashAddressTests
 
         foreach (string input in new[] { address, address.ToUpperInvariant() })
         {
-            PayloadGenerator.BitcoinCashAddress.FromAmount(input, null, "Test Network").ToString().ShouldBe(expected);
-            PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.FromAmount(BitcoinCash, input, null, "Test Network").ToString().ShouldBe(expected);
+            new PayloadGenerator.BitcoinCashAddress(input, null, "Test Network").ToString().ShouldBe(expected);
+            new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(BitcoinCash, input, null, "Test Network").ToString().ShouldBe(expected);
         }
     }
 
@@ -50,8 +50,8 @@ public class BitcoinCashAddressTests
     [InlineData("BITCOINCASH:" + CASH_ADDRESS)]
     public void bitcoincash_address_generator_rejects_mixed_case_cashaddr(string address)
     {
-        Should.Throw<ArgumentException>(() => PayloadGenerator.BitcoinCashAddress.FromAmount(address, null)).ParamName.ShouldBe("address");
-        Should.Throw<ArgumentException>(() => PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.FromAmount(BitcoinCash, address, null)).ParamName.ShouldBe("address");
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.BitcoinCashAddress(address, null)).ParamName.ShouldBe("address");
+        Should.Throw<ArgumentException>(() => new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(BitcoinCash, address, null)).ParamName.ShouldBe("address");
     }
 
     [Theory]
@@ -69,8 +69,8 @@ public class BitcoinCashAddressTests
         string address = prefix + legacyAddress;
         string expected = $"bitcoincash:{legacyAddress}";
 
-        PayloadGenerator.BitcoinCashAddress.FromAmount(address, null).ToString().ShouldBe(expected);
-        PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.FromAmount(BitcoinCash, address, null).ToString().ShouldBe(expected);
+        new PayloadGenerator.BitcoinCashAddress(address, null).ToString().ShouldBe(expected);
+        new PayloadGenerator.BitcoinLikeCryptoCurrencyAddress(BitcoinCash, address, null).ToString().ShouldBe(expected);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class BitcoinCashAddressTests
         string label = "Some Label to Encode";
         string message = "Some Message to Encode";
 
-        var generator = PayloadGenerator.BitcoinCashAddress.FromAmount(address, amount, label, message);
+        var generator = new PayloadGenerator.BitcoinCashAddress(address, amount, label, message);
 
         generator
             .ToString()
@@ -96,7 +96,7 @@ public class BitcoinCashAddressTests
         string message = "Some Message to Encode";
 
 
-        var generator = PayloadGenerator.BitcoinCashAddress.FromAmount(address, amount, null, message);
+        var generator = new PayloadGenerator.BitcoinCashAddress(address, amount, null, message);
 
         generator
             .ToString()
@@ -110,7 +110,7 @@ public class BitcoinCashAddressTests
         decimal amount = .123m;
 
 
-        var generator = PayloadGenerator.BitcoinCashAddress.FromAmount(address, amount);
+        var generator = new PayloadGenerator.BitcoinCashAddress(address, amount);
 
         generator
             .ToString()
@@ -125,7 +125,7 @@ public class BitcoinCashAddressTests
 
 
 #pragma warning disable CS0618 // Exercise legacy rounding.
-        var generator = new PayloadGenerator.BitcoinCashAddress(address, amount);
+        var generator = new PayloadGenerator.BitcoinCashAddress(address, amount, null, null);
 #pragma warning restore CS0618
 
         generator
@@ -143,7 +143,7 @@ public class BitcoinCashAddressTests
         decimal amount = .123m;
 
 
-        var generator = PayloadGenerator.BitcoinCashAddress.FromAmount(address, amount);
+        var generator = new PayloadGenerator.BitcoinCashAddress(address, amount);
 
         generator
             .ToString()
