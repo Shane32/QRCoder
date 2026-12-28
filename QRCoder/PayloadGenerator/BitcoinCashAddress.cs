@@ -18,7 +18,7 @@ public static partial class PayloadGenerator
         /// <exception cref="ArgumentException">Thrown when a CashAddr address mixes uppercase and lowercase letters.</exception>
         [Obsolete("Use FromAmount with a decimal amount.")]
         public BitcoinCashAddress(string address, double? amount, string? label = null, string? message = null)
-            : this(address, ConvertLegacyAmount(amount), label, message) { }
+            : base(BitcoinLikeCryptoCurrencyType.BitcoinCash, address, amount, label, message) { }
 
         private BitcoinCashAddress(string address, decimal? amount, string? label, string? message)
             : base(BitcoinLikeCryptoCurrencyType.BitcoinCash, address, amount, label, message) { }

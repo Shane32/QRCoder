@@ -17,7 +17,7 @@ public static partial class PayloadGenerator
         /// <param name="message">A reference text or message.</param>
         [Obsolete("Use FromAmount with a decimal amount.")]
         public BitcoinAddress(string address, double? amount, string? label = null, string? message = null)
-            : this(address, ConvertLegacyAmount(amount), label, message) { }
+            : base(BitcoinLikeCryptoCurrencyType.Bitcoin, address, amount, label, message) { }
 
         private BitcoinAddress(string address, decimal? amount, string? label, string? message)
             : base(BitcoinLikeCryptoCurrencyType.Bitcoin, address, amount, label, message) { }

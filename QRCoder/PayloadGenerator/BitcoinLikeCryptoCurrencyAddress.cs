@@ -63,29 +63,26 @@ public static partial class PayloadGenerator
             _amount = amount;
         }
 
-        internal static decimal? ConvertLegacyAmount(double? amount)
+        private static decimal? ConvertLegacyAmount(double? amount)
         {
-            if (amount is not double value)
-                return null;
-
-            if (value < 0)
+            if (amount < 0)
                 throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative.");
 
-            decimal converted;
             try
             {
-                converted = value.ToLegacyDecimal();
+                if (amount?.ToLegacyDecimal() is not decimal converted)
+                    return null;
+
+                decimal rounded = decimal.Round(converted, 8, MidpointRounding.AwayFromZero);
+                if (amount > 0 && rounded == 0)
+                    throw new ArgumentOutOfRangeException(nameof(amount), "A positive amount must round to at least one atomic unit.");
+
+                return rounded;
             }
             catch (OverflowException)
             {
                 throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite and within the decimal range.");
             }
-
-            decimal rounded = decimal.Round(converted, 8, MidpointRounding.AwayFromZero);
-            if (value > 0 && rounded == 0)
-                throw new ArgumentOutOfRangeException(nameof(amount), "A positive amount must round to at least one atomic unit.");
-
-            return rounded;
         }
 
         private static string NormalizeBitcoinCashAddress(string address, out string scheme)
