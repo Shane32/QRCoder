@@ -77,7 +77,7 @@ public class BitcoinCashAddressTests
     public void bitcoincash_address_generator_can_generate_address()
     {
         string address = CASH_ADDRESS;
-        double amount = .123;
+        decimal amount = .123m;
         string label = "Some Label to Encode";
         string message = "Some Message to Encode";
 
@@ -92,7 +92,7 @@ public class BitcoinCashAddressTests
     public void bitcoincash_address_generator_should_skip_missing_label()
     {
         string address = CASH_ADDRESS;
-        double amount = .123;
+        decimal amount = .123m;
         string message = "Some Message to Encode";
 
 
@@ -107,7 +107,7 @@ public class BitcoinCashAddressTests
     public void bitcoincash_address_generator_should_skip_missing_message()
     {
         string address = CASH_ADDRESS;
-        double amount = .123;
+        decimal amount = .123m;
 
 
         var generator = new PayloadGenerator.BitcoinCashAddress(address, amount);
@@ -124,7 +124,9 @@ public class BitcoinCashAddressTests
         double amount = .123456789;
 
 
-        var generator = new PayloadGenerator.BitcoinCashAddress(address, amount);
+#pragma warning disable CS0618 // Exercise legacy rounding.
+        var generator = new PayloadGenerator.BitcoinCashAddress(address, amount, null, null);
+#pragma warning restore CS0618
 
         generator
             .ToString()
@@ -138,7 +140,7 @@ public class BitcoinCashAddressTests
         Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
 
         string address = CASH_ADDRESS;
-        double amount = .123;
+        decimal amount = .123m;
 
 
         var generator = new PayloadGenerator.BitcoinCashAddress(address, amount);

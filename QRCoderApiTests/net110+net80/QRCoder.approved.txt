@@ -310,15 +310,24 @@ namespace QRCoder
         }
         public class BitcoinAddress : QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress
         {
-            public BitcoinAddress(string address, double? amount, string? label = null, string? message = null) { }
+            public BitcoinAddress(string address, decimal? amount = default, string? label = null, string? message = null) { }
+            [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public BitcoinAddress(string address, double? amount, string? label, string? message) { }
         }
         public class BitcoinCashAddress : QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress
         {
-            public BitcoinCashAddress(string address, double? amount, string? label = null, string? message = null) { }
+            public BitcoinCashAddress(string address, decimal? amount = default, string? label = null, string? message = null) { }
+            [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public BitcoinCashAddress(string address, double? amount, string? label, string? message) { }
         }
         public class BitcoinLikeCryptoCurrencyAddress : QRCoder.PayloadGenerator.Payload
         {
-            public BitcoinLikeCryptoCurrencyAddress(QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label = null, string? message = null) { }
+            public BitcoinLikeCryptoCurrencyAddress(QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.BitcoinLikeCryptoCurrencyType currencyType, string address, decimal? amount = default, string? label = null, string? message = null) { }
+            [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public BitcoinLikeCryptoCurrencyAddress(QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label, string? message) { }
             public override string ToString() { }
             public enum BitcoinLikeCryptoCurrencyType
             {
@@ -459,7 +468,10 @@ namespace QRCoder
         }
         public class LitecoinAddress : QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress
         {
-            public LitecoinAddress(string address, double? amount, string? label = null, string? message = null) { }
+            public LitecoinAddress(string address, decimal? amount = default, string? label = null, string? message = null) { }
+            [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public LitecoinAddress(string address, double? amount, string? label, string? message) { }
         }
         public class MMS : QRCoder.PayloadGenerator.Payload
         {
@@ -486,13 +498,22 @@ namespace QRCoder
         }
         public class MoneroTransaction : QRCoder.PayloadGenerator.Payload
         {
-            public MoneroTransaction(string address, float? txAmount = default, string? txPaymentId = null, string? recipientName = null, string? txDescription = null) { }
+            public MoneroTransaction(string address, decimal? txAmount = default, QRCoder.PayloadGenerator.MoneroTransaction.Options? options = null) { }
+            [System.Obsolete(("Use the decimal constructor with Options. Use an integrated address if a payment " +
+                "ID is required."))]
+            public MoneroTransaction(string address, float? txAmount, string? txPaymentId, string? recipientName, string? txDescription) { }
             public override string ToString() { }
             public class MoneroTransactionException : System.Exception
             {
                 public MoneroTransactionException() { }
                 public MoneroTransactionException(string message) { }
                 public MoneroTransactionException(string message, System.Exception inner) { }
+            }
+            public sealed class Options
+            {
+                public Options() { }
+                public string? Description { get; set; }
+                public string? RecipientName { get; set; }
             }
         }
         public class NanoAddress : QRCoder.PayloadGenerator.Payload
@@ -705,8 +726,14 @@ namespace QRCoder
         }
         public class SlovenianUpnQr : QRCoder.PayloadGenerator.Payload
         {
-            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, string recipientSiModel = "SI00", string recipientSiReference = "", string code = "OTHR") { }
-            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, System.DateTime? deadline, string recipientSiModel = "SI99", string recipientSiReference = "", string code = "OTHR") { }
+            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, decimal amount, string recipientSiModel = "SI00", string recipientSiReference = "", string code = "OTHR") { }
+            [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, string recipientSiModel, string recipientSiReference, string code) { }
+            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, decimal amount, System.DateTime? deadline, string recipientSiModel = "SI99", string recipientSiReference = "", string code = "OTHR") { }
+            [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
+            public SlovenianUpnQr(string payerName, string payerAddress, string payerPlace, string recipientName, string recipientAddress, string recipientPlace, string recipientIban, string description, double amount, System.DateTime? deadline, string recipientSiModel, string recipientSiReference, string code) { }
             public override QRCoder.QRCodeGenerator.ECCLevel EccLevel { get; }
             public override QRCoder.QRCodeGenerator.EciMode EciMode { get; }
             public override int Version { get; }
