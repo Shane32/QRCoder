@@ -43,7 +43,7 @@ public class MMSTests
         const string message = "A tiny MMS: tea & cake?";
         var payload = new PayloadGenerator.MMS(number, message, MMSEncoding.MMSTO_COLON);
 
-        using QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, QRCodeGenerator.ECCLevel.M);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, QRCodeGenerator.ECCLevel.M);
         DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qr), null);
         decoded.ShouldNotBeNull();
 

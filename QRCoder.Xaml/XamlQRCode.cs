@@ -7,13 +7,8 @@ namespace QRCoder.Xaml;
 /// <summary>
 /// Represents a QR code generator that outputs QR codes as XAML DrawingImage objects.
 /// </summary>
-public class XamlQRCode : AbstractQRCode, IDisposable
+public class XamlQRCode : AbstractQRCode
 {
-    /// <summary>
-    /// Constructor without params to be used in COM Objects connections
-    /// </summary>
-    public XamlQRCode() { }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="XamlQRCode"/> class with the specified <see cref="QRCodeData"/>.
     /// </summary>
@@ -141,9 +136,8 @@ public static class XamlQRCodeHelper
     /// <returns>Returns the QR code graphic as a XAML DrawingImage.</returns>
     public static DrawingImage GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-        using var qrCode = new XamlQRCode(qrCodeData);
+        QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new XamlQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHex, lightColorHex, drawQuietZones);
     }
 }

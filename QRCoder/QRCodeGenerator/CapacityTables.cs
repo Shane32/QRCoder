@@ -14,11 +14,7 @@ public partial class QRCodeGenerator
         // Each line is one standard QR version with four six-value entries in enum order (L, M, Q, H).
         // Each entry gives total data codewords, ECC codewords per block, then the block count and
         // data codewords per block for each group. An absent second group is stored as (0, 0).
-#if HAS_SPAN
         private static ReadOnlySpan<ushort> _eccTable =>
-#else
-        private static readonly ushort[] _eccTable =
-#endif
         [
             19, 7, 1, 19, 0, 0,  16, 10, 1, 16, 0, 0,  13, 13, 1, 13, 0, 0,  9, 17, 1, 9, 0, 0, // v1
             34, 10, 1, 34, 0, 0,  28, 16, 1, 28, 0, 0,  22, 22, 1, 22, 0, 0,  16, 28, 1, 16, 0, 0, // v2
@@ -76,11 +72,7 @@ public partial class QRCodeGenerator
             new ECCInfo(-4, ECCLevel.Q, 10, 80, 14),
         ];
 
-#if HAS_SPAN
         private static ReadOnlySpan<byte> _remainderBits =>
-#else
-        private static readonly byte[] _remainderBits =
-#endif
         [
             0, 7, 7, 7, 7, 7, 0, 0, 0, 0,
             0, 0, 0, 3, 3, 3, 3, 3, 3, 3,

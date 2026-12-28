@@ -2,6 +2,7 @@
 
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Xml.Linq;
 using PublicApiGenerator;
 using Shouldly;
@@ -42,8 +43,22 @@ namespace QRCoderApiTests;
 /// </summary>
 public class ApiApprovalTests
 {
+    static ApiApprovalTests()
+    {
+        // PublicApiGenerator filters out internal attributes unless they are in this allowlist.
+        // Include the polyfill because it affects overload resolution for callers on older targets.
+        Type? attributeFilter = typeof(ApiGeneratorOptions).Assembly.GetType("PublicApiGenerator.AttributeFilter");
+        HashSet<string> internalAttributes = attributeFilter?
+            .GetField("_internalAttributesThatAffectCompilerOrRuntimeBehavior", BindingFlags.NonPublic | BindingFlags.Static)?
+            .GetValue(null) as HashSet<string>
+            ?? throw new InvalidOperationException("PublicApiGenerator's internal attribute filter changed. Review how to include OverloadResolutionPriorityAttribute in approvals.");
+
+        internalAttributes.Add(typeof(OverloadResolutionPriorityAttribute).FullName!);
+    }
+
     [Theory]
     [InlineData(typeof(QRCoder.QRCodeData))]
+    [InlineData(typeof(QRCoder.SystemDrawing.BitmapQRCode))]
     [InlineData(typeof(QRCoder.Xaml.XamlQRCode))]
     public void PublicApi(Type type)
     {

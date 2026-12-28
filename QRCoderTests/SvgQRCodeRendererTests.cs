@@ -72,92 +72,6 @@ public class SvgQRCodeRendererTests
         svg.ShouldMatchApproved(x => x.NoDiff().WithFileExtension("svg"));
     }
 
-#if SYSTEM_DRAWING
-    [Fact]
-    public void can_render_svg_qrcode_with_png_logo_bitmap()
-    {
-        //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.H);
-
-        //Used logo is licensed under public domain. Ref.: https://thenounproject.com/Iconathon1/collection/redefining-women/?i=2909346
-        Bitmap logoBitmap = HelperFunctions.GetIconBitmap();
-        var logoObj = new SvgQRCode.SvgLogo(iconRasterized: logoBitmap, 15);
-        logoObj.GetMediaType().ShouldBe(SvgQRCode.SvgLogo.MediaType.PNG);
-
-        string svg = new SvgQRCode(data).GetGraphic(10, Color.DarkGray, Color.White, logo: logoObj);
-
-        // remove PNG encoded bitmap from SVG and verify it separately (to avoid diffs due to different encoding settings of System.Drawing)
-        var regex = new Regex(
-            @"<image\b[^>]*\bxlink:href\s*=\s*[""']data:[^;""']+;base64,([A-Za-z0-9+/=]+)[""']",
-            RegexOptions.IgnoreCase);
-        Match match = regex.Match(svg);
-        if (!match.Success || match.Groups.Count < 2)
-            throw new InvalidOperationException("Could not find embedded image data in SVG output.");
-        string base64Data = match.Groups[1].Value;
-        byte[] imageData = Convert.FromBase64String(base64Data);
-        imageData.ShouldMatchApprovedImage(discriminator: "embeddedLogo");
-        svg = svg.Replace(base64Data, "=====BASE64DATA=====");
-        svg.ShouldMatchApproved(x => x.NoDiff().WithFileExtension("svg"));
-    }
-
-    [Fact]
-    public void can_render_svg_qrcode_with_png_logo_bitmap_without_background()
-    {
-        //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.H);
-
-        //Used logo is licensed under public domain. Ref.: https://thenounproject.com/Iconathon1/collection/redefining-women/?i=2909346
-        Bitmap logoBitmap = HelperFunctions.GetIconBitmap();
-        var logoObj = new SvgQRCode.SvgLogo(iconRasterized: logoBitmap, 15, false);
-        logoObj.GetMediaType().ShouldBe(SvgQRCode.SvgLogo.MediaType.PNG);
-
-        string svg = new SvgQRCode(data).GetGraphic(10, Color.DarkGray, Color.White, logo: logoObj);
-
-        // remove PNG encoded bitmap from SVG and verify it separately (to avoid diffs due to different encoding settings of System.Drawing)
-        var regex = new Regex(
-            @"<image\b[^>]*\bxlink:href\s*=\s*[""']data:[^;""']+;base64,([A-Za-z0-9+/=]+)[""']",
-            RegexOptions.IgnoreCase);
-        Match match = regex.Match(svg);
-        if (!match.Success || match.Groups.Count < 2)
-            throw new InvalidOperationException("Could not find embedded image data in SVG output.");
-        string base64Data = match.Groups[1].Value;
-        byte[] imageData = Convert.FromBase64String(base64Data);
-        imageData.ShouldMatchApprovedImage(discriminator: "embeddedLogo");
-        svg = svg.Replace(base64Data, "=====BASE64DATA=====");
-        svg.ShouldMatchApproved(x => x.NoDiff().WithFileExtension("svg"));
-    }
-
-    [Fact]
-    public void can_render_svg_qrcode_with_png_logo_bitmap_without_quietzones()
-    {
-        //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.H);
-
-        //Used logo is licensed under public domain. Ref.: https://thenounproject.com/Iconathon1/collection/redefining-women/?i=2909346
-        Bitmap logoBitmap = HelperFunctions.GetIconBitmap();
-        var logoObj = new SvgQRCode.SvgLogo(iconRasterized: logoBitmap, 15);
-        logoObj.GetMediaType().ShouldBe(SvgQRCode.SvgLogo.MediaType.PNG);
-
-        string svg = new SvgQRCode(data).GetGraphic(10, Color.Black, Color.White, drawQuietZones: false, logo: logoObj);
-
-        // remove PNG encoded bitmap from SVG and verify it separately (to avoid diffs due to different encoding settings of System.Drawing)
-        var regex = new Regex(
-            @"<image\b[^>]*\bxlink:href\s*=\s*[""']data:[^;""']+;base64,([A-Za-z0-9+/=]+)[""']",
-            RegexOptions.IgnoreCase);
-        Match match = regex.Match(svg);
-        if (!match.Success || match.Groups.Count < 2)
-            throw new InvalidOperationException("Could not find embedded image data in SVG output.");
-        string base64Data = match.Groups[1].Value;
-        byte[] imageData = Convert.FromBase64String(base64Data);
-        imageData.ShouldMatchApprovedImage(discriminator: "embeddedLogo");
-        svg = svg.Replace(base64Data, "=====BASE64DATA=====");
-        svg.ShouldMatchApproved(x => x.NoDiff().WithFileExtension("svg"));
-    }
-#endif
-
     [Fact]
     public void can_render_svg_qrcode_with_png_logo_bytearray()
     {
@@ -210,9 +124,8 @@ public class SvgQRCodeRendererTests
     [InlineData("<?xml version=\"1.0\"?><!DOCTYPE svg [<!ENTITY ns_svg \"http://www.w3.org/2000/svg\">]><svg xmlns=\"&ns_svg;\" viewBox=\"0 0 1 1\"/>")]
     public void embedded_svg_logo_with_doctype_renders_well_formed_svg(string logoSvg)
     {
-        using var gen = new QRCodeGenerator();
-        using QRCodeData data = gen.CreateQrCode("test", QRCodeGenerator.ECCLevel.H);
-        using var qrCode = new SvgQRCode(data);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("test", QRCodeGenerator.ECCLevel.H);
+        var qrCode = new SvgQRCode(data);
 
         string svg = qrCode.GetGraphic(10, "#000000", "#ffffff", logo: new SvgQRCode.SvgLogo(logoSvg));
 
@@ -257,9 +170,9 @@ public class SvgQRCodeRendererTests
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = new CultureInfo(cultureName);
 
-            using var gen = new QRCodeGenerator();
-            using QRCodeData data = gen.CreateQrCode("test", QRCodeGenerator.ECCLevel.H, requestedVersion: 1);
-            using var qrCode = new SvgQRCode(data);
+            var gen = new QRCodeGenerator();
+            QRCodeData data = gen.CreateQrCode("test", QRCodeGenerator.ECCLevel.H, requestedVersion: 1);
+            var qrCode = new SvgQRCode(data);
             var logo = new SvgQRCode.SvgLogo("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", 20, iconEmbedded: false);
 
             string svg = qrCode.GetGraphic(10, "#000000", "#ffffff", logo: logo);
@@ -271,14 +184,6 @@ public class SvgQRCodeRendererTests
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = currentCulture;
         }
-    }
-
-    [Fact]
-    public void can_instantate_parameterless()
-    {
-        var svgCode = new SvgQRCode();
-        svgCode.ShouldNotBeNull();
-        svgCode.ShouldBeOfType<SvgQRCode>();
     }
 
     [Fact]

@@ -1,6 +1,4 @@
-#if HAS_SPAN
 using System.Buffers;
-#endif
 
 namespace QRCoder;
 
@@ -71,7 +69,7 @@ public partial class QRCodeGenerator
             if (_includeUtf8BOM)
                 index = DecToBin(0xEFBBBF, 24, bitArray, index);
 
-#if HAS_SPAN
+#if !NETSTANDARD2_0
             const int maxStackBytes = 512;
             byte[]? rented = null;
             Span<byte> bytes = (_byteCount <= maxStackBytes

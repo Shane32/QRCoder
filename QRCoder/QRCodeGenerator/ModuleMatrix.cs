@@ -1,8 +1,5 @@
-#if HAS_SPAN
 using System.Buffers;
 using System.Buffers.Binary;
-#endif
-
 using System.Diagnostics;
 
 namespace QRCoder;
@@ -17,14 +14,6 @@ public partial class QRCodeGenerator
         private int ByteLength { get; }
         private bool Disposed { get; set; }
 
-#if !HAS_SPAN
-#if NET40_OR_GREATER
-        private static readonly System.Collections.Concurrent.ConcurrentStack<byte[]> _pool = new();
-#else
-        private static byte[]? _pooledBytes;
-#endif
-#endif
-
         public ModuleMatrix(int size)
         {
             Debug.Assert(size > 0);
@@ -37,42 +26,8 @@ public partial class QRCodeGenerator
 
             ByteLength = Size * Stride;
 
-#if HAS_SPAN
             Bytes = ArrayPool<byte>.Shared.Rent(ByteLength);
             Bytes.AsSpan(0, ByteLength).Clear();
-#elif NET40_OR_GREATER
-            while (_pool.TryPop(out byte[]? bytes))
-            {
-                // Test whether the array is large enough.
-                // If not, discard it and don't return it to the pool. When this instance is disposed, a larger array will be returned to the pool.
-                // Over time, the pool will tend to be filled with enough arrays that are large enough for the workload.
-                if (bytes.Length >= ByteLength)
-                {
-                    Array.Clear(bytes, 0, ByteLength);
-                    Bytes = bytes;
-                    return;
-                }
-            }
-
-            Bytes = new byte[ByteLength];
-#else
-            byte[]? bytes = Interlocked.Exchange(ref _pooledBytes, null);
-            if (bytes != null)
-            {
-                if (bytes.Length >= ByteLength)
-                {
-                    Array.Clear(bytes, 0, ByteLength);
-                    Bytes = bytes;
-                    return;
-                }
-                else
-                {
-                    Interlocked.Exchange(ref _pooledBytes, bytes);
-                }
-            }
-
-            Bytes = new byte[ByteLength];
-#endif
         }
 
         public bool this[int y, int x]
@@ -115,32 +70,14 @@ public partial class QRCodeGenerator
             List<BitArray> source = data.ModuleMatrix;
             byte[] target = Bytes;
 
-#if NETSTANDARD1_3
-            Array.Clear(target, 0, target.Length);
-#endif
-
             for (int y = 0; y < Size; y++)
             {
                 BitArray bitArray = source[y + 4];
 
-#if NETSTANDARD1_3
-                int startIndex = y * Stride;
-
-                for (int x = 0; x < bitArray.Length - 8; x++)
-                {
-                    if (bitArray[x + 4])
-                    {
-                        target[startIndex + (x >> 3)] |= (byte)(1 << (x & 7));
-                    }
-                }
-#else
                 bitArray.CopyTo(target, y * Stride);
-#endif
             }
 
-#if !NETSTANDARD1_3
             // Move all modules 4 places to the left
-#if HAS_SPAN
             if (BitConverter.IsLittleEndian)
             {
                 Span<byte> span = target.AsSpan(0, ByteLength);
@@ -150,7 +87,7 @@ public partial class QRCodeGenerator
                     while (span.Length >= 8 + 1)
                     {
                         BinaryPrimitives.WriteUInt64LittleEndian(span, (BinaryPrimitives.ReadUInt64LittleEndian(span) >>> 4) | (((ulong)span[8]) << (64 - 4)));
-                        span = span[8..];
+                        span = span.Slice(8);
                     }
                 }
                 else
@@ -158,24 +95,22 @@ public partial class QRCodeGenerator
                     while (span.Length >= 4 + 1)
                     {
                         BinaryPrimitives.WriteUInt32LittleEndian(span, (BinaryPrimitives.ReadUInt32LittleEndian(span) >>> 4) | (((uint)span[4]) << (32 - 4)));
-                        span = span[4..];
+                        span = span.Slice(4);
                     }
                 }
 
                 while (span.Length >= 2)
                 {
                     span[0] = unchecked((byte)((span[0] >>> 4) | (span[1] << (8 - 4))));
-                    span = span[1..];
+                    span = span.Slice(1);
                 }
 
                 return;
             }
-#endif
             for (int i = 1; i < ByteLength; i++)
             {
                 target[i - 1] = unchecked((byte)((target[i - 1] >>> 4) | (target[i] << (8 - 4))));
             }
-#endif
         }
 
         public void SetModules(Rectangle rectangle)
@@ -214,11 +149,7 @@ public partial class QRCodeGenerator
             return false;
         }
 
-#if HAS_SPAN
         private static ReadOnlySpan<byte> _penalty1scores =>
-#else
-        private static readonly byte[] _penalty1scores =
-#endif
         [
             1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3,
             3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
@@ -231,11 +162,7 @@ public partial class QRCodeGenerator
         /// </summary>
         /// <param name="columnState">Scratch buffer of at least <see cref="Size"/> elements, used to track the state of each column.</param>
         /// <returns>The total penalty score of the QR code.</returns>
-#if HAS_SPAN
         public int Score(Span<int> columnState)
-#else
-        public int Score(int[] columnState)
-#endif
         {
             // Penalty 1: A group of five same-color modules in a row scores 3 points
             Debug.Assert(_penalty1scores[0b100000] == 3);
@@ -268,11 +195,7 @@ public partial class QRCodeGenerator
             byte[] bytes = Bytes;
 
             // Each column stores recent modules in a rolling window, with the newest module in bit 0.
-#if HAS_SPAN
             columnState.Slice(0, size).Clear();
-#else
-            Array.Clear(columnState, 0, size);
-#endif
 
             // All penalties are computed in a single row-major pass over the matrix.
             for (int y = 0; y < size; y++)
@@ -343,15 +266,9 @@ public partial class QRCodeGenerator
             Debug.Assert(!Disposed);
             Disposed = true;
 
-#if HAS_SPAN
             // Avoid leaking QR code data into the pool
             Bytes.AsSpan(0, ByteLength).Clear();
             ArrayPool<byte>.Shared.Return(Bytes);
-#elif NET40_OR_GREATER
-            _pool.Push(Bytes);
-#else
-            Interlocked.Exchange(ref _pooledBytes, Bytes);
-#endif
         }
 
         public Column GetColumn(int x) => new Column(this, x);

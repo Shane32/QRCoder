@@ -17,21 +17,12 @@ public class XamlQRCodeRendererTests
         bmp.ShouldMatchApproved();
     }
 
-
-    [Fact]
-    public void can_instantate_qrcode_parameterless()
-    {
-        var svgCode = new XamlQRCode();
-        svgCode.ShouldNotBeNull();
-        svgCode.ShouldBeOfType<XamlQRCode>();
-    }
-
     /*
     [Fact]
     public void can_render_qrcode_from_helper()
     {
         //Create QR code                   
-        var bmp = QRCodeHelper.GetQRCode("This is a quick test! 123#?", 10, Color.Black, Color.White, QRCodeGenerator.ECCLevel.H);
+        var bmp = BitmapQRCodeHelper.GetQRCode("This is a quick test! 123#?", 10, Color.Black, Color.White, QRCodeGenerator.ECCLevel.H);
 
         var result = HelperFunctions.BitmapToHash(bmp);
         result.ShouldBe("e8c61b8f0455924fe08ba68686d0d296");
