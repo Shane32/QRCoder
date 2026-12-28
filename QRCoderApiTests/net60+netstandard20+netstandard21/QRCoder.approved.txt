@@ -312,18 +312,21 @@ namespace QRCoder
         {
             public BitcoinAddress(string address, decimal? amount = default, string? label = null, string? message = null) { }
             [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
             public BitcoinAddress(string address, double? amount, string? label, string? message) { }
         }
         public class BitcoinCashAddress : QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress
         {
             public BitcoinCashAddress(string address, decimal? amount = default, string? label = null, string? message = null) { }
             [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
             public BitcoinCashAddress(string address, double? amount, string? label, string? message) { }
         }
         public class BitcoinLikeCryptoCurrencyAddress : QRCoder.PayloadGenerator.Payload
         {
             public BitcoinLikeCryptoCurrencyAddress(QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.BitcoinLikeCryptoCurrencyType currencyType, string address, decimal? amount = default, string? label = null, string? message = null) { }
             [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
             public BitcoinLikeCryptoCurrencyAddress(QRCoder.PayloadGenerator.BitcoinLikeCryptoCurrencyAddress.BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label, string? message) { }
             public override string ToString() { }
             public enum BitcoinLikeCryptoCurrencyType
@@ -465,6 +468,7 @@ namespace QRCoder
         {
             public LitecoinAddress(string address, decimal? amount = default, string? label = null, string? message = null) { }
             [System.Obsolete("Use the constructor that takes a decimal amount.")]
+            [System.Runtime.CompilerServices.OverloadResolutionPriority(-1)]
             public LitecoinAddress(string address, double? amount, string? label, string? message) { }
         }
         public class MMS : QRCoder.PayloadGenerator.Payload
