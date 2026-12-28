@@ -6,7 +6,7 @@ public class BitcoinAddressTests
     public void bitcoin_address_generator_can_generate_address()
     {
         string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
-        double amount = .123;
+        decimal amount = .123m;
         string label = "Some Label to Encode";
         string message = "Some Message to Encode";
 
@@ -21,7 +21,7 @@ public class BitcoinAddressTests
     public void bitcoin_address_generator_should_skip_missing_label()
     {
         string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
-        double amount = .123;
+        decimal amount = .123m;
         string message = "Some Message to Encode";
 
 
@@ -36,7 +36,7 @@ public class BitcoinAddressTests
     public void bitcoin_address_generator_should_skip_missing_message()
     {
         string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
-        double amount = .123;
+        decimal amount = .123m;
 
 
         var generator = new PayloadGenerator.BitcoinAddress(address, amount);
@@ -46,18 +46,46 @@ public class BitcoinAddressTests
             .ShouldNotContain("message");
     }
 
-    [Fact]
-    public void bitcoin_address_generator_should_round_to_satoshi()
+    [Theory]
+    [InlineData(.123456789, ".12345679")]
+    [InlineData(.123456785, ".12345679")]
+    [InlineData(.000000005, ".00000001")]
+    public void bitcoin_address_generator_should_round_to_satoshi(double amount, string expected)
     {
-        string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
-        double amount = .123456789;
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
 
+#pragma warning disable CS0618 // Exercise legacy rounding.
+        var generator = new PayloadGenerator.BitcoinAddress(address, amount, null, null);
+#pragma warning restore CS0618
 
-        var generator = new PayloadGenerator.BitcoinAddress(address, amount);
+        generator.ToString().ShouldBe($"bitcoin:{address}?amount={expected}");
+    }
 
-        generator
-            .ToString()
-            .ShouldContain("amount=.12345679");
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.MaxValue)]
+    [InlineData(double.NegativeInfinity)]
+    public void bitcoin_legacy_constructor_rejects_amounts_outside_the_decimal_range(double amount)
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+#pragma warning disable CS0618 // Exercise the legacy constructor.
+        Should.Throw<OverflowException>(() => new PayloadGenerator.BitcoinAddress(address, amount, null, null));
+#pragma warning restore CS0618
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(0.000000001)]
+    public void bitcoin_address_generator_should_reject_invalid_amounts(double amount)
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+#pragma warning disable CS0618 // It must remain safe to pass legacy double values.
+        Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.BitcoinAddress(address, amount, null, null))
+            .ParamName.ShouldBe("amount");
+#pragma warning restore CS0618
     }
 
     [Fact]
@@ -67,7 +95,7 @@ public class BitcoinAddressTests
         Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
 
         string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
-        double amount = .123;
+        decimal amount = .123m;
 
 
         var generator = new PayloadGenerator.BitcoinAddress(address, amount);
@@ -77,5 +105,48 @@ public class BitcoinAddressTests
             .ShouldBe("bitcoin:175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W?amount=.123");
 
         Thread.CurrentThread.CurrentCulture = currentCulture;
+    }
+
+    [Fact]
+    public void bitcoin_decimal_amount_preserves_the_last_satoshi()
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+        new PayloadGenerator.BitcoinAddress(address, 20999999.99999999m).ToString()
+            .ShouldBe($"bitcoin:{address}?amount=20999999.99999999");
+        Should.Throw<ArgumentOutOfRangeException>(() =>
+            new PayloadGenerator.BitcoinAddress(address, 0.000000001m)).ParamName.ShouldBe("amount");
+        Should.Throw<ArgumentOutOfRangeException>(() =>
+            new PayloadGenerator.BitcoinAddress(address, -1m)).ParamName.ShouldBe("amount");
+    }
+
+    [Fact]
+    public void bitcoin_decimal_constructor_rounds_amount_when_formatted()
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+        new PayloadGenerator.BitcoinAddress(address, .123456785m).ToString()
+            .ShouldBe($"bitcoin:{address}?amount=.12345679");
+    }
+
+    [Fact]
+    public void bitcoin_legacy_constructor_rounds_to_fifteen_significant_digits()
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+#pragma warning disable CS0618 // Exercise the legacy constructor.
+        new PayloadGenerator.BitcoinAddress(address, 20999999.99999999, null, null).ToString()
+            .ShouldBe($"bitcoin:{address}?amount=21000000");
+#pragma warning restore CS0618
+    }
+
+    [Fact]
+    public void bitcoin_decimal_constructor_is_preferred_for_null_and_integer_amounts()
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+        new PayloadGenerator.BitcoinAddress(address).ToString().ShouldBe($"bitcoin:{address}");
+        new PayloadGenerator.BitcoinAddress(address, null, null, null).ToString().ShouldBe($"bitcoin:{address}");
+        new PayloadGenerator.BitcoinAddress(address, 1, null, null).ToString().ShouldBe($"bitcoin:{address}?amount=1");
     }
 }

@@ -13,6 +13,9 @@ public static partial class PayloadGenerator
         //    - (en) https://www.paymentstandards.ch/dam/downloads/ig-qr-bill-en.pdf
         //Changes between version 1.0 and 2.0: https://www.paymentstandards.ch/dam/downloads/change-documentation-qrr-de.pdf
 
+        // SIX Swiss QR-bill implementation guidelines, section 4.1.1.
+        private const string CHARSET_PATTERN = @"\A[\u0020-\u007E\u00A0-\u00FF\u0100-\u017F\u0218-\u021B\u20AC]*\z";
+        private static readonly char[] _lineBreakCharacters = { '\r', '\n' };
         private readonly string _br = "\r\n";
         private readonly string? _alternativeProcedure1, _alternativeProcedure2;
         private readonly Iban _iban;
@@ -52,12 +55,14 @@ public static partial class PayloadGenerator
 
             _additionalInformation = additionalInformation ?? new AdditionalInformation();
 
-            if (amount != null && amount.Value.ToString(CultureInfo.InvariantCulture).Length > 12)
-                throw new SwissQrCodeException("Amount (including decimals) must be shorter than 13 places.");
+            if (amount is < 0m or > 999999999.99m or > 0m and < 0.01m)
+                throw new SwissQrCodeException("Amount must be zero for notifications or between 0.01 and 999999999.99.");
             _amount = amount;
 
             _currency = currency;
             _requestedDateOfPayment = requestedDateOfPayment;
+            if (!creditor.IsStructuredAddress || debitor is { IsStructuredAddress: false })
+                throw new SwissQrCodeException("Swiss QR bills require structured creditor and debtor addresses.");
             _debitor = debitor;
 
             if (iban.IsQrIban && reference.RefType != Reference.ReferenceType.QRR)
@@ -68,11 +73,22 @@ public static partial class PayloadGenerator
 
             if (alternativeProcedure1 != null && alternativeProcedure1.Length > 100)
                 throw new SwissQrCodeException("Alternative procedure information block 1 must be shorter than 101 chars.");
+            if (ContainsLineBreak(alternativeProcedure1))
+                throw new SwissQrCodeException("Alternative procedure information block 1 must not contain line breaks.");
+            if (alternativeProcedure1 != null && !Regex.IsMatch(alternativeProcedure1, CHARSET_PATTERN))
+                throw new SwissQrCodeException("Alternative procedure information block 1 contains characters outside the Swiss QR Code character set.");
             _alternativeProcedure1 = alternativeProcedure1;
             if (alternativeProcedure2 != null && alternativeProcedure2.Length > 100)
                 throw new SwissQrCodeException("Alternative procedure information block 2 must be shorter than 101 chars.");
+            if (ContainsLineBreak(alternativeProcedure2))
+                throw new SwissQrCodeException("Alternative procedure information block 2 must not contain line breaks.");
+            if (alternativeProcedure2 != null && !Regex.IsMatch(alternativeProcedure2, CHARSET_PATTERN))
+                throw new SwissQrCodeException("Alternative procedure information block 2 contains characters outside the Swiss QR Code character set.");
             _alternativeProcedure2 = alternativeProcedure2;
         }
+
+        private static bool ContainsLineBreak(string? value)
+            => value != null && value.IndexOfAny(_lineBreakCharacters) >= 0;
 
         /// <summary>
         /// Represents additional information for the SwissQrCode.
@@ -90,6 +106,14 @@ public static partial class PayloadGenerator
             {
                 if (((unstructuredMessage != null ? unstructuredMessage.Length : 0) + (billInformation != null ? billInformation.Length : 0)) > 140)
                     throw new SwissQrCodeAdditionalInformationException("Unstructured message and bill information must be shorter than 141 chars in total/combined.");
+                if (ContainsLineBreak(unstructuredMessage))
+                    throw new SwissQrCodeAdditionalInformationException("Unstructured message must not contain line breaks.");
+                if (ContainsLineBreak(billInformation))
+                    throw new SwissQrCodeAdditionalInformationException("Bill information must not contain line breaks.");
+                if (unstructuredMessage != null && !Regex.IsMatch(unstructuredMessage, CHARSET_PATTERN))
+                    throw new SwissQrCodeAdditionalInformationException("Unstructured message contains characters outside the Swiss QR Code character set.");
+                if (billInformation != null && !Regex.IsMatch(billInformation, CHARSET_PATTERN))
+                    throw new SwissQrCodeAdditionalInformationException("Bill information contains characters outside the Swiss QR Code character set.");
                 _unstructuredMessage = unstructuredMessage;
                 _billInformation = billInformation;
                 Trailer = "EPD";
@@ -98,12 +122,12 @@ public static partial class PayloadGenerator
             /// <summary>
             /// Gets the unstructured message.
             /// </summary>
-            public string? UnstructureMessage => !string.IsNullOrEmpty(_unstructuredMessage) ? _unstructuredMessage!.Replace("\n", "") : null;
+            public string? UnstructureMessage => string.IsNullOrEmpty(_unstructuredMessage) ? null : _unstructuredMessage;
 
             /// <summary>
             /// Gets the bill information.
             /// </summary>
-            public string? BillInformation => !string.IsNullOrEmpty(_billInformation) ? _billInformation!.Replace("\n", "") : null;
+            public string? BillInformation => string.IsNullOrEmpty(_billInformation) ? null : _billInformation;
 
             /// <summary>
             /// Gets the trailer.
@@ -163,20 +187,66 @@ public static partial class PayloadGenerator
                 RefType = referenceType;
                 _referenceTextType = referenceTextType;
 
-                if (referenceType == ReferenceType.NON && reference != null)
-                    throw new SwissQrCodeReferenceException("Reference is only allowed when referenceType not equals \"NON\"");
-                if (referenceType != ReferenceType.NON && reference != null && referenceTextType == null)
+                if (referenceType == ReferenceType.NON)
+                {
+                    if (reference != null)
+                        throw new SwissQrCodeReferenceException("Reference is only allowed when referenceType not equals \"NON\"");
+                    return;
+                }
+
+                if (string.IsNullOrEmpty(reference))
+                    throw new SwissQrCodeReferenceException("A reference is required for QRR and SCOR.");
+                if (referenceTextType == null)
                     throw new SwissQrCodeReferenceException("You have to set an ReferenceTextType when using the reference text.");
-                if (referenceTextType == ReferenceTextType.QrReference && reference != null && (reference.Length > 27))
-                    throw new SwissQrCodeReferenceException("QR-references have to be shorter than 28 chars.");
-                if (referenceTextType == ReferenceTextType.QrReference && reference != null && !Regex.IsMatch(reference, @"^[0-9]+$"))
-                    throw new SwissQrCodeReferenceException("QR-reference must exist out of digits only.");
-                if (referenceTextType == ReferenceTextType.QrReference && reference != null && !ChecksumMod10(reference))
-                    throw new SwissQrCodeReferenceException("QR-references is invalid. Checksum error.");
-                if (referenceTextType == ReferenceTextType.CreditorReferenceIso11649 && reference != null && (reference.Length > 25))
-                    throw new SwissQrCodeReferenceException("Creditor references (ISO 11649) have to be shorter than 26 chars.");
+
+                if (referenceType == ReferenceType.QRR && referenceTextType == ReferenceTextType.QrReference)
+                {
+                    if (reference!.Length > 27)
+                        throw new SwissQrCodeReferenceException("QR-references have to be shorter than 28 chars.");
+                    if (!Regex.IsMatch(reference, @"\A[0-9]+\z"))
+                        throw new SwissQrCodeReferenceException("QR-reference must exist out of digits only.");
+                    if (reference.Length < 27)
+                        throw new SwissQrCodeReferenceException("QR-references must be 27 digits long.");
+                    if (reference == "000000000000000000000000000" || !ChecksumMod10(reference))
+                        throw new SwissQrCodeReferenceException("QR-references is invalid. Checksum error.");
+                }
+                else if (referenceType == ReferenceType.SCOR && referenceTextType == ReferenceTextType.CreditorReferenceIso11649)
+                {
+                    if (reference!.Length > 25)
+                        throw new SwissQrCodeReferenceException("Creditor references (ISO 11649) have to be shorter than 26 chars.");
+                    if (ContainsLineBreak(reference))
+                        throw new SwissQrCodeReferenceException("Reference text must not contain line breaks.");
+                    if (!Regex.IsMatch(reference, @"\A[Rr][Ff][0-9]{2}[A-Za-z0-9]{1,21}\z"))
+                        throw new SwissQrCodeReferenceException("Creditor references must start with RF, followed by two check digits and 1 to 21 alphanumeric characters.");
+                    reference = reference.ToUpperInvariant();
+                    if (!IsValidCreditorReference(reference))
+                        throw new SwissQrCodeReferenceException("Creditor reference is invalid. Checksum error.");
+                }
+                else
+                {
+                    throw new SwissQrCodeReferenceException("The reference text type must match the reference type.");
+                }
 
                 _reference = reference;
+            }
+
+            private static bool IsValidCreditorReference(string reference)
+            {
+                int checkDigits = (reference[2] - '0') * 10 + reference[3] - '0';
+                if (checkDigits is < 2 or > 98)
+                    return false;
+
+                int remainder = 0;
+                for (int i = 0; i < reference.Length; i++)
+                {
+                    char character = reference[(i + 4) % reference.Length];
+                    if (character <= '9')
+                        remainder = (remainder * 10 + character - '0') % 97;
+                    else
+                        remainder = (remainder * 100 + character - 'A' + 10) % 97;
+                }
+
+                return remainder == 1;
             }
 
             /// <summary>
@@ -187,10 +257,10 @@ public static partial class PayloadGenerator
             /// <summary>
             /// Gets the reference text.
             /// </summary>
-            public string? ReferenceText => !string.IsNullOrEmpty(_reference) ? _reference!.Replace("\n", "") : null;
+            public string? ReferenceText => string.IsNullOrEmpty(_reference) ? null : _reference;
 
             /// <summary>
-            /// Reference type. When using a QR-IBAN you have to use either "QRR" or "SCOR".
+            /// Reference type. A QR-IBAN requires QRR, while an ordinary IBAN accepts SCOR or NON.
             /// </summary>
             public enum ReferenceType
             {
@@ -277,7 +347,12 @@ public static partial class PayloadGenerator
                     throw new SwissQrCodeIbanException("The QR-IBAN entered isn't valid.");
                 if (!iban.StartsWith("CH", StringComparison.Ordinal) && !iban.StartsWith("LI", StringComparison.Ordinal))
                     throw new SwissQrCodeIbanException("The IBAN must start with \"CH\" or \"LI\".");
-                _iban = iban;
+                string compactIban = iban.Replace("-", "").Replace(" ", "");
+                if (compactIban.Length != 21)
+                    throw new SwissQrCodeIbanException("A Swiss QR-bill IBAN must contain 21 characters.");
+                if (ibanType == IbanType.Iban && IsValidQRIban(compactIban))
+                    throw new SwissQrCodeIbanException("This IBAN contains a QR-IID. Pass IbanType.QrIban.");
+                _iban = compactIban;
                 _ibanType = ibanType;
             }
 
@@ -352,6 +427,8 @@ public static partial class PayloadGenerator
             private readonly string? _streetOrAddressline1, _houseNumberOrAddressline2;
             private readonly AddressType _adrType;
 
+            internal bool IsStructuredAddress => _adrType == AddressType.StructuredAddress;
+
             /// <summary>
             /// Contact type. Can be used for payee, ultimate payee, etc. with address in structured mode (S).
             /// </summary>
@@ -394,45 +471,44 @@ public static partial class PayloadGenerator
 
             private Contact(string name, string? zipCode, string? city, string country, string? streetOrAddressline1, string? houseNumberOrAddressline2, AddressType addressType)
             {
-                //Pattern extracted from https://qr-validation.iso-payments.ch as explained in https://github.com/Shane32/QRCoder/issues/97
-                string charsetPattern = @"^([a-zA-Z0-9\.,;:'\ \+\-/\(\)?\*\[\]\{\}\\`´~ ^|]|[!""#%&<>÷=@_$£¡¢¤¥¦§¨©ª«¬®¯°±²³µ¶·¸¹º»¼½¾¿×Ø€]|[àáâäãåāăąçćĉċčďđèéêëēĕėęěĝğġģĥħìíîïĩīĭįıĳķĸĺļľŀłñńņňŉŋòóôöōŏőõŕŗřśŝşšșţťŧțùúûüũūŭůűųŵýÿŷźżžßÀÁÂÄÃÅĀĂĄÇĆĈĊČĎĐÈÉÊËĒĔĖĘĚĜĞĠĢĤĦÌÍÎÏĨĪĬĮİĲĴĵĶĹĻĽĿŁÑŃŅŇŊÒÓÔÖÕŌŎŐŔŖŘŚŜŞŠȘŢŤŦȚÙÚÛÜŨŪŬŮŰŲŴÝŶŸŹŻŽÆÐÞæðøþŒœſ])*$";
-
                 _adrType = addressType;
 
                 if (string.IsNullOrEmpty(name))
                     throw new SwissQrCodeContactException("Name must not be empty.");
                 if (name.Length > 70)
                     throw new SwissQrCodeContactException("Name must be shorter than 71 chars.");
-                if (!Regex.IsMatch(name, charsetPattern))
-                    throw new SwissQrCodeContactException($"Name must match the following pattern as defined in pain.001: {charsetPattern}");
+                if (!Regex.IsMatch(name, CHARSET_PATTERN))
+                    throw new SwissQrCodeContactException("Name contains characters outside the Swiss QR Code character set.");
                 _name = name;
 
                 if (AddressType.StructuredAddress == _adrType)
                 {
                     if (!string.IsNullOrEmpty(streetOrAddressline1) && (streetOrAddressline1!.Length > 70))
                         throw new SwissQrCodeContactException("Street must be shorter than 71 chars.");
-                    if (!string.IsNullOrEmpty(streetOrAddressline1) && !Regex.IsMatch(streetOrAddressline1, charsetPattern))
-                        throw new SwissQrCodeContactException($"Street must match the following pattern as defined in pain.001: {charsetPattern}");
+                    if (!string.IsNullOrEmpty(streetOrAddressline1) && !Regex.IsMatch(streetOrAddressline1, CHARSET_PATTERN))
+                        throw new SwissQrCodeContactException("Street contains characters outside the Swiss QR Code character set.");
                     _streetOrAddressline1 = streetOrAddressline1;
 
                     if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && houseNumberOrAddressline2!.Length > 16)
                         throw new SwissQrCodeContactException("House number must be shorter than 17 chars.");
+                    if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && !Regex.IsMatch(houseNumberOrAddressline2, CHARSET_PATTERN))
+                        throw new SwissQrCodeContactException("House number contains characters outside the Swiss QR Code character set.");
                     _houseNumberOrAddressline2 = houseNumberOrAddressline2;
                 }
                 else
                 {
                     if (!string.IsNullOrEmpty(streetOrAddressline1) && (streetOrAddressline1!.Length > 70))
                         throw new SwissQrCodeContactException("Address line 1 must be shorter than 71 chars.");
-                    if (!string.IsNullOrEmpty(streetOrAddressline1) && !Regex.IsMatch(streetOrAddressline1, charsetPattern))
-                        throw new SwissQrCodeContactException($"Address line 1 must match the following pattern as defined in pain.001: {charsetPattern}");
+                    if (!string.IsNullOrEmpty(streetOrAddressline1) && !Regex.IsMatch(streetOrAddressline1, CHARSET_PATTERN))
+                        throw new SwissQrCodeContactException("Address line 1 contains characters outside the Swiss QR Code character set.");
                     _streetOrAddressline1 = streetOrAddressline1;
 
                     if (string.IsNullOrEmpty(houseNumberOrAddressline2))
                         throw new SwissQrCodeContactException("Address line 2 must be provided for combined addresses (address line-based addresses).");
                     if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && (houseNumberOrAddressline2!.Length > 70))
                         throw new SwissQrCodeContactException("Address line 2 must be shorter than 71 chars.");
-                    if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && !Regex.IsMatch(houseNumberOrAddressline2, charsetPattern))
-                        throw new SwissQrCodeContactException($"Address line 2 must match the following pattern as defined in pain.001: {charsetPattern}");
+                    if (!string.IsNullOrEmpty(houseNumberOrAddressline2) && !Regex.IsMatch(houseNumberOrAddressline2, CHARSET_PATTERN))
+                        throw new SwissQrCodeContactException("Address line 2 contains characters outside the Swiss QR Code character set.");
                     _houseNumberOrAddressline2 = houseNumberOrAddressline2;
                 }
 
@@ -442,16 +518,16 @@ public static partial class PayloadGenerator
                         throw new SwissQrCodeContactException("Zip code must not be empty.");
                     if (zipCode!.Length > 16)
                         throw new SwissQrCodeContactException("Zip code must be shorter than 17 chars.");
-                    if (!Regex.IsMatch(zipCode, charsetPattern))
-                        throw new SwissQrCodeContactException($"Zip code must match the following pattern as defined in pain.001: {charsetPattern}");
+                    if (!Regex.IsMatch(zipCode, CHARSET_PATTERN))
+                        throw new SwissQrCodeContactException("Zip code contains characters outside the Swiss QR Code character set.");
                     _zipCode = zipCode;
 
                     if (string.IsNullOrEmpty(city))
                         throw new SwissQrCodeContactException("City must not be empty.");
                     if (city!.Length > 35)
                         throw new SwissQrCodeContactException("City name must be shorter than 36 chars.");
-                    if (!Regex.IsMatch(city, charsetPattern))
-                        throw new SwissQrCodeContactException($"City name must match the following pattern as defined in pain.001: {charsetPattern}");
+                    if (!Regex.IsMatch(city, CHARSET_PATTERN))
+                        throw new SwissQrCodeContactException("City name contains characters outside the Swiss QR Code character set.");
                     _city = city;
                 }
                 else
@@ -586,15 +662,15 @@ public static partial class PayloadGenerator
             //AddInf "logical" element
             swissQrCodePayload.AppendInvariant($"{(!string.IsNullOrEmpty(_additionalInformation.UnstructureMessage) ? _additionalInformation.UnstructureMessage : string.Empty)}{_br}"); //Ustrd
             swissQrCodePayload.AppendInvariant($"{_additionalInformation.Trailer}{_br}"); //Trailer
-            // Bugfix PR #399 If BillInformation is empty, insert no linebreak
-            if (!string.IsNullOrEmpty(_additionalInformation.BillInformation))
+            // SIX section 4.1.4 allows additional fields to be omitted only at the end.
+            if (_additionalInformation.BillInformation != null || !string.IsNullOrEmpty(_alternativeProcedure1) || !string.IsNullOrEmpty(_alternativeProcedure2))
                 swissQrCodePayload.AppendInvariant($"{_additionalInformation.BillInformation}{_br}"); //StrdBkgInf
 
             //AltPmtInf "logical" element
             if (!string.IsNullOrEmpty(_alternativeProcedure1))
-                swissQrCodePayload.AppendInvariant($"{_alternativeProcedure1!.Replace("\n", "")}{_br}"); //AltPmt
+                swissQrCodePayload.AppendInvariant($"{_alternativeProcedure1}{_br}"); //AltPmt
             if (!string.IsNullOrEmpty(_alternativeProcedure2))
-                swissQrCodePayload.AppendInvariant($"{_alternativeProcedure2!.Replace("\n", "")}{_br}"); //AltPmt
+                swissQrCodePayload.AppendInvariant($"{_alternativeProcedure2}{_br}"); //AltPmt
 
             string result = swissQrCodePayload.ToString();
 

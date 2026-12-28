@@ -149,4 +149,47 @@ public class WiFiTests
 
         generator.ToString().ShouldBe($"WIFI:T:WPA;S:\"0XA9B7F18CCE\";P:\"0X00105F0E6\";H:true;");
     }
+
+    [Theory]
+    [InlineData("ABC123\n")]
+    [InlineData("0xABC123\n")]
+    public void wifi_should_only_quote_complete_hex_strings(string value)
+    {
+        var generator = new PayloadGenerator.WiFi(value, value, PayloadGenerator.WiFi.Authentication.WPA);
+
+        generator.ToString().ShouldBe($"WIFI:T:WPA;S:{value};P:{value};;");
+    }
+
+    [Fact]
+    public void wifi_rejects_an_empty_ssid()
+    {
+        ArgumentException error = Should.Throw<ArgumentException>(() => new PayloadGenerator.WiFi("", "", PayloadGenerator.WiFi.Authentication.nopass));
+        error.ParamName.ShouldBe("ssid");
+    }
+
+    [Fact]
+    public void wifi_preserves_whitespace_in_the_ssid()
+    {
+        var generator = new PayloadGenerator.WiFi(" Network ", "", PayloadGenerator.WiFi.Authentication.nopass);
+        var result = new ZXing.Result(generator.ToString(), null, null, ZXing.BarcodeFormat.QR_CODE);
+        ZXing.Client.Result.ResultParser.parseResult(result).ShouldBeOfType<ZXing.Client.Result.WifiParsedResult>()
+            .Ssid.ShouldBe(" Network ");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.WiFi.Authentication.WEP)]
+    [InlineData(PayloadGenerator.WiFi.Authentication.WPA)]
+    [InlineData(PayloadGenerator.WiFi.Authentication.WPA2)]
+    public void wifi_rejects_an_empty_password_for_secured_networks(PayloadGenerator.WiFi.Authentication authentication)
+    {
+        ArgumentException error = Should.Throw<ArgumentException>(() => new PayloadGenerator.WiFi("Network", "", authentication));
+        error.ParamName.ShouldBe("password");
+    }
+
+    [Fact]
+    public void wifi_allows_an_empty_password_for_open_networks()
+    {
+        var generator = new PayloadGenerator.WiFi("Network", "", PayloadGenerator.WiFi.Authentication.nopass);
+        generator.ToString().ShouldBe("WIFI:T:nopass;S:Network;P:;;");
+    }
 }

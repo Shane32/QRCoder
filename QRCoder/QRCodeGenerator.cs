@@ -5,7 +5,7 @@ namespace QRCoder;
 /// <summary>
 /// Provides functionality to generate QR code data that can be used to create QR code images.
 /// </summary>
-public partial class QRCodeGenerator : IDisposable
+public partial class QRCodeGenerator
 {
     /// <summary>
     /// Initializes the QR code generator
@@ -73,7 +73,7 @@ public partial class QRCodeGenerator : IDisposable
     /// <exception cref="QRCoder.Exceptions.DataTooLongException">Thrown when the payload is too big to be encoded in a QR code.</exception>
     /// <returns>Returns the raw QR code data which can be used for rendering.</returns>
     public static QRCodeData GenerateQrCode(PayloadGenerator.Payload payload)
-        => GenerateQrCode(payload.ToString(), payload.EccLevel, false, false, payload.EciMode, payload.Version);
+        => GenerateQrCode(payload, ECCLevel.Default);
 
     /// <summary>
     /// Calculates the QR code data which than can be used in one of the rendering classes to generate a graphical representation.
@@ -88,6 +88,14 @@ public partial class QRCodeGenerator : IDisposable
             eccLevel = payload.EccLevel;
         else if (payload.EccLevel != ECCLevel.Default && eccLevel != payload.EccLevel)
             throw new ArgumentOutOfRangeException(nameof(eccLevel), $"The provided payload requires a ECC level of {eccLevel}.");
+
+        if (payload is PayloadGenerator.RussiaPaymentOrder paymentOrder)
+            return GenerateQrCode(paymentOrder.ToBytes(), eccLevel, paymentOrder.Version);
+
+        // Girocode declares its character set inside the payment payload.
+        if (payload is PayloadGenerator.Girocode girocode && girocode.EciMode == EciMode.Default)
+            return GenerateQrCode(girocode.ToBytes(), eccLevel, girocode.Version);
+
         return GenerateQrCode(payload.ToString(), eccLevel, false, false, payload.EciMode, payload.Version);
     }
 
@@ -238,9 +246,25 @@ public partial class QRCodeGenerator : IDisposable
     /// <exception cref="QRCoder.Exceptions.DataTooLongException">Thrown when the payload is too big to be encoded in a QR code.</exception>
     /// <returns>Returns the raw QR code data which can be used for rendering.</returns>
     public static QRCodeData GenerateQrCode(byte[] binaryData, ECCLevel eccLevel)
+        => GenerateQrCode(binaryData, eccLevel, requestedVersion: -1);
+
+    private static QRCodeData GenerateQrCode(byte[] binaryData, ECCLevel eccLevel, int requestedVersion)
     {
         eccLevel = ValidateECCLevel(eccLevel);
-        int version = CapacityTables.CalculateMinimumVersion(binaryData.Length, EncodingMode.Byte, eccLevel);
+        int version = requestedVersion;
+        if (version == -1)
+        {
+            version = CapacityTables.CalculateMinimumVersion(binaryData.Length, EncodingMode.Byte, eccLevel);
+        }
+        else
+        {
+            if (version is < 1 or > 40)
+                throw new ArgumentOutOfRangeException(nameof(requestedVersion), requestedVersion, "Requested version must be 1 to 40, or -1 for automatic sizing.");
+
+            int capacity = CapacityTables.GetCharacterCapacity(version, eccLevel, EncodingMode.Byte);
+            if (binaryData.Length > capacity)
+                throw new Exceptions.DataTooLongException(eccLevel.ToString(), EncodingMode.Byte.ToString(), version, capacity);
+        }
 
         ECCInfo eccInfo = CapacityTables.GetEccInfo(version, eccLevel);
         DataBuffer dataBuffer = CreateDataBuffer(eccInfo);
@@ -361,11 +385,7 @@ public partial class QRCodeGenerator : IDisposable
                     data.Bytes[position++] = dataBuffer.Bytes[(longBlockStart + block * longBlockLength + shortBlockLength) >>> 3];
             }
 
-#if HAS_SPAN
             Span<byte> remainder = stackalloc byte[32].Slice(0, eccInfo.ECCPerBlock);
-#else
-            byte[] remainder = new byte[eccInfo.ECCPerBlock];
-#endif
             int blockOffset = 0;
             int parityStride = blockCount * 8;
             for (int block = 0; block < blockCount; block++)
@@ -443,29 +463,17 @@ public partial class QRCodeGenerator : IDisposable
     /// <summary>
     /// Calculates a block's error correction codewords using in-place polynomial division.
     /// </summary>
-    internal static void CalculateECCWords(DataBuffer dataBuffer, int offset, int bitCount,
-#if HAS_SPAN
-        Span<byte> remainder)
-#else
-        byte[] remainder)
-#endif
+    internal static void CalculateECCWords(DataBuffer dataBuffer, int offset, int bitCount, Span<byte> remainder)
     {
         int eccWords = remainder.Length;
 
         // The table stores each degree's non-leading coefficients in descending order.
         // Start reading at the first coefficient of this degree.
-#if HAS_SPAN
-        ReadOnlySpan<byte> coefficients = _generatorPolynomialCoefficients.Slice(eccWords * (eccWords - 1) / 2, remainder.Length);
-        const int firstCoefficientIndex = 0;
+        ReadOnlySpan<byte> coefficients = _generatorPolynomialCoefficients.Slice(eccWords * (eccWords - 1) / 2, eccWords);
 
         remainder.Clear();
         Span<byte> shiftedRemainder = remainder.Slice(1);
-#else
-        byte[] coefficients = _generatorPolynomialCoefficients;
-        int firstCoefficientIndex = eccWords * (eccWords - 1) / 2;
 
-        Array.Clear(remainder, 0, eccWords);
-#endif
         Debug.Assert((offset & 7) == 0);
         int codewordOffset = offset >>> 3;
 
@@ -477,11 +485,7 @@ public partial class QRCodeGenerator : IDisposable
         {
             byte codeword = dataBuffer.Bytes[codewordOffset + j];
             byte leadingCoefficient = (byte)(codeword ^ remainder[0]);
-#if HAS_SPAN
             shiftedRemainder.CopyTo(remainder);
-#else
-            Array.Copy(remainder, 1, remainder, 0, eccWords - 1);
-#endif
             remainder[eccWords - 1] = 0;
             if (leadingCoefficient == 0)
                 continue;
@@ -489,7 +493,7 @@ public partial class QRCodeGenerator : IDisposable
             int leadingLog = GaloisField.GetAlphaExpFromIntVal(leadingCoefficient);
             for (int i = 0; i < remainder.Length; i++)
             {
-                int exponent = (coefficients[firstCoefficientIndex + i] + leadingLog) % 255;
+                int exponent = (coefficients[i] + leadingLog) % 255;
                 remainder[i] ^= GaloisField.GetIntValFromAlphaExp((byte)exponent);
             }
         }
@@ -614,22 +618,11 @@ public partial class QRCodeGenerator : IDisposable
     /// <param name="dataBuffer">The target DataBuffer to write to.</param>
     /// <param name="offset">The starting offset in the DataBuffer where bits will be written.</param>
     /// <returns>The index after the last bit written.</returns>
-    private static int CopyToDataBuffer(
-#if HAS_SPAN
-        ReadOnlySpan<byte> byteArray, // byte[] has an implicit cast to ReadOnlySpan<byte>
-#else
-        byte[] byteArray,
-#endif
-        DataBuffer dataBuffer,
-        int offset)
+    private static int CopyToDataBuffer(ReadOnlySpan<byte> byteArray, DataBuffer dataBuffer, int offset)
     {
         if ((offset & 7) == 0)
         {
-#if HAS_SPAN
             byteArray.CopyTo(dataBuffer.Bytes.AsSpan(offset >>> 3));
-#else
-            Array.Copy(byteArray, 0, dataBuffer.Bytes, offset >>> 3, byteArray.Length);
-#endif
             return offset + byteArray.Length * 8;
         }
 
@@ -639,12 +632,5 @@ public partial class QRCodeGenerator : IDisposable
             offset += 8;
         }
         return offset;
-    }
-
-    /// <inheritdoc cref="IDisposable.Dispose"/>
-    public virtual void Dispose()
-    {
-        // left for back-compat
-        GC.SuppressFinalize(this);
     }
 }

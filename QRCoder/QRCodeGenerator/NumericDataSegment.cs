@@ -49,7 +49,6 @@ public partial class QRCodeGenerator
         /// </summary>
         /// <param name="dataBuffer">The target DataBuffer to write to</param>
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// 
         /// <returns>The next index in the DataBuffer after the last bit written</returns>
         public override int WriteTo(DataBuffer dataBuffer, int version)
         {

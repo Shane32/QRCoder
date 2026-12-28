@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace QRCoder;
 
 public static partial class PayloadGenerator
@@ -9,34 +11,74 @@ public static partial class PayloadGenerator
     {
         private readonly BitcoinLikeCryptoCurrencyType _currencyType;
         private readonly string _address;
+        private readonly string? _cashAddressScheme;
         private readonly string? _label, _message;
-        private readonly double? _amount;
+        private readonly decimal? _amount;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="BitcoinLikeCryptoCurrencyAddress"/> class.
         /// Generates a Bitcoin-like cryptocurrency payment payload. QR Codes with this payload can open a payment app.
         /// </summary>
         /// <param name="currencyType">The type of Bitcoin-like cryptocurrency.</param>
-        /// <param name="address">The cryptocurrency address of the payment receiver.</param>
+        /// <param name="address">The cryptocurrency address of the payment receiver. Bitcoin Cash addresses can include the <c>bitcoincash:</c>, <c>bchtest:</c>, or <c>bchreg:</c> prefix.</param>
         /// <param name="amount">The amount of coins to transfer.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>           
-        public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label = null, string? message = null)
+        /// <exception cref="ArgumentException">Thrown when a Bitcoin Cash address in CashAddr format mixes uppercase and lowercase letters.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative or positive but too small to round to one atomic unit.</exception>
+        /// <exception cref="OverflowException">Thrown when the amount is nonfinite or outside the decimal range.</exception>
+        [Obsolete("Use the constructor that takes a decimal amount.")]
+        [OverloadResolutionPriority(-1)]
+        public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label, string? message)
+            : this(currencyType, address, amount?.ToLegacyDecimal(), label, message) { }
+
+        /// <summary>
+        /// Creates a payment payload with a decimal amount in coins.
+        /// </summary>
+        /// <param name="currencyType">The cryptocurrency.</param>
+        /// <param name="address">The recipient's address.</param>
+        /// <param name="amount">An optional, nonnegative amount in coins. The payload rounds it to eight decimal places.</param>
+        /// <param name="label">A reference label.</param>
+        /// <param name="message">A reference text or message.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative or positive but too small to round to one atomic unit.</exception>
+        public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, decimal? amount = null, string? label = null, string? message = null)
         {
-            _currencyType = currencyType;
-            _address = address;
-
-            if (!string.IsNullOrEmpty(label))
-            {
-                _label = Uri.EscapeDataString(label);
-            }
-
-            if (!string.IsNullOrEmpty(message))
-            {
-                _message = Uri.EscapeDataString(message);
-            }
+            if (amount is < 0 or (> 0 and < 0.000000005m))
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative and, if positive, round to at least one atomic unit.");
 
             _amount = amount;
+            _currencyType = currencyType;
+            _address = currencyType == BitcoinLikeCryptoCurrencyType.BitcoinCash && address is not null
+                ? NormalizeBitcoinCashAddress(address, out _cashAddressScheme)
+                : address!;
+
+            _label = string.IsNullOrEmpty(label) ? null : Uri.EscapeDataString(label);
+            _message = string.IsNullOrEmpty(message) ? null : Uri.EscapeDataString(message);
+        }
+
+        private static string NormalizeBitcoinCashAddress(string address, out string scheme)
+        {
+            const string mainnetScheme = "bitcoincash";
+            int separatorIndex = address.IndexOf(':');
+            string prefix = separatorIndex < 0 ? string.Empty : address.Substring(0, separatorIndex).ToLowerInvariant();
+            bool hasNetworkPrefix = prefix is mainnetScheme or "bchtest" or "bchreg";
+            string body = hasNetworkPrefix ? address.Substring(separatorIndex + 1) : address;
+            scheme = hasNetworkPrefix ? prefix : mainnetScheme;
+
+            // CashAddr has fixed lengths for each hash size and uses a Base32 alphabet.
+            // Preserve the original casing of legacy Base58 addresses.
+            const string cashAddrAlphabet = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+            if (body.Length is not (42 or 48 or 55 or 61 or 74 or 87 or 100 or 112) ||
+                !body.All(c => c <= '\x7f' && cashAddrAlphabet.Contains(char.ToLowerInvariant(c))))
+            {
+                return body;
+            }
+
+            // An explicit CashAddr prefix must use the same case as its body.
+            if (address.Any(char.IsLower) && address.Any(char.IsUpper))
+                throw new ArgumentException("A CashAddr address cannot mix uppercase and lowercase letters.", nameof(address));
+
+            return body.ToLowerInvariant();
         }
 
         /// <summary>
@@ -61,7 +103,10 @@ public static partial class PayloadGenerator
                     .ToArray())}";
             }
 
-            return $"{Enum.GetName(typeof(BitcoinLikeCryptoCurrencyType), _currencyType)!.ToLowerInvariant()}:{_address}{query}";
+#pragma warning disable CA2263 // Generic Enum.GetName is unavailable on legacy targets.
+            string scheme = _cashAddressScheme ?? Enum.GetName(typeof(BitcoinLikeCryptoCurrencyType), _currencyType)!.ToLowerInvariant();
+#pragma warning restore CA2263
+            return $"{scheme}:{_address}{query}";
         }
 
         /// <summary>

@@ -1,4 +1,3 @@
-#if !NETSTANDARD1_3
 using System.Drawing;
 using System.Text;
 using static QRCoder.QRCodeGenerator;
@@ -8,14 +7,8 @@ namespace QRCoder;
 /// <summary>
 /// Represents a QR code generator that outputs QR codes as PostScript code.
 /// </summary>
-public class PostscriptQRCode : AbstractQRCode, IDisposable
+public class PostscriptQRCode : AbstractQRCode
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PostscriptQRCode"/> class.
-    /// Constructor without parameters to be used in COM objects connections.
-    /// </summary>
-    public PostscriptQRCode() { }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="PostscriptQRCode"/> class with the specified <see cref="QRCodeData"/>.
     /// </summary>
@@ -45,7 +38,8 @@ public class PostscriptQRCode : AbstractQRCode, IDisposable
     /// <returns>Returns the QR code graphic as a PostScript string.</returns>
     public string GetGraphic(int pointsPerModule, Color darkColor, Color lightColor, bool drawQuietZones = true, bool epsFormat = false)
     {
-        var viewBox = new Size(pointsPerModule * QrCodeData.ModuleMatrix.Count, pointsPerModule * QrCodeData.ModuleMatrix.Count);
+        int edgeSize = pointsPerModule * (QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : 8));
+        var viewBox = new Size(edgeSize, edgeSize);
         return GetGraphic(viewBox, darkColor, lightColor, drawQuietZones, epsFormat);
     }
 
@@ -60,7 +54,8 @@ public class PostscriptQRCode : AbstractQRCode, IDisposable
     /// <returns>Returns the QR code graphic as a PostScript string.</returns>
     public string GetGraphic(int pointsPerModule, string darkColorHex, string lightColorHex, bool drawQuietZones = true, bool epsFormat = false)
     {
-        var viewBox = new Size(pointsPerModule * QrCodeData.ModuleMatrix.Count, pointsPerModule * QrCodeData.ModuleMatrix.Count);
+        int edgeSize = pointsPerModule * (QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : 8));
+        var viewBox = new Size(edgeSize, edgeSize);
         return GetGraphic(viewBox, darkColorHex, lightColorHex, drawQuietZones, epsFormat);
     }
 
@@ -306,10 +301,8 @@ public static class PostscriptQRCodeHelper
     /// <returns>Returns the QR code graphic as a PostScript string.</returns>
     public static string GetQRCode(string plainText, int pointsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true, bool epsFormat = false)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-        using var qrCode = new PostscriptQRCode(qrCodeData);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new PostscriptQRCode(qrCodeData);
         return qrCode.GetGraphic(pointsPerModule, darkColorHex, lightColorHex, drawQuietZones, epsFormat);
     }
 }
-#endif

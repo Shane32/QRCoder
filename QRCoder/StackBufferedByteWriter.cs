@@ -1,4 +1,4 @@
-#if HAS_SPAN
+#if !NETSTANDARD2_0
 using System.Diagnostics;
 
 namespace QRCoder;

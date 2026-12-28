@@ -1,6 +1,4 @@
-#if HAS_SPAN
 using System.Buffers;
-#endif
 
 namespace QRCoder;
 
@@ -54,7 +52,6 @@ public partial class QRCodeGenerator
         /// </summary>
         /// <param name="dataBuffer">The target DataBuffer to write to</param>
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// 
         /// <returns>The next index in the DataBuffer after the last bit written</returns>
         public override int WriteTo(DataBuffer dataBuffer, int version)
         {
@@ -72,7 +69,7 @@ public partial class QRCodeGenerator
             if (_includeUtf8BOM)
                 index = dataBuffer.WriteBits(index, 0xEFBBBF, 24);
 
-#if HAS_SPAN
+#if !NETSTANDARD2_0
             const int maxStackBytes = 512;
             byte[]? rented = null;
             Span<byte> bytes = (_byteCount <= maxStackBytes

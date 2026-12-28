@@ -48,4 +48,14 @@ public class WhatsAppMessageTests
             .ToString()
             .ShouldBe("https://wa.me/491601234567?text=This%20is%20a%20sample%20message%20with%20Umlauts%3A%20%C3%84%2C%C3%B6%2C%20%C3%BC%20and%20%C3%9F.");
     }
+
+    [Theory]
+    [InlineData(" +49(160)1234567")]
+    [InlineData("(00 49) 160-1234 567")]
+    public void whatsapp_should_remove_formatting_before_checking_the_prefix(string number)
+    {
+        var generator = new PayloadGenerator.WhatsAppMessage(number, "Hello");
+
+        generator.ToString().ShouldBe("https://wa.me/491601234567?text=Hello");
+    }
 }

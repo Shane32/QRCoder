@@ -1,9 +1,57 @@
+using ZXing.Common;
 using static QRCoder.QRCodeGenerator;
+using QrDecoder = ZXing.QrCode.Internal.Decoder;
 
 namespace QRCoderTests.PayloadGeneratorTests;
 
 public class GirocodeTests
 {
+    [Fact]
+    public void girocode_should_enforce_the_symbol_capacity_in_bytes()
+    {
+        const string iban = "DE33100205000001194700";
+        const string bic = "BFSWDE33BER";
+        string name = new string('A', 70);
+        string remittance = new string('B', 140);
+
+        var maximum = new PayloadGenerator.Girocode(iban, bic, name, 999999999.99m,
+            remittanceInformation: remittance, purposeOfCreditTransfer: "GDDS", messageToGirocodeUser: new string('C', 48));
+        QRCodeData symbol = QRCodeGenerator.GenerateQrCode(maximum);
+        symbol.Version.ShouldBe(13);
+
+        var oversized = new PayloadGenerator.Girocode(iban, bic, name, 999999999.99m,
+            remittanceInformation: remittance, purposeOfCreditTransfer: "GDDS",
+            messageToGirocodeUser: new string('C', 47) + "\u00E9", encoding: PayloadGenerator.Girocode.GirocodeEncoding.UTF_8);
+        Should.Throw<PayloadGenerator.Girocode.GirocodeException>(() => QRCodeGenerator.GenerateQrCode(oversized))
+            .Message.ShouldBe("A Girocode must not exceed 331 bytes.");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void girocode_should_require_the_beneficiary_name(string name)
+    {
+        Should.Throw<PayloadGenerator.Girocode.GirocodeException>(() =>
+            new PayloadGenerator.Girocode("DE33100205000001194700", "BFSWDE33BER", name))
+            .Message.ShouldBe("The payee name is required.");
+    }
+
+    [Theory]
+    [InlineData("name", "Payee\nName")]
+    [InlineData("purposeOfCreditTransfer", "A\rB")]
+    [InlineData("remittanceInformation", "Invoice\r\n12")]
+    [InlineData("messageToGirocodeUser", "Thank you\n")]
+    public void girocode_generator_should_reject_line_breaks(string field, string value)
+    {
+        PayloadGenerator.Girocode.GirocodeException exception = Should.Throw<PayloadGenerator.Girocode.GirocodeException>(() => new PayloadGenerator.Girocode(
+            "DE33100205000001194700", "BFSWDE33BER", field == "name" ? value : "Payee", 10m,
+            remittanceInformation: field == "remittanceInformation" ? value : string.Empty,
+            purposeOfCreditTransfer: field == "purposeOfCreditTransfer" ? value : string.Empty,
+            messageToGirocodeUser: field == "messageToGirocodeUser" ? value : string.Empty));
+
+        exception.Message.ShouldContain(field);
+    }
+
     [Fact]
     public void girocode_generator_can_generate_payload_minimal()
     {
@@ -17,6 +65,29 @@ public class GirocodeTests
         generator
             .ToString()
             .ShouldBe("BCD\n001\n2\nSCT\nBFSWDE33BER\nWikimedia Fördergesellschaft\nDE33100205000001194700\nEUR10.00");
+    }
+
+    [Theory]
+    [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.UTF_8, "utf-8", "1", "Café")]
+    [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_1, "iso-8859-1", "2", "Café")]
+    [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_2, "iso-8859-2", "3", "Łódź")]
+    public void girocode_qr_bytes_should_match_declared_character_set(
+        PayloadGenerator.Girocode.GirocodeEncoding encoding, string encodingName, string characterSet, string name)
+    {
+#if !NETFRAMEWORK
+        if (encoding == PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_2)
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+#endif
+        const string iban = "DE33100205000001194700";
+        const string bic = "BFSWDE33BER";
+        var payment = new PayloadGenerator.Girocode(iban, bic, name, 10m, encoding: encoding);
+        byte[] expected = Encoding.GetEncoding(encodingName).GetBytes($"BCD\n001\n{characterSet}\nSCT\n{bic}\n{name}\n{iban}\nEUR10.00");
+
+        QRCodeData qrCode = GenerateQrCode(payment);
+        DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qrCode), null);
+
+        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(expected);
+        decoded.ECLevel.ShouldBe("M");
     }
 
     [Fact]
@@ -404,11 +475,13 @@ public class GirocodeTests
             .ShouldBe("BCD\n002\n1\nSCT\nINGBNL2A\na name\nNL86INGB0002445588\nEUR1337.99\n\n\nsome info");
     }
 
-    [Fact]
-    public void girocode_generator_version2_with_invalid_bic_should_throw_exception()
+    [Theory]
+    [InlineData("INVALID")]
+    [InlineData("INGBNL2A\n")]
+    [InlineData("INGBN12A")]
+    public void girocode_generator_version2_with_invalid_bic_should_throw_exception(string bic)
     {
         string iban = "NL86INGB0002445588";
-        string bic = "INVALID";
         string name = "a name";
         string remittanceInformation = "some info";
         decimal amount = 1337.99m;
@@ -425,6 +498,16 @@ public class GirocodeTests
         Assert.NotNull(exception);
         Assert.IsType<PayloadGenerator.Girocode.GirocodeException>(exception);
         exception.Message.ShouldBe("The BIC entered isn't valid.");
+    }
+
+    [Theory]
+    [InlineData("AB12DE3F")]
+    [InlineData("AB12DE3FX9Z")]
+    public void girocode_generator_accepts_an_alphanumeric_bic_prefix(string bic)
+    {
+        var payload = new PayloadGenerator.Girocode("DE33100205000001194700", bic, "Payee", 10m);
+
+        payload.ToString().Split('\n')[4].ShouldBe(bic);
     }
 
     [Fact]

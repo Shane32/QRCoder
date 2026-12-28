@@ -10,6 +10,13 @@ public static partial class PayloadGenerator
         private readonly string _subject, _start, _end;
         private readonly string? _description, _location;
         private readonly EventEncoding _encoding;
+        private readonly bool _allDayEvent;
+
+        /// <summary>
+        /// Gets the ECI mode. Complete iCalendar streams use UTF-8.
+        /// </summary>
+        public override QRCodeGenerator.EciMode EciMode
+            => _encoding == EventEncoding.iCalComplete ? QRCodeGenerator.EciMode.Utf8 : base.EciMode;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="CalendarEvent"/> class.
@@ -17,11 +24,11 @@ public static partial class PayloadGenerator
         /// <param name="subject">Subject/title of the calendar event.</param>
         /// <param name="description">Description of the event.</param>
         /// <param name="location">Location (latitude:longitude or address) of the event.</param>
-        /// <param name="start">Start time (including UTC offset) of the event.</param>
-        /// <param name="end">End time (including UTC offset) of the event.</param>
+        /// <param name="start">Start time (including UTC offset) of the event. For a full day event, its date is used as given, without converting it to UTC.</param>
+        /// <param name="end">End time (including UTC offset) of the event. For a full day event, its date is used as given, without converting it to UTC.</param>
         /// <param name="allDayEvent">Indicates if it is a full day event.</param>
         /// <param name="encoding">Type of encoding (universal or iCal).</param>
-        public CalendarEvent(string subject, string? description, string? location, DateTimeOffset start, DateTimeOffset end, bool allDayEvent, EventEncoding encoding = EventEncoding.Universal) : this(subject, description, location, start.UtcDateTime, end.UtcDateTime, allDayEvent, encoding)
+        public CalendarEvent(string subject, string? description, string? location, DateTimeOffset start, DateTimeOffset end, bool allDayEvent, EventEncoding encoding = EventEncoding.Universal) : this(subject, description, location, allDayEvent ? start.DateTime : start.UtcDateTime, allDayEvent ? end.DateTime : end.UtcDateTime, allDayEvent, encoding)
         {
         }
 
@@ -41,15 +48,22 @@ public static partial class PayloadGenerator
             _description = description == null ? null : EscapeText(description);
             _location = location == null ? null : EscapeText(location);
             _encoding = encoding;
+            _allDayEvent = allDayEvent;
             string dtFormatStart = "yyyyMMdd", dtFormatEnd = "yyyyMMdd";
             if (!allDayEvent)
             {
+                if ((start.Kind == DateTimeKind.Utc) != (end.Kind == DateTimeKind.Utc))
+                    throw new ArgumentException("The event start and end must both use UTC or both use floating time.", nameof(end));
+
                 dtFormatStart = dtFormatEnd = "yyyyMMddTHHmmss";
                 if (start.Kind == DateTimeKind.Utc)
                     dtFormatStart = "yyyyMMddTHHmmssZ";
                 if (end.Kind == DateTimeKind.Utc)
                     dtFormatEnd = "yyyyMMddTHHmmssZ";
             }
+            if ((allDayEvent ? end.Date : end) < (allDayEvent ? start.Date : start))
+                throw new ArgumentException("The event end cannot precede the start.", nameof(end));
+
             _start = start.ToString(dtFormatStart, CultureInfo.InvariantCulture);
             _end = end.ToString(dtFormatEnd, CultureInfo.InvariantCulture);
         }
@@ -75,18 +89,53 @@ public static partial class PayloadGenerator
         /// <returns>A string representation of the calendar event in the VEVENT format.</returns>
         public override string ToString()
         {
-            string vEvent = $"BEGIN:VEVENT{Environment.NewLine}";
-            vEvent += $"SUMMARY:{_subject}{Environment.NewLine}";
-            vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}{Environment.NewLine}" : "";
-            vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}{Environment.NewLine}" : "";
-            vEvent += $"DTSTART:{_start}{Environment.NewLine}";
-            vEvent += $"DTEND:{_end}{Environment.NewLine}";
+            string vEvent = "BEGIN:VEVENT\r\n";
+            vEvent += $"SUMMARY:{_subject}\r\n";
+            vEvent += !string.IsNullOrEmpty(_description) ? $"DESCRIPTION:{_description}\r\n" : "";
+            vEvent += !string.IsNullOrEmpty(_location) ? $"LOCATION:{_location}\r\n" : "";
+            string dateValue = _allDayEvent ? ";VALUE=DATE" : string.Empty;
+            vEvent += $"DTSTART{dateValue}:{_start}\r\n";
+            if (_end != _start)
+                vEvent += $"DTEND{dateValue}:{_end}\r\n";
             vEvent += "END:VEVENT";
 
             if (_encoding == EventEncoding.iCalComplete)
-                vEvent = $@"BEGIN:VCALENDAR{Environment.NewLine}VERSION:2.0{Environment.NewLine}{vEvent}{Environment.NewLine}END:VCALENDAR";
+                vEvent = $"BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{vEvent}\r\nEND:VCALENDAR\r\n";
 
-            return vEvent;
+            return _encoding == EventEncoding.iCalComplete ? FoldContentLines(vEvent) : vEvent;
+        }
+
+        private static string FoldContentLines(string content)
+        {
+            const int maxLineOctets = 75;
+            StringBuilder? folded = null;
+            int segmentStart = 0;
+            int lineOctets = 0;
+            for (int index = 0; index < content.Length;)
+            {
+                char character = content[index];
+                if (character == '\r' || character == '\n')
+                {
+                    lineOctets = 0;
+                    index++;
+                    continue;
+                }
+
+                bool surrogatePair = index + 1 < content.Length && char.IsSurrogatePair(content, index);
+                int octets = surrogatePair ? 4 : character < '\u0080' ? 1 : character < '\u0800' ? 2 : 3;
+                if (lineOctets + octets > maxLineOctets)
+                {
+                    folded ??= new StringBuilder(content.Length);
+                    folded.Append(content, segmentStart, index - segmentStart).Append("\r\n ");
+                    segmentStart = index;
+                    lineOctets = 1; // The continuation space occupies one octet.
+                }
+
+                lineOctets += octets;
+                index += surrogatePair ? 2 : 1;
+            }
+
+            return folded == null ? content : folded.Append(content, segmentStart, content.Length - segmentStart).ToString();
         }
 
         /// <summary>

@@ -11,6 +11,7 @@ QRCoder is a simple C# library originally created by [Raffael Herrmann](https://
 - 📚 [Documentation & Wiki](https://github.com/Shane32/QRCoder/wiki)
 - 📋 [Release notes / Changelog](https://github.com/Shane32/QRCoder/releases)
 - 🚀 [Upcoming features](https://github.com/Shane32/QRCoder/milestones)
+- 🔄 [Migration guide for v2](https://github.com/Shane32/QRCoder/blob/master/docs/migrations/migration2.md)
 
 ## ✨ Features
 
@@ -19,7 +20,7 @@ QRCoder is a simple C# library originally created by [Raffael Herrmann](https://
 - 🎨 **Multiple output formats** - PNG, SVG, PDF, ASCII, Bitmap, PostScript, and more
 - 📱 **23+ payload generators** - WiFi, vCard, URLs, payments, and many more
 - 🔧 **Highly configurable** - Error correction levels, custom colors, logos, and styling
-- 🌐 **Cross-platform** - Supports .NET 5+, .NET Framework 3.5+, .NET Core 1.0+, and .NET Standard 1.3+
+- 🌐 **Cross-platform** - Supports .NET Standard 2.0+ and any compatible frameworks
 - 📦 **Micro QR codes** - Smaller QR codes for space-constrained applications
 
 ## 📦 Installation
@@ -41,8 +42,8 @@ using QRCoder;
 byte[] qrCodeImage = PngByteQRCodeHelper.GetQRCode("Hello World", QRCodeGenerator.ECCLevel.Q, 20);
 
 // Generate a scalable black and white SVG QR code
-using var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
-using var svgRenderer = new SvgQRCode(qrCodeData);
+var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
+var svgRenderer = new SvgQRCode(qrCodeData);
 string svg = svgRenderer.GetGraphic();
 ```
 
@@ -61,13 +62,13 @@ using QRCoder;
 var bookmarkPayload = new PayloadGenerator.Bookmark("https://github.com/Shane32/QRCoder", "QRCoder Repository");
 
 // Generate the QR code data from the payload
-using var qrCodeData = QRCodeGenerator.GenerateQrCode(bookmarkPayload);
+var qrCodeData = QRCodeGenerator.GenerateQrCode(bookmarkPayload);
 
 // Or override the ECC level
-using var qrCodeData2 = QRCodeGenerator.GenerateQrCode(bookmarkPayload, QRCodeGenerator.ECCLevel.H);
+var qrCodeData2 = QRCodeGenerator.GenerateQrCode(bookmarkPayload, QRCodeGenerator.ECCLevel.H);
 
 // Render the QR code
-using var pngRenderer = new PngByteQRCode(qrCodeData);
+var pngRenderer = new PngByteQRCode(qrCodeData);
 byte[] qrCodeImage = pngRenderer.GetGraphic(20);
 ```
 
@@ -110,8 +111,8 @@ QRCoder provides multiple renderers for different output formats and use cases. 
 |----------|---------------|----------|---------------|
 | [**PngByteQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#25-pngbyteqrcode-renderer-in-detail) | PNG byte array | — | `new PngByteQRCode(data).GetGraphic(20)` |
 | [**SvgQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#26-svgqrcode-renderer-in-detail) | SVG string | — | `new SvgQRCode(data).GetGraphic(20)` |
-| [**QRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#21-qrcode-renderer-in-detail) | System.Drawing.Bitmap | Windows¹ | `new QRCode(data).GetGraphic(20)` |
-| [**ArtQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#211-artqrcode-renderer-in-detail) | Artistic bitmap with custom images | Windows¹ | `new ArtQRCode(data).GetGraphic(20)` |
+| [**BitmapQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#21-qrcode-renderer-in-detail) | System.Drawing.Bitmap | SystemDrawing¹ | `new BitmapQRCode(data).GetGraphic(20)` |
+| [**ArtQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#211-artqrcode-renderer-in-detail) | Artistic bitmap with custom images | SystemDrawing¹ | `new ArtQRCode(data).GetGraphic(20)` |
 | [**AsciiQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#22-asciiqrcode-renderer-in-detail) | ASCII art string | — | `new AsciiQRCode(data).GetGraphic(1)` or `new AsciiQRCode(data).GetGraphicSmall()` |
 | [**Base64QRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#23-base64qrcode-renderer-in-detail) | Base64 encoded image | — | `new Base64QRCode(data).GetGraphic(20)` |
 | [**BitmapByteQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#24-bitmapbyteqrcode-renderer-in-detail) | BMP byte array | — | `new BitmapByteQRCode(data).GetGraphic(20)` |
@@ -121,7 +122,8 @@ QRCoder provides multiple renderers for different output formats and use cases. 
 | [**UnityQRCode**](https://github.com/Shane32/QRCoder/wiki/Advanced-usage---QR-Code-renderers#27-unityqrcode-renderer-in-detail) | Unity Texture2D | Unity³ | `new UnityQRCode(data).GetGraphic(20)` |
 
 **Notes:**
-- ¹ Requires Windows or System.Drawing.Common package (uses GDI+)
+
+- ¹ Requires the [QRCoder.SystemDrawing](https://www.nuget.org/packages/QRCoder.SystemDrawing) package (Windows or System.Drawing.Common, uses GDI+). Import the namespace with `using QRCoder.SystemDrawing;`.
 - ² Requires the [QRCoder.Xaml](https://www.nuget.org/packages/QRCoder.Xaml) package
 - ³ Requires the [QRCoder.Unity](https://www.nuget.org/packages/QRCoder.Unity) package
 
@@ -139,8 +141,8 @@ QRCoder supports Micro QR codes, which are smaller versions of standard QR codes
 using QRCoder;
 
 // Generate a Micro QR code (versions M1-M4, represented as -1 to -4)
-using var qrCodeData = QRCodeGenerator.GenerateMicroQrCode("Hello", QRCodeGenerator.ECCLevel.L, requestedVersion: -2);
-using var qrCode = new PngByteQRCode(qrCodeData);
+var qrCodeData = QRCodeGenerator.GenerateMicroQrCode("Hello", QRCodeGenerator.ECCLevel.L, requestedVersion: -2);
+var qrCode = new PngByteQRCode(qrCodeData);
 byte[] qrCodeImage = qrCode.GetGraphic(20);
 ```
 
@@ -156,7 +158,7 @@ You can access the `ModuleMatrix` directly to read or manipulate the QR code dat
 using QRCoder;
 
 // Generate QR code data
-using var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
+var qrCodeData = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.Q);
 
 // Access the module matrix
 var moduleMatrix = qrCodeData.ModuleMatrix;
@@ -177,12 +179,12 @@ for (int y = 0; y < size; y++)
 
 ## ⚠️ Troubleshooting
 
-### System.Drawing.Common Warnings (QRCode and ArtQRCode renderers)
+### System.Drawing.Common Warnings (BitmapQRCode and ArtQRCode renderers)
 
-The `QRCode` and `ArtQRCode` renderers depend on `System.Drawing.Common`, which Microsoft has [removed cross-platform support for in .NET 6+](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/6.0/system-drawing-common-windows-only). You may encounter one of the following build or runtime errors:
+The `BitmapQRCode` and `ArtQRCode` renderers depend on `System.Drawing.Common`, which Microsoft has [removed cross-platform support for in .NET 6+](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/6.0/system-drawing-common-windows-only). You may encounter one of the following build or runtime errors:
 
 ```
-CA1416: This call site is reachable on all platforms. 'QRCode.QRCode(QRCodeData)' is only supported on: 'windows'
+CA1416: This call site is reachable on all platforms. 'BitmapQRCode.BitmapQRCode(QRCodeData)' is only supported on: 'windows'
 
 System.TypeInitializationException: The type initializer for 'Gdip' threw an exception.
 
@@ -209,8 +211,6 @@ using System.Text;
 // Register the code pages encoding provider
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 ```
-
-Note that the `RussiaPaymentOrder` payload generator already includes this registration internally, so no additional setup is required when using that class.
 
 ## 🚀 CI Builds
 

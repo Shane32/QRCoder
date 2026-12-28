@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - develop
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,9 +23,7 @@ jobs:
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: |
-          2.1.x
           3.1.x
-          5.0.x
           6.0.x
           8.0.x
           10.0.x

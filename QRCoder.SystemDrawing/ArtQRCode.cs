@@ -1,28 +1,18 @@
-#if SYSTEM_DRAWING
-
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using static QRCoder.ArtQRCode;
 using static QRCoder.QRCodeGenerator;
+using static QRCoder.SystemDrawing.ArtQRCode;
 using Rectangle = System.Drawing.Rectangle;
 
 // pull request raised to extend library used. 
-namespace QRCoder;
+namespace QRCoder.SystemDrawing;
 
 /// <summary>
 /// Represents an art-style QR code generator that provides functionality to render QR codes with dots as modules.
 /// </summary>
-#if NET6_0_OR_GREATER
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-#endif
-public class ArtQRCode : AbstractQRCode, IDisposable
+public class ArtQRCode : AbstractQRCode
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ArtQRCode"/> class.
-    /// Constructor without params to be used in COM Objects connections
-    /// </summary>
-    public ArtQRCode() { }
-
     /// <summary>
     /// Initializes a new instance of the <see cref="ArtQRCode"/> class with the specified <see cref="QRCodeData"/>.
     /// </summary>
@@ -271,9 +261,7 @@ public class ArtQRCode : AbstractQRCode, IDisposable
 /// <summary>
 /// Provides static methods for creating art-style QR codes.
 /// </summary>
-#if NET6_0_OR_GREATER
 [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-#endif
 public static class ArtQRCodeHelper
 {
     /// <summary>
@@ -301,11 +289,8 @@ public static class ArtQRCodeHelper
                                    bool drawQuietZones = true, QuietZoneStyle quietZoneRenderingStyle = QuietZoneStyle.Flat,
                                    BackgroundImageStyle backgroundImageStyle = BackgroundImageStyle.DataAreaOnly, Bitmap? finderPatternImage = null)
     {
-        using var qrGenerator = new QRCodeGenerator();
-        using QRCodeData qrCodeData = qrGenerator.CreateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-        using var qrCode = new ArtQRCode(qrCodeData);
+        QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new ArtQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColor, lightColor, backgroundColor, backgroundImage, pixelSizeFactor, drawQuietZones, quietZoneRenderingStyle, backgroundImageStyle, finderPatternImage);
     }
 }
-
-#endif

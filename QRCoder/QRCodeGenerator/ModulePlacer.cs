@@ -156,12 +156,8 @@ public partial class QRCodeGenerator
             // Temporary ModuleMatrix object to test different mask patterns without altering the original.
             using var copy = new ModuleMatrix(size);
 
-#if HAS_SPAN
             Debug.Assert(size <= 177, "Standard QR codes have at most 177 columns.");
-            Span<int> columnState = stackalloc int[256].Slice(0, size);
-#else
-            int[] columnState = new int[size];
-#endif
+            Span<int> columnState = stackalloc int[256];
 
             for (int maskPattern = 0; maskPattern < MaskPattern.Patterns.Length; maskPattern++)
             {

@@ -6,6 +6,50 @@ namespace QRCoderTests.PayloadGeneratorTests;
 
 public class SwissQrCodeTests
 {
+    [Theory]
+    [InlineData("CH840900000008576660", "A Swiss QR-bill IBAN must contain 21 characters.")]
+    [InlineData("CH4431999123000889012", "This IBAN contains a QR-IID. Pass IbanType.QrIban.")]
+    public void swissqrcode_generator_rejects_invalid_ordinary_iban(string iban, string message)
+    {
+        Should.Throw<PayloadGenerator.SwissQrCode.Iban.SwissQrCodeIbanException>(() =>
+            new PayloadGenerator.SwissQrCode.Iban(iban, PayloadGenerator.SwissQrCode.Iban.IbanType.Iban))
+            .Message.ShouldBe(message);
+    }
+
+    [Theory]
+    [InlineData("\u010Cran \u20AC", true)]
+    [InlineData("Invoice \U0001F680", false)]
+    public void swissqrcode_generator_enforces_the_additional_text_character_set(string value, bool valid)
+    {
+        if (valid)
+        {
+            var additionalInformation = new PayloadGenerator.SwissQrCode.AdditionalInformation(value, value);
+            additionalInformation.UnstructureMessage.ShouldBe(value);
+            additionalInformation.BillInformation.ShouldBe(value);
+        }
+        else
+        {
+            Should.Throw<SwissQrCodeAdditionalInformationException>(() =>
+                new PayloadGenerator.SwissQrCode.AdditionalInformation(unstructuredMessage: value));
+            Should.Throw<SwissQrCodeAdditionalInformationException>(() =>
+                new PayloadGenerator.SwissQrCode.AdditionalInformation(billInformation: value));
+        }
+    }
+
+    [Theory]
+    [InlineData(ReferenceType.QRR, null, ReferenceTextType.QrReference)]
+    [InlineData(ReferenceType.SCOR, "", ReferenceTextType.CreditorReferenceIso11649)]
+    [InlineData(ReferenceType.QRR, "000000000000000000000000000", ReferenceTextType.QrReference)]
+    [InlineData(ReferenceType.QRR, "RF18539007547034", ReferenceTextType.CreditorReferenceIso11649)]
+    [InlineData(ReferenceType.SCOR, "990005000000000320071012303", ReferenceTextType.QrReference)]
+    [InlineData(ReferenceType.SCOR, "invalid", ReferenceTextType.CreditorReferenceIso11649)]
+    [InlineData(ReferenceType.SCOR, "RF18539007547035", ReferenceTextType.CreditorReferenceIso11649)]
+    public void swissqrcode_generator_rejects_invalid_structured_references(ReferenceType type, string? value, ReferenceTextType textType)
+    {
+        Should.Throw<SwissQrCodeReferenceException>(() =>
+            new PayloadGenerator.SwissQrCode.Reference(type, value, textType));
+    }
+
     [Fact]
     public void swissqrcode_generator_should_throw_reference_not_allowed()
     {
@@ -43,16 +87,26 @@ public class SwissQrCodeTests
     }
 
 
-    [Fact]
-    public void swissqrcode_generator_should_throw_qrr_ref_wrong_char()
+    [Theory]
+    [InlineData("99000ABCDF5000032007101230")]
+    [InlineData("99000500000000032007101230\n")]
+    public void swissqrcode_generator_should_throw_qrr_ref_wrong_char(string reference)
     {
         ReferenceType refType = ReferenceType.QRR;
-        string reference = "99000ABCDF5000032007101230";
         ReferenceTextType refTextType = ReferenceTextType.QrReference;
 
         SwissQrCodeReferenceException exception = Should.Throw<SwissQrCodeReferenceException>(() => new PayloadGenerator.SwissQrCode.Reference(refType, reference, refTextType));
 
         exception.Message.ShouldBe("QR-reference must exist out of digits only.");
+    }
+
+    [Fact]
+    public void swissqrcode_generator_should_throw_qrr_ref_too_short()
+    {
+        SwissQrCodeReferenceException exception = Should.Throw<SwissQrCodeReferenceException>(() =>
+            new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR, "00", ReferenceTextType.QrReference));
+
+        exception.Message.ShouldBe("QR-references must be 27 digits long.");
     }
 
 
@@ -72,7 +126,7 @@ public class SwissQrCodeTests
     [Fact]
     public void swissqrcode_generator_should_throw_iso11649_ref_too_long()
     {
-        ReferenceType refType = ReferenceType.QRR;
+        ReferenceType refType = ReferenceType.SCOR;
         string reference = "99000500000000032007101230312346545743982162138462089364";
         ReferenceTextType refTextType = ReferenceTextType.CreditorReferenceIso11649;
 
@@ -213,6 +267,34 @@ public class SwissQrCodeTests
             .ShouldBe("S\r\nJohn Doe\r\nParlamentsgebäude\r\n1\r\n3003\r\nBern\r\nCH\r\n");
     }
 
+    [Theory]
+    [InlineData("Jean\u00A0Luc")]
+    [InlineData("Jean\u00ADLuc")]
+    public void swissqrcode_generator_should_allow_latin1_supplement_in_contact(string name)
+    {
+        var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, "3003", "Bern", "CH");
+
+        contact.ToString().ShouldContain(name);
+    }
+
+    // Inclusive ranges accepted by the previous contact character validator.
+    [Theory]
+    [InlineData(0x0020, 0x007E)]
+    [InlineData(0x00A1, 0x00AC)]
+    [InlineData(0x00AE, 0x017F)]
+    [InlineData(0x0218, 0x021B)]
+    [InlineData(0x20AC, 0x20AC)]
+    public void swissqrcode_generator_should_preserve_previously_accepted_contact_characters(int first, int last)
+    {
+        for (int codePoint = first; codePoint <= last; codePoint++)
+        {
+            string name = $"A{(char)codePoint}Z";
+            var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, "3003", "Bern", "CH");
+
+            contact.ToString().ShouldBe($"S\r\n{name}\r\n\r\n\r\n3003\r\nBern\r\nCH\r\n", $"U+{codePoint:X4}");
+        }
+    }
+
 
     [Fact]
     public void swissqrcode_generator_should_throw_name_empty()
@@ -262,19 +344,20 @@ public class SwissQrCodeTests
     }
 
 
-    [Fact]
-    public void swissqrcode_generator_should_throw_street_with_illegal_char()
+    [Theory]
+    [InlineData("Parlamentsgebäude 1 ♥")]
+    [InlineData("Parlamentsgebäude\n")]
+    public void swissqrcode_generator_should_throw_street_with_illegal_char(string street)
     {
         string name = "John Doe";
         string zip = "3003";
         string city = "Bern";
         string country = "CH";
-        string street = "Parlamentsgebäude 1 ♥";
         string houseNumber = "1";
 
         PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() => PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, zip, city, country, street, houseNumber));
 
-        exception.Message.ShouldBe(@"Street must match the following pattern as defined in pain.001: ^([a-zA-Z0-9\.,;:'\ \+\-/\(\)?\*\[\]\{\}\\`´~ ^|]|[!""#%&<>÷=@_$£¡¢¤¥¦§¨©ª«¬®¯°±²³µ¶·¸¹º»¼½¾¿×Ø€]|[àáâäãåāăąçćĉċčďđèéêëēĕėęěĝğġģĥħìíîïĩīĭįıĳķĸĺļľŀłñńņňŉŋòóôöōŏőõŕŗřśŝşšșţťŧțùúûüũūŭůűųŵýÿŷźżžßÀÁÂÄÃÅĀĂĄÇĆĈĊČĎĐÈÉÊËĒĔĖĘĚĜĞĠĢĤĦÌÍÎÏĨĪĬĮİĲĴĵĶĹĻĽĿŁÑŃŅŇŊÒÓÔÖÕŌŎŐŔŖŘŚŜŞŠȘŢŤŦȚÙÚÛÜŨŪŬŮŰŲŴÝŶŸŹŻŽÆÐÞæðøþŒœſ])*$");
+        exception.Message.ShouldBe("Street contains characters outside the Swiss QR Code character set.");
     }
 
 
@@ -291,6 +374,17 @@ public class SwissQrCodeTests
         PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() => PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, zip, city, country, street, houseNumber));
 
         exception.Message.ShouldBe("House number must be shorter than 17 chars.");
+    }
+
+    [Theory]
+    [InlineData("1\n")]
+    [InlineData("1♥")]
+    public void swissqrcode_generator_should_throw_housenumber_with_illegal_char(string houseNumber)
+    {
+        PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() =>
+            PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH", houseNumber: houseNumber));
+
+        exception.Message.ShouldBe("House number contains characters outside the Swiss QR Code character set.");
     }
 
 
@@ -337,7 +431,7 @@ public class SwissQrCodeTests
 
         PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException exception = Should.Throw<PayloadGenerator.SwissQrCode.Contact.SwissQrCodeContactException>(() => PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress(name, zip, city, country, street, houseNumber));
 
-        exception.Message.ShouldBe(@"Zip code must match the following pattern as defined in pain.001: ^([a-zA-Z0-9\.,;:'\ \+\-/\(\)?\*\[\]\{\}\\`´~ ^|]|[!""#%&<>÷=@_$£¡¢¤¥¦§¨©ª«¬®¯°±²³µ¶·¸¹º»¼½¾¿×Ø€]|[àáâäãåāăąçćĉċčďđèéêëēĕėęěĝğġģĥħìíîïĩīĭįıĳķĸĺļľŀłñńņňŉŋòóôöōŏőõŕŗřśŝşšșţťŧțùúûüũūŭůűųŵýÿŷźżžßÀÁÂÄÃÅĀĂĄÇĆĈĊČĎĐÈÉÊËĒĔĖĘĚĜĞĠĢĤĦÌÍÎÏĨĪĬĮİĲĴĵĶĹĻĽĿŁÑŃŅŇŊÒÓÔÖÕŌŎŐŔŖŘŚŜŞŠȘŢŤŦȚÙÚÛÜŨŪŬŮŰŲŴÝŶŸŹŻŽÆÐÞæðøþŒœſ])*$");
+        exception.Message.ShouldBe("Zip code contains characters outside the Swiss QR Code character set.");
     }
 
 
@@ -480,7 +574,7 @@ public class SwissQrCodeTests
     {
         var contactGeneral = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH", "Parlamentsgebäude", "1");
         var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
-        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.SCOR, "99000500000000032003", ReferenceTextType.CreditorReferenceIso11649);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.SCOR, "RF18539007547034", ReferenceTextType.CreditorReferenceIso11649);
         PayloadGenerator.SwissQrCode.Currency currency = PayloadGenerator.SwissQrCode.Currency.CHF;
         var additionalInformation = new PayloadGenerator.SwissQrCode.AdditionalInformation("This is my unstructured message.", "Some bill information here...");
         decimal amount = 1234567.89m;
@@ -490,7 +584,35 @@ public class SwissQrCodeTests
 
         generator
             .ToString()
-            .ShouldBe("SPC\r\n0200\r\n1\r\nCH2609000000857666015\r\nS\r\nJohn Doe\r\nParlamentsgebäude\r\n1\r\n3003\r\nBern\r\nCH\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n1234567.89\r\nCHF\r\nS\r\nJohn Doe\r\nParlamentsgebäude\r\n1\r\n3003\r\nBern\r\nCH\r\nSCOR\r\n99000500000000032003\r\nThis is my unstructured message.\r\nEPD\r\nSome bill information here...\r\nalt1\r\nalt2");
+            .ShouldBe("SPC\r\n0200\r\n1\r\nCH2609000000857666015\r\nS\r\nJohn Doe\r\nParlamentsgebäude\r\n1\r\n3003\r\nBern\r\nCH\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n1234567.89\r\nCHF\r\nS\r\nJohn Doe\r\nParlamentsgebäude\r\n1\r\n3003\r\nBern\r\nCH\r\nSCOR\r\nRF18539007547034\r\nThis is my unstructured message.\r\nEPD\r\nSome bill information here...\r\nalt1\r\nalt2");
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("0.001")]
+    [InlineData("1000000000")]
+    public void swissqrcode_generator_rejects_amounts_outside_the_range(string amount)
+    {
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var creditor = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("Payee", "3003", "Bern", "CH");
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
+        Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(
+            iban, PayloadGenerator.SwissQrCode.Currency.CHF, creditor, reference, amount: decimal.Parse(amount, CultureInfo.InvariantCulture)));
+    }
+
+    [Theory]
+    [InlineData("0.00")]
+    [InlineData("0.01")]
+    [InlineData("999999999.99")]
+    public void swissqrcode_generator_preserves_amount_boundaries(string amount)
+    {
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var creditor = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("Payee", "3003", "Bern", "CH");
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
+        var additionalInformation = new PayloadGenerator.SwissQrCode.AdditionalInformation("DO NOT USE FOR PAYMENT");
+        var payload = new PayloadGenerator.SwissQrCode(iban, PayloadGenerator.SwissQrCode.Currency.CHF, creditor,
+            reference, additionalInformation, amount: decimal.Parse(amount, CultureInfo.InvariantCulture));
+        payload.ToString().ShouldContain($"\r\n{amount}\r\nCHF\r\n");
     }
 
     [Fact]
@@ -506,7 +628,7 @@ public class SwissQrCodeTests
 
         PayloadGenerator.SwissQrCode.SwissQrCodeException exception = Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(iban, currency, contactGeneral, reference, additionalInformation, contactGeneral, amount, reqDateOfPayment, contactGeneral));
 
-        exception.Message.ShouldBe("Amount (including decimals) must be shorter than 13 places.");
+        exception.Message.ShouldBe("Amount must be zero for notifications or between 0.01 and 999999999.99.");
     }
 
     [Fact]
@@ -530,7 +652,7 @@ public class SwissQrCodeTests
     {
         var contactGeneral = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH", "Parlamentsgebäude", "1");
         var iban = new PayloadGenerator.SwissQrCode.Iban("CH2430043000000789012", PayloadGenerator.SwissQrCode.Iban.IbanType.QrIban);
-        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR, "990005000000000320071012303", ReferenceTextType.QrReference);
         var additionalInformation = new PayloadGenerator.SwissQrCode.AdditionalInformation("This is my unstructured message.", "Some bill information here...");
         PayloadGenerator.SwissQrCode.Currency currency = PayloadGenerator.SwissQrCode.Currency.CHF;
         decimal amount = 100.25m;
@@ -547,7 +669,7 @@ public class SwissQrCodeTests
     {
         var contactGeneral = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH", "Parlamentsgebäude", "1");
         var iban = new PayloadGenerator.SwissQrCode.Iban("CH2430043000000789012", PayloadGenerator.SwissQrCode.Iban.IbanType.QrIban);
-        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR, "990005000000000320071012303", ReferenceTextType.QrReference);
         var additionalInformation = new PayloadGenerator.SwissQrCode.AdditionalInformation("This is my unstructured message.", "Some bill information here...");
         PayloadGenerator.SwissQrCode.Currency currency = PayloadGenerator.SwissQrCode.Currency.CHF;
         decimal amount = 100.25m;
@@ -587,19 +709,19 @@ public class SwissQrCodeTests
         exception.Message.ShouldBe("Country must be a valid \"two letter\" country code as defined by ISO 3166-1, but it isn't.");
     }
 
-    [Fact]
-    public void swissqrcode_generator_should_generate_with_combined_address_type()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void swissqrcode_generator_rejects_combined_creditor_and_debtor_addresses(bool combinedCreditor)
     {
-        var contactGeneral = PayloadGenerator.SwissQrCode.Contact.WithCombinedAddress("John Doe", "CH", "Parlamentsgebäude 1", "3003 Bern");
-        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2430043000000789012", PayloadGenerator.SwissQrCode.Iban.IbanType.QrIban);
-        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR, "990005000000000320071012303", ReferenceTextType.QrReference);
-        PayloadGenerator.SwissQrCode.Currency currency = PayloadGenerator.SwissQrCode.Currency.CHF;
+        var structured = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("Payee", "3003", "Bern", "CH");
+        var combined = PayloadGenerator.SwissQrCode.Contact.WithCombinedAddress("Payee", "CH", "Parlamentsgebäude 1", "3003 Bern");
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
 
-        var generator = new PayloadGenerator.SwissQrCode(iban, currency, contactGeneral, reference);
-
-        generator
-            .ToString()
-            .ShouldBe("SPC\r\n0200\r\n1\r\nCH2430043000000789012\r\nK\r\nJohn Doe\r\nParlamentsgebäude 1\r\n3003 Bern\r\n\r\n\r\nCH\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\nCHF\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\nQRR\r\n990005000000000320071012303\r\n\r\nEPD");
+        Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(
+            iban, PayloadGenerator.SwissQrCode.Currency.CHF, combinedCreditor ? combined : structured, reference,
+            debitor: combinedCreditor ? structured : combined));
     }
 
     [Fact]
@@ -763,21 +885,74 @@ public class SwissQrCodeTests
 
         var generator = new PayloadGenerator.SwissQrCode(iban, currency, contactGeneral, reference, additionalInformation);
 
-        generator.ToString().ShouldContain("\r\nEPD");
+        generator.ToString().ShouldEndWith("\r\nEPD");
+    }
+
+    [Theory]
+    [InlineData("alt1", null, "alt1")]
+    [InlineData(null, "alt2", "alt2")]
+    [InlineData("alt1", "alt2", "alt1\r\nalt2")]
+    public void swissqrcode_generator_should_preserve_empty_billing_line_before_alternative_procedures(string? firstProcedure, string? secondProcedure, string expectedProcedures)
+    {
+        var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH");
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
+        var generator = new PayloadGenerator.SwissQrCode(iban, PayloadGenerator.SwissQrCode.Currency.CHF, contact, reference, alternativeProcedure1: firstProcedure, alternativeProcedure2: secondProcedure);
+
+        generator.ToString().ShouldEndWith($"\r\nEPD\r\n\r\n{expectedProcedures}");
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void swissqrcode_generator_should_reject_line_breaks_in_additional_information(string lineBreak)
+    {
+        string text = $"First{lineBreak}Second";
+
+        Should.Throw<SwissQrCodeAdditionalInformationException>(() => new PayloadGenerator.SwissQrCode.AdditionalInformation(unstructuredMessage: text));
+        Should.Throw<SwissQrCodeAdditionalInformationException>(() => new PayloadGenerator.SwissQrCode.AdditionalInformation(billInformation: text));
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void swissqrcode_generator_should_reject_line_breaks_in_creditor_reference(string lineBreak)
+    {
+        string reference = $"RF185390{lineBreak}07547034";
+
+        Should.Throw<SwissQrCodeReferenceException>(() => new PayloadGenerator.SwissQrCode.Reference(ReferenceType.SCOR, reference, ReferenceTextType.CreditorReferenceIso11649));
+    }
+
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void swissqrcode_generator_should_reject_line_breaks_in_alternative_procedures(string lineBreak)
+    {
+        var contact = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH");
+        var iban = new PayloadGenerator.SwissQrCode.Iban("CH2609000000857666015", PayloadGenerator.SwissQrCode.Iban.IbanType.Iban);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.NON);
+        PayloadGenerator.SwissQrCode.Currency currency = PayloadGenerator.SwissQrCode.Currency.CHF;
+        string procedure = $"First{lineBreak}Second";
+
+        Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(iban, currency, contact, reference, alternativeProcedure1: procedure));
+        Should.Throw<PayloadGenerator.SwissQrCode.SwissQrCodeException>(() => new PayloadGenerator.SwissQrCode(iban, currency, contact, reference, alternativeProcedure2: procedure));
     }
 
 
     [Fact]
-    public void swissqrcode_generator_should_handle_qr_iban_with_qrr_reference_default_counter()
+    public void swissqrcode_generator_serializes_valid_qrr_reference()
     {
         var contactGeneral = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH", "Parlamentsgebäude", "1");
         var iban = new PayloadGenerator.SwissQrCode.Iban("CH2430043000000789012", PayloadGenerator.SwissQrCode.Iban.IbanType.QrIban);
-        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR);
+        var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR, "990005000000000320071012303", ReferenceTextType.QrReference);
         PayloadGenerator.SwissQrCode.Currency currency = PayloadGenerator.SwissQrCode.Currency.CHF;
 
         var generator = new PayloadGenerator.SwissQrCode(iban, currency, contactGeneral, reference);
 
-        generator.ToString().ShouldContain("QRR\r\n\r\n");
+        generator.ToString().ShouldContain("QRR\r\n990005000000000320071012303\r\n");
     }
 
     [Fact]
@@ -793,7 +968,7 @@ public class SwissQrCodeTests
 
             var contactGeneral = PayloadGenerator.SwissQrCode.Contact.WithStructuredAddress("John Doe", "3003", "Bern", "CH", "Parlamentsgebäude", "1");
             var iban = new PayloadGenerator.SwissQrCode.Iban("CH2430043000000789012", PayloadGenerator.SwissQrCode.Iban.IbanType.QrIban);
-            var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR);
+            var reference = new PayloadGenerator.SwissQrCode.Reference(ReferenceType.QRR, "990005000000000320071012303", ReferenceTextType.QrReference);
 
             var generator = new PayloadGenerator.SwissQrCode(iban, PayloadGenerator.SwissQrCode.Currency.CHF, contactGeneral, reference, amount: 12.5m);
 

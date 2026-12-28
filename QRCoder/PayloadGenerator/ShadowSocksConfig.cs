@@ -89,49 +89,6 @@ public static partial class PayloadGenerator
             )
             }, tag)
         { }
-        private readonly Dictionary<string, string> _urlEncodeTable = new Dictionary<string, string>
-        {
-            [" "] = "+",
-            ["\0"] = "%00",
-            ["\t"] = "%09",
-            ["\n"] = "%0a",
-            ["\r"] = "%0d",
-            ["\""] = "%22",
-            ["#"] = "%23",
-            ["$"] = "%24",
-            ["%"] = "%25",
-            ["&"] = "%26",
-            ["'"] = "%27",
-            ["+"] = "%2b",
-            [","] = "%2c",
-            ["/"] = "%2f",
-            [":"] = "%3a",
-            [";"] = "%3b",
-            ["<"] = "%3c",
-            ["="] = "%3d",
-            [">"] = "%3e",
-            ["?"] = "%3f",
-            ["@"] = "%40",
-            ["["] = "%5b",
-            ["\\"] = "%5c",
-            ["]"] = "%5d",
-            ["^"] = "%5e",
-            ["`"] = "%60",
-            ["{"] = "%7b",
-            ["|"] = "%7c",
-            ["}"] = "%7d",
-            ["~"] = "%7e",
-        };
-
-        private string UrlEncode(string i)
-        {
-            string j = i;
-            foreach (KeyValuePair<string, string> kv in _urlEncodeTable)
-            {
-                j = j.Replace(kv.Key, kv.Value);
-            }
-            return j;
-        }
 
         /// <summary>
         /// Generates a ShadowSocks proxy config payload with additional parameters.
@@ -144,7 +101,7 @@ public static partial class PayloadGenerator
         /// <param name="tag">Optional tag line</param>
         public ShadowSocksConfig(string hostname, int port, string password, Method method, Dictionary<string, string>? parameters, string? tag = null)
         {
-            _hostname = Uri.CheckHostName(hostname) == UriHostNameType.IPv6
+            _hostname = Uri.CheckHostName(hostname) == UriHostNameType.IPv6 && hostname[0] != '['
                 ? $"[{hostname}]"
                 : hostname;
             if (port < 1 || port > 65535)
@@ -153,13 +110,13 @@ public static partial class PayloadGenerator
             _password = password;
             _method = method;
             _methodStr = _encryptionTexts[method.ToString()];
-            _tag = tag;
+            _tag = string.IsNullOrEmpty(tag) ? null : Uri.EscapeDataString(tag);
 
             if (parameters != null)
                 _parameter =
                     string.Join("&",
                     parameters.Select(
-                        kv => $"{UrlEncode(kv.Key)}={UrlEncode(kv.Value)}"
+                        kv => $"{Uri.EscapeDataString(kv.Key)}={Uri.EscapeDataString(kv.Value)}"
                     ).ToArray());
         }
 
@@ -172,7 +129,7 @@ public static partial class PayloadGenerator
             if (string.IsNullOrEmpty(_parameter))
             {
                 string connectionString = $"{_methodStr}:{_password}@{_hostname}:{_port}";
-                string connectionStringEncoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(connectionString));
+                string connectionStringEncoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(connectionString)).TrimEnd('=');
                 return $"ss://{connectionStringEncoded}{(!string.IsNullOrEmpty(_tag) ? $"#{_tag}" : string.Empty)}";
             }
             string authString = $"{_methodStr}:{_password}";
