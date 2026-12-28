@@ -25,12 +25,21 @@ public class RussiaPaymentOrderTests
 
         var generator = new PayloadGenerator.RussiaPaymentOrder("Payee", "40702810138250123017", "Bank", "044525225", "0", fields);
 
-        generator.ToString().Split('|').ShouldContain("Sum=999999999999999999");
-        generator.ToString().Split('|').ShouldContain("AddAmount=1");
+        string[] encodedFields = generator.ToString().Split('|');
+        encodedFields.ShouldContain("Sum=999999999999999999");
+        encodedFields.ShouldContain("AddAmount=1");
+
         fields.SetAmountInRubles(0m);
-        fields.Sum.ShouldBe("0");
+        fields.SetAdditionalAmountInRubles(decimal.MaxValue);
+        encodedFields = generator.ToString().Split('|');
+        encodedFields.ShouldContain("Sum=0");
+        encodedFields.ShouldContain("AddAmount=7922816251426433759354395033500");
+
+        fields.SetAmountInRubles(null);
         fields.SetAdditionalAmountInRubles(null);
-        fields.AddAmount.ShouldBeNull();
+        string cleared = generator.ToString();
+        cleared.ShouldNotContain("|Sum=");
+        cleared.ShouldNotContain("|AddAmount=");
     }
 
     [Fact]
