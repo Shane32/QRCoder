@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace QRCoder;
 
 public static partial class PayloadGenerator
@@ -16,7 +18,22 @@ public static partial class PayloadGenerator
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
         /// <exception cref="ArgumentException">Thrown when a CashAddr address mixes uppercase and lowercase letters.</exception>
-        public BitcoinCashAddress(string address, double? amount, string? label = null, string? message = null)
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative or positive but too small to round to one atomic unit.</exception>
+        /// <exception cref="OverflowException">Thrown when the amount is nonfinite or outside the decimal range.</exception>
+        [Obsolete("Use the constructor that takes a decimal amount.")]
+        [OverloadResolutionPriority(-1)]
+        public BitcoinCashAddress(string address, double? amount, string? label, string? message)
+            : this(address, amount?.ToLegacyDecimal(), label, message) { }
+
+        /// <summary>
+        /// Creates a Bitcoin Cash payment payload with a decimal amount in coins.
+        /// </summary>
+        /// <param name="address">The recipient's address.</param>
+        /// <param name="amount">An optional, nonnegative amount in coins. The payload rounds it to eight decimal places.</param>
+        /// <param name="label">A reference label.</param>
+        /// <param name="message">A reference text or message.</param>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative or positive but too small to round to one atomic unit.</exception>
+        public BitcoinCashAddress(string address, decimal? amount = null, string? label = null, string? message = null)
             : base(BitcoinLikeCryptoCurrencyType.BitcoinCash, address, amount, label, message) { }
     }
 }

@@ -6,7 +6,7 @@ public class LitecoinAddressTests
     public void litecoin_address_generator_can_generate_address()
     {
         string address = "LY1t7iLnwtPCb1DPZP38FA835XzFqXBq54";
-        double amount = .123;
+        decimal amount = .123m;
         string label = "Some Label to Encode";
         string message = "Some Message to Encode";
 
@@ -21,7 +21,7 @@ public class LitecoinAddressTests
     public void litecoin_address_generator_should_skip_missing_label()
     {
         string address = "LY1t7iLnwtPCb1DPZP38FA835XzFqXBq54";
-        double amount = .123;
+        decimal amount = .123m;
         string message = "Some Message to Encode";
 
 
@@ -36,7 +36,7 @@ public class LitecoinAddressTests
     public void litecoin_address_generator_should_skip_missing_message()
     {
         string address = "LY1t7iLnwtPCb1DPZP38FA835XzFqXBq54";
-        double amount = .123;
+        decimal amount = .123m;
 
 
         var generator = new PayloadGenerator.LitecoinAddress(address, amount);
@@ -53,7 +53,9 @@ public class LitecoinAddressTests
         double amount = .123456789;
 
 
-        var generator = new PayloadGenerator.LitecoinAddress(address, amount);
+#pragma warning disable CS0618 // Exercise legacy rounding.
+        var generator = new PayloadGenerator.LitecoinAddress(address, amount, null, null);
+#pragma warning restore CS0618
 
         generator
             .ToString()
@@ -63,16 +65,11 @@ public class LitecoinAddressTests
     [Fact]
     public void litecoin_address_generator_disregards_current_culture()
     {
-#if NETCOREAPP1_1
-        var currentCulture = CultureInfo.DefaultThreadCurrentCulture;
-        CultureInfo.DefaultThreadCurrentCulture = new CultureInfo("de-DE");
-#else
         CultureInfo currentCulture = Thread.CurrentThread.CurrentCulture;
         Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
-#endif
 
         string address = "LY1t7iLnwtPCb1DPZP38FA835XzFqXBq54";
-        double amount = .123;
+        decimal amount = .123m;
 
 
         var generator = new PayloadGenerator.LitecoinAddress(address, amount);
@@ -81,10 +78,6 @@ public class LitecoinAddressTests
             .ToString()
             .ShouldBe("litecoin:LY1t7iLnwtPCb1DPZP38FA835XzFqXBq54?amount=.123");
 
-#if NETCOREAPP1_1
-        CultureInfo.DefaultThreadCurrentCulture = currentCulture;
-#else
         Thread.CurrentThread.CurrentCulture = currentCulture;
-#endif
     }
 }

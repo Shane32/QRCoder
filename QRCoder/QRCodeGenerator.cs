@@ -3,7 +3,7 @@ namespace QRCoder;
 /// <summary>
 /// Provides functionality to generate QR code data that can be used to create QR code images.
 /// </summary>
-public partial class QRCodeGenerator : IDisposable
+public partial class QRCodeGenerator
 {
     /// <summary>
     /// Initializes the QR code generator
@@ -382,11 +382,7 @@ public partial class QRCodeGenerator : IDisposable
                     position = bitArray.CopyTo(data, longBlockStart + block * longBlockLength + shortBlockLength, position, 8);
             }
 
-#if HAS_SPAN
             Span<byte> remainder = stackalloc byte[32].Slice(0, eccInfo.ECCPerBlock);
-#else
-            byte[] remainder = new byte[eccInfo.ECCPerBlock];
-#endif
             int blockOffset = 0;
             int parityStride = blockCount * 8;
             for (int block = 0; block < blockCount; block++)
@@ -463,40 +459,23 @@ public partial class QRCodeGenerator : IDisposable
     /// <summary>
     /// Calculates a block's error correction codewords using in-place polynomial division.
     /// </summary>
-    internal static void CalculateECCWords(BitArray bitArray, int offset, int bitCount,
-#if HAS_SPAN
-        Span<byte> remainder)
-#else
-        byte[] remainder)
-#endif
+    internal static void CalculateECCWords(BitArray bitArray, int offset, int bitCount, Span<byte> remainder)
     {
         int eccWords = remainder.Length;
 
         // The table stores each degree's non-leading coefficients in descending order.
         // Start reading at the first coefficient of this degree.
-#if HAS_SPAN
-        ReadOnlySpan<byte> coefficients = _generatorPolynomialCoefficients.Slice(eccWords * (eccWords - 1) / 2, remainder.Length);
-        const int firstCoefficientIndex = 0;
+        ReadOnlySpan<byte> coefficients = _generatorPolynomialCoefficients.Slice(eccWords * (eccWords - 1) / 2, eccWords);
 
         remainder.Clear();
         Span<byte> shiftedRemainder = remainder.Slice(1);
-#else
-        byte[] coefficients = _generatorPolynomialCoefficients;
-        int firstCoefficientIndex = eccWords * (eccWords - 1) / 2;
-
-        Array.Clear(remainder, 0, eccWords);
-#endif
         // Each data codeword advances the remainder by one degree, including zero codewords.
         for (int bitOffset = 0; bitOffset < bitCount; bitOffset += 8)
         {
             // The last codeword in Micro QR M1 and M3 has four data bits followed by four zero bits.
             byte codeword = BinToDec(bitArray, offset + bitOffset, Math.Min(8, bitCount - bitOffset));
             byte leadingCoefficient = (byte)(codeword ^ remainder[0]);
-#if HAS_SPAN
             shiftedRemainder.CopyTo(remainder);
-#else
-            Array.Copy(remainder, 1, remainder, 0, eccWords - 1);
-#endif
             remainder[eccWords - 1] = 0;
             if (leadingCoefficient == 0)
                 continue;
@@ -504,7 +483,7 @@ public partial class QRCodeGenerator : IDisposable
             int leadingLog = GaloisField.GetAlphaExpFromIntVal(leadingCoefficient);
             for (int i = 0; i < remainder.Length; i++)
             {
-                int exponent = (coefficients[firstCoefficientIndex + i] + leadingLog) % 255;
+                int exponent = (coefficients[i] + leadingLog) % 255;
                 remainder[i] ^= GaloisField.GetIntValFromAlphaExp((byte)exponent);
             }
         }
@@ -665,23 +644,12 @@ public partial class QRCodeGenerator : IDisposable
     /// <param name="offset">The starting offset in the BitArray where bits will be written.</param>
     /// <returns>The index after the last bit written.</returns>
     private static int CopyToBitArray(
-#if HAS_SPAN
         ReadOnlySpan<byte> byteArray, // byte[] has an implicit cast to ReadOnlySpan<byte>
-#else
-        byte[] byteArray,
-#endif
         BitArray bitArray,
         int offset)
     {
         foreach (byte value in byteArray)
             offset = DecToBin(value, 8, bitArray, offset);
         return offset;
-    }
-
-    /// <inheritdoc cref="IDisposable.Dispose"/>
-    public virtual void Dispose()
-    {
-        // left for back-compat
-        GC.SuppressFinalize(this);
     }
 }

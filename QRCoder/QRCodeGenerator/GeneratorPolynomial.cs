@@ -4,11 +4,7 @@ public partial class QRCodeGenerator
 {
     // Each degree occupies one row. Coefficients are stored as Galois-field logarithms,
     // starting at the term with the highest degree and omitting the leading coefficient of 1.
-#if HAS_SPAN
     private static ReadOnlySpan<byte> _generatorPolynomialCoefficients =>
-#else
-    private static readonly byte[] _generatorPolynomialCoefficients =
-#endif
         [
             0,
             25, 1,
