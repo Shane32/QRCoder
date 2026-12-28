@@ -65,6 +65,7 @@ public class BitcoinAddressTests
     [Theory]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
+    [InlineData(double.MaxValue)]
     [InlineData(double.NegativeInfinity)]
     [InlineData(-1)]
     [InlineData(0.000000001)]

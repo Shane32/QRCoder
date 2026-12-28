@@ -68,7 +68,7 @@ public static partial class PayloadGenerator
             if (amount is not double value)
                 return null;
 
-            if (value < 0 || !decimal.TryParse(value.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal converted))
+            if (value < 0 || !value.TryToRoundTripDecimal(out decimal converted))
                 throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite and nonnegative.");
 
             decimal rounded = decimal.Round(converted, 8, MidpointRounding.AwayFromZero);
