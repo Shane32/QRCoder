@@ -178,6 +178,12 @@ public static partial class PayloadGenerator
                 return ((int)techCode).ToString("D2", CultureInfo.InvariantCulture);
             }
 
+            if (value is decimal amount)
+            {
+                // Format and remove the decimal point to avoid overflow from multiplying by 100.
+                return amount == 0 ? "0" : amount.ToString("0.00", CultureInfo.InvariantCulture).Replace(".", "").TrimStart('0');
+            }
+
             return value is DateTime date ? date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : value.ToString();
         }
 
@@ -276,47 +282,31 @@ public static partial class PayloadGenerator
                     : fields.OrderBy(field => fieldOrder.TryGetValue(field.Substring(0, field.IndexOf('=')), out int priority) ? priority : int.MaxValue).ToList();
             }
 
-            private string? _sum;
+            private decimal? _sum;
             /// <summary>
-            /// Payment amount, in kopecks (FTI’s Amount.)
-            /// <para>Сумма платежа, в копейках</para>
+            /// Payment amount in rubles (FTI’s Amount).
+            /// <para>Сумма платежа, в рублях</para>
             /// </summary>
-            public string? Sum
+            /// <remarks>The payload encodes whole kopecks. Use <see langword="null"/> to omit the field.</remarks>
+            /// <exception cref="ArgumentOutOfRangeException">The amount is negative, contains a fractional kopeck, or exceeds eighteen digits of kopecks.</exception>
+            public decimal? Sum
             {
                 get => _sum;
-                set => _sum = value == null ? null : ValidateInput(value, "Sum", @"\A[0-9]{1,18}\z");
+                set
+                {
+                    if (value > 9999999999999999.99m)
+                        throw new ArgumentOutOfRangeException(nameof(value), value, "The amount must fit in eighteen digits of kopecks.");
+
+                    _sum = ValidateAmount(value);
+                }
             }
 
-            /// <summary>
-            /// Sets <see cref="Sum"/> from a payment amount in rubles.
-            /// </summary>
-            /// <param name="amount">A nonnegative amount in rubles that represents whole kopecks, or null to clear the field.</param>
-            /// <exception cref="ArgumentOutOfRangeException">The amount is negative, has a fractional kopeck, or does not fit in 18 digits of kopecks.</exception>
-            public void SetAmountInRubles(decimal? amount)
+            private static decimal? ValidateAmount(decimal? value)
             {
-                if (amount > 9999999999999999.99m)
-                    throw new ArgumentOutOfRangeException(nameof(amount), "The amount must fit in eighteen digits of kopecks.");
+                if (value is decimal amount && (amount < 0 || decimal.Round(amount, 2) != amount))
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "The amount must be nonnegative and represent a whole number of kopecks.");
 
-                Sum = FormatRubles(amount);
-            }
-
-            /// <summary>
-            /// Sets <see cref="AddAmount"/> from an additional payment amount in rubles.
-            /// </summary>
-            /// <param name="amount">A nonnegative amount in rubles that represents whole kopecks, or null to clear the field.</param>
-            /// <exception cref="ArgumentOutOfRangeException">The amount is negative or has a fractional kopeck.</exception>
-            public void SetAdditionalAmountInRubles(decimal? amount)
-                => AddAmount = FormatRubles(amount);
-
-            private static string? FormatRubles(decimal? amount)
-            {
-                if (amount is not decimal value)
-                    return null;
-                if (value < 0 || decimal.Round(value, 2) != value)
-                    throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative and represent a whole number of kopecks.");
-
-                // Format and remove the decimal point to avoid overflow from multiplying by 100.
-                return value == 0 ? "0" : value.ToString("0.00", CultureInfo.InvariantCulture).Replace(".", "").TrimStart('0');
+                return value;
             }
 
             private string? _purpose;
@@ -608,16 +598,18 @@ public static partial class PayloadGenerator
             /// </summary>
             public string? SpecFio { get; set; }
 
-            private string? _addAmount;
+            private decimal? _addAmount;
 
             /// <summary>
-            /// Insurance / additional service amount / Penalty amount (in kopecks)
-            /// <para>Сумма страховки/дополнительной услуги/Сумма пени (в копейках)</para>
+            /// Insurance, additional service, or penalty amount in rubles.
+            /// <para>Сумма страховки/дополнительной услуги/Сумма пени (в рублях)</para>
             /// </summary>
-            public string? AddAmount
+            /// <remarks>The payload encodes whole kopecks. Use <see langword="null"/> to omit the field.</remarks>
+            /// <exception cref="ArgumentOutOfRangeException">The amount is negative or contains a fractional kopeck.</exception>
+            public decimal? AddAmount
             {
                 get => _addAmount;
-                set => _addAmount = value == null ? null : ValidateInput(value, nameof(AddAmount), @"\A[0-9]+\z");
+                set => _addAmount = ValidateAmount(value);
             }
 
             /// <summary>

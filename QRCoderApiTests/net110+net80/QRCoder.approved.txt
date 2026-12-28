@@ -583,7 +583,7 @@ namespace QRCoder
             public class OptionalFields
             {
                 public OptionalFields() { }
-                public string? AddAmount { get; set; }
+                public decimal? AddAmount { get; set; }
                 public System.DateTime? BirthDate { get; set; }
                 public string? CBC { get; set; }
                 public string? Category { get; set; }
@@ -623,14 +623,12 @@ namespace QRCoder
                 public string? RuleId { get; set; }
                 public string? ServiceName { get; set; }
                 public string? SpecFio { get; set; }
-                public string? Sum { get; set; }
+                public decimal? Sum { get; set; }
                 public string? TaxPaytKind { get; set; }
                 public string? TaxPeriod { get; set; }
                 public QRCoder.PayloadGenerator.RussiaPaymentOrder.TechCode? TechCode { get; set; }
                 public string? UIN { get; set; }
                 public void AddCustomField(string alias, string value) { }
-                public void SetAdditionalAmountInRubles(decimal? amount) { }
-                public void SetAmountInRubles(decimal? amount) { }
                 public void SetFieldOrder(params string[] aliases) { }
             }
             public class RussiaPaymentOrderException : System.Exception
