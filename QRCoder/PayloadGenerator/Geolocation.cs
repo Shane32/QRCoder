@@ -7,33 +7,73 @@ public static partial class PayloadGenerator
     /// </summary>
     public class Geolocation : Payload
     {
-        private readonly string _latitude, _longitude;
-        private readonly GeolocationEncoding _encoding;
+        private readonly double _latitude, _longitude;
+        private readonly string _uriPrefix;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="Geolocation"/> class.
-        /// Supports raw location (GEO encoding) or Google Maps link (GoogleMaps encoding).
+        /// Initializes a location using decimal degrees. Coordinates are written with at most seven decimal places.
         /// </summary>
-        /// <param name="latitude">Latitude with . as splitter.</param>
-        /// <param name="longitude">Longitude with . as splitter.</param>
-        /// <param name="encoding">Encoding type - GEO or GoogleMaps.</param>
-        public Geolocation(string latitude, string longitude, GeolocationEncoding encoding = GeolocationEncoding.GEO)
+        /// <param name="latitude">Latitude from -90 to 90 degrees.</param>
+        /// <param name="longitude">Longitude from -180 to 180 degrees.</param>
+        /// <param name="encoding">Encoding type for the location.</param>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate is nonfinite or outside its allowed range, or the encoding is unsupported.</exception>
+        public Geolocation(double latitude, double longitude, GeolocationEncoding encoding = GeolocationEncoding.GEO)
         {
-            _latitude = latitude.Replace(",", ".");
-            _longitude = longitude.Replace(",", ".");
-            _encoding = encoding;
+            ValidateCoordinate(latitude, 90, nameof(latitude));
+            ValidateCoordinate(longitude, 180, nameof(longitude));
+            _latitude = latitude;
+            _longitude = longitude;
+            _uriPrefix = encoding switch
+            {
+                GeolocationEncoding.GEO => "geo:",
+                GeolocationEncoding.GoogleMaps => "http://maps.google.com/maps?q=",
+                _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, "The geolocation encoding is unsupported."),
+            };
+        }
+
+        /// <summary>
+        /// Initializes a location from decimal coordinate strings.
+        /// </summary>
+        /// <param name="latitude">Latitude from -90 to 90 degrees, with a period or comma as the decimal separator.</param>
+        /// <param name="longitude">Longitude from -180 to 180 degrees, with a period or comma as the decimal separator.</param>
+        /// <param name="encoding">Encoding type for the location.</param>
+        /// <exception cref="ArgumentException">A coordinate could not be parsed.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate is nonfinite or outside its allowed range, or the encoding is unsupported.</exception>
+        [Obsolete("Use the constructor that takes double coordinates.")]
+        public Geolocation(string latitude, string longitude, GeolocationEncoding encoding = GeolocationEncoding.GEO)
+            : this(ParseCoordinate(latitude, nameof(latitude)), ParseCoordinate(longitude, nameof(longitude)), encoding) { }
+
+        private static void ValidateCoordinate(double value, int maximum, string parameterName)
+        {
+            if (double.IsNaN(value) || value < -maximum || value > maximum)
+                throw new ArgumentOutOfRangeException(parameterName, value, $"The coordinate must be finite and between -{maximum} and {maximum} degrees.");
+        }
+
+        private static string FormatCoordinate(double value)
+        {
+            string coordinate = value.ToString("0.#######", CultureInfo.InvariantCulture);
+            return coordinate == "-0" ? "0" : coordinate;
+        }
+
+        private static double ParseCoordinate(string? value, string parameterName)
+        {
+            const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+            if (!double.TryParse(value?.Replace(',', '.'), styles, CultureInfo.InvariantCulture, out double coordinate))
+                throw new ArgumentException("Expected a decimal coordinate.", parameterName);
+
+            return coordinate;
         }
 
         /// <summary>
         /// Returns a string representation of the geolocation payload.
         /// </summary>
         /// <returns>A string representation of the geolocation payload in the specified encoding format.</returns>
-        public override string ToString() => _encoding switch
+        public override string ToString()
         {
-            GeolocationEncoding.GEO => $"geo:{_latitude},{_longitude}",
-            GeolocationEncoding.GoogleMaps => $"http://maps.google.com/maps?q={_latitude},{_longitude}",
-            _ => "geo:",
-        };
+            string latitude = FormatCoordinate(_latitude);
+            string longitude = FormatCoordinate(_longitude);
+            return $"{_uriPrefix}{latitude},{longitude}";
+        }
 
         /// <summary>
         /// Defines the encoding types for geolocation payloads.

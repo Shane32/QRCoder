@@ -1,9 +1,11 @@
+using System.Diagnostics;
+
 namespace QRCoder;
 
 /// <summary>
 /// Provides functionality to generate QR code data that can be used to create QR code images.
 /// </summary>
-public partial class QRCodeGenerator : IDisposable
+public partial class QRCodeGenerator
 {
     /// <summary>
     /// Initializes the QR code generator
@@ -265,10 +267,10 @@ public partial class QRCodeGenerator : IDisposable
         }
 
         ECCInfo eccInfo = CapacityTables.GetEccInfo(version, eccLevel);
-        BitArray bitArray = CreateDataBuffer(eccInfo);
-        int index = WriteSegmentHeader(EncodingMode.Byte, binaryData.Length, version, bitArray, 0);
-        int dataEnd = CopyToBitArray(binaryData, bitArray, index);
-        return GenerateQrCode(bitArray, dataEnd, eccInfo);
+        DataBuffer dataBuffer = CreateDataBuffer(eccInfo);
+        int index = WriteSegmentHeader(EncodingMode.Byte, binaryData.Length, version, dataBuffer, 0);
+        int dataEnd = CopyToDataBuffer(binaryData, dataBuffer, index);
+        return GenerateQrCode(dataBuffer, dataEnd, eccInfo);
     }
 
     /// <summary>
@@ -295,9 +297,9 @@ public partial class QRCodeGenerator : IDisposable
     private static QRCodeData GenerateQrCode(DataSegment segment, ECCInfo eccInfo)
     {
         // Reserve room for the terminator and pad bits before writing the payload.
-        BitArray bitArray = CreateDataBuffer(eccInfo);
-        int dataEnd = segment.WriteTo(bitArray, 0, eccInfo.Version);
-        return GenerateQrCode(bitArray, dataEnd, eccInfo);
+        DataBuffer dataBuffer = CreateDataBuffer(eccInfo);
+        int dataEnd = segment.WriteTo(dataBuffer, eccInfo.Version);
+        return GenerateQrCode(dataBuffer, dataEnd, eccInfo);
     }
 
     /// <summary>
@@ -306,18 +308,18 @@ public partial class QRCodeGenerator : IDisposable
     /// <param name="eccInfo">The error correction parameters that determine the symbol's data capacity.</param>
     /// <remarks>Single-block symbols also reserve space for parity and remainder bits.</remarks>
     /// <returns>A zero-initialized buffer with room for all <see cref="ECCInfo.TotalDataBits"/> data bits.</returns>
-    private static BitArray CreateDataBuffer(ECCInfo eccInfo)
-        => new BitArray(eccInfo.BlockCount == 1 ? eccInfo.InterleavedBitCount : eccInfo.TotalDataBits);
+    private static DataBuffer CreateDataBuffer(ECCInfo eccInfo)
+        => new DataBuffer(eccInfo.BlockCount == 1 ? eccInfo.InterleavedBitCount : eccInfo.TotalDataBits);
 
     /// <summary>
-    /// Generates a QR code data structure using the provided BitArray, error correction level, and version.
-    /// The BitArray provided is assumed to already include the count, encoding mode, and/or ECI mode information.
+    /// Generates a QR code data structure using the provided DataBuffer, error correction level, and version.
+    /// The DataBuffer provided is assumed to already include the count, encoding mode, and/or ECI mode information.
     /// </summary>
-    /// <param name="bitArray">The BitArray containing the binary-encoded data to be included in the QR code. It should already contain the count, encoding mode, and/or ECI mode information.</param>
+    /// <param name="dataBuffer">The DataBuffer containing the binary-encoded data to be included in the QR code. It should already contain the count, encoding mode, and/or ECI mode information.</param>
     /// <param name="dataEnd">The index after the last bit written by the segment encoder.</param>
     /// <param name="eccInfo">The version and error correction parameters of the symbol.</param>
     /// <returns>A QRCodeData structure containing the full QR code matrix, which can be used for rendering or analysis.</returns>
-    private static QRCodeData GenerateQrCode(BitArray bitArray, int dataEnd, ECCInfo eccInfo)
+    private static QRCodeData GenerateQrCode(DataBuffer dataBuffer, int dataEnd, ECCInfo eccInfo)
     {
         int version = eccInfo.Version;
         ECCLevel eccLevel = eccInfo.ErrorCorrectionLevel;
@@ -326,7 +328,7 @@ public partial class QRCodeGenerator : IDisposable
         PadData();
 
         // Interleave data and error correction codewords
-        BitArray interleavedData = InterleaveData();
+        DataBuffer interleavedData = InterleaveData();
 
         // Place interleaved data on module matrix
         return PlaceModules();
@@ -344,18 +346,18 @@ public partial class QRCodeGenerator : IDisposable
                 _ => 9
             };
             // Skip the terminator after the payload and align the first pad codeword to a byte boundary.
-            int firstPadByte = (dataEnd + terminatorLength + 7) / 8;
+            int firstPadByte = (dataEnd + terminatorLength + 7) >>> 3;
             // Integer division leaves the last four bits of Micro QR M1 and M3 untouched.
-            int fullDataBytes = eccInfo.TotalDataBits / 8;
+            int fullDataBytes = eccInfo.TotalDataBits >>> 3;
             for (int i = firstPadByte; i < fullDataBytes; i++)
             {
                 // QR padding repeats the two codewords 11101100 (0xEC) and 00010001 (0x11), in that order.
                 int padByte = (i - firstPadByte) % 2 == 0 ? 0xEC : 0x11;
-                DecToBin(padByte, 8, bitArray, i * 8);
+                dataBuffer.Bytes[i] = (byte)padByte;
             }
         }
 
-        BitArray InterleaveData()
+        DataBuffer InterleaveData()
         {
             int dataBitCount = eccInfo.TotalDataBits;
             int shortBlockCount = eccInfo.BlocksInGroup1;
@@ -365,41 +367,39 @@ public partial class QRCodeGenerator : IDisposable
             int longBlockLength = eccInfo.CodewordsInGroup2 * 8;
             int longBlockStart = shortBlockCount * shortBlockLength;
             // A single block is already in order and has room for parity after its data bits.
-            BitArray data = blockCount == 1 ? bitArray : new BitArray(eccInfo.InterleavedBitCount);
+            DataBuffer data = blockCount == 1 ? dataBuffer : new DataBuffer(eccInfo.InterleavedBitCount);
             if (blockCount > 1)
             {
                 int position = 0;
                 for (int wordOffset = 0; wordOffset < shortBlockLength; wordOffset += 8)
                 {
                     for (int block = 0; block < shortBlockCount; block++)
-                        position = bitArray.CopyTo(data, block * shortBlockLength + wordOffset, position, 8);
+                        data.Bytes[position++] = dataBuffer.Bytes[(block * shortBlockLength + wordOffset) >>> 3];
+
                     for (int block = 0; block < longBlockCount; block++)
-                        position = bitArray.CopyTo(data, longBlockStart + block * longBlockLength + wordOffset, position, 8);
+                        data.Bytes[position++] = dataBuffer.Bytes[(longBlockStart + block * longBlockLength + wordOffset) >>> 3];
                 }
 
                 // The long blocks have one extra data codeword after the words common to both groups.
                 for (int block = 0; block < longBlockCount; block++)
-                    position = bitArray.CopyTo(data, longBlockStart + block * longBlockLength + shortBlockLength, position, 8);
+                    data.Bytes[position++] = dataBuffer.Bytes[(longBlockStart + block * longBlockLength + shortBlockLength) >>> 3];
             }
 
-#if HAS_SPAN
             Span<byte> remainder = stackalloc byte[32].Slice(0, eccInfo.ECCPerBlock);
-#else
-            byte[] remainder = new byte[eccInfo.ECCPerBlock];
-#endif
             int blockOffset = 0;
             int parityStride = blockCount * 8;
             for (int block = 0; block < blockCount; block++)
             {
                 int blockLength = block < shortBlockCount ? shortBlockLength : longBlockLength;
-                CalculateECCWords(bitArray, blockOffset, blockLength, remainder);
+                CalculateECCWords(dataBuffer, blockOffset, blockLength, remainder);
                 blockOffset += blockLength;
 
                 // Each parity word occupies the same slot in the next column of blocks.
                 int position = dataBitCount + block * 8;
                 for (int word = 0; word < eccInfo.ECCPerBlock; word++)
                 {
-                    DecToBin(remainder[word], 8, data, position);
+                    data.WriteByte(position, remainder[word]);
+
                     position += parityStride;
                 }
             }
@@ -463,40 +463,36 @@ public partial class QRCodeGenerator : IDisposable
     /// <summary>
     /// Calculates a block's error correction codewords using in-place polynomial division.
     /// </summary>
-    internal static void CalculateECCWords(BitArray bitArray, int offset, int bitCount,
-#if HAS_SPAN
-        Span<byte> remainder)
-#else
-        byte[] remainder)
-#endif
+    /// <param name="dataBuffer">The buffer containing the data codewords.</param>
+    /// <param name="offset">The byte-aligned bit offset of the first data codeword.</param>
+    /// <param name="bitCount">The number of data bits in the block.</param>
+    /// <param name="remainder">The destination for the error correction codewords.</param>
+    /// <remarks>
+    /// If the block ends in a partial byte, the unused low bits of that byte must be zero before calculating parity.
+    /// </remarks>
+    internal static void CalculateECCWords(DataBuffer dataBuffer, int offset, int bitCount, Span<byte> remainder)
     {
         int eccWords = remainder.Length;
 
         // The table stores each degree's non-leading coefficients in descending order.
         // Start reading at the first coefficient of this degree.
-#if HAS_SPAN
-        ReadOnlySpan<byte> coefficients = _generatorPolynomialCoefficients.Slice(eccWords * (eccWords - 1) / 2, remainder.Length);
-        const int firstCoefficientIndex = 0;
+        ReadOnlySpan<byte> coefficients = _generatorPolynomialCoefficients.Slice(eccWords * (eccWords - 1) / 2, eccWords);
 
         remainder.Clear();
         Span<byte> shiftedRemainder = remainder.Slice(1);
-#else
-        byte[] coefficients = _generatorPolynomialCoefficients;
-        int firstCoefficientIndex = eccWords * (eccWords - 1) / 2;
 
-        Array.Clear(remainder, 0, eccWords);
-#endif
+        Debug.Assert((offset & 7) == 0);
+        int codewordOffset = offset >>> 3;
+
+        // The last codeword in Micro QR M1 and M3 has four data bits followed by four zero bits.
+        int codewordCount = (bitCount + 7) >>> 3;
+
         // Each data codeword advances the remainder by one degree, including zero codewords.
-        for (int bitOffset = 0; bitOffset < bitCount; bitOffset += 8)
+        for (int j = 0; j < codewordCount; j++)
         {
-            // The last codeword in Micro QR M1 and M3 has four data bits followed by four zero bits.
-            byte codeword = BinToDec(bitArray, offset + bitOffset, Math.Min(8, bitCount - bitOffset));
+            byte codeword = dataBuffer.Bytes[codewordOffset + j];
             byte leadingCoefficient = (byte)(codeword ^ remainder[0]);
-#if HAS_SPAN
             shiftedRemainder.CopyTo(remainder);
-#else
-            Array.Copy(remainder, 1, remainder, 0, eccWords - 1);
-#endif
             remainder[eccWords - 1] = 0;
             if (leadingCoefficient == 0)
                 continue;
@@ -504,7 +500,7 @@ public partial class QRCodeGenerator : IDisposable
             int leadingLog = GaloisField.GetAlphaExpFromIntVal(leadingCoefficient);
             for (int i = 0; i < remainder.Length; i++)
             {
-                int exponent = (coefficients[firstCoefficientIndex + i] + leadingLog) % 255;
+                int exponent = (coefficients[i] + leadingLog) % 255;
                 remainder[i] ^= GaloisField.GetIntValFromAlphaExp((byte)exponent);
             }
         }
@@ -536,40 +532,6 @@ public partial class QRCodeGenerator : IDisposable
     /// </summary>
     private static bool IsInRange(char c, char min, char max)
         => (uint)(c - min) <= (uint)(max - min);
-
-    /// <summary>
-    /// Converts a segment of a BitArray into its decimal (integer) equivalent.
-    /// </summary>
-    /// <returns>The integer value that represents the specified binary data.</returns>
-    private static byte BinToDec(BitArray bitArray, int offset, int bitCount)
-    {
-        int ret = 0;
-        for (int i = 0; i < bitCount; i++)
-        {
-            ret ^= bitArray[offset + i] ? 1 << (7 - i) : 0;
-        }
-        return (byte)ret;
-    }
-
-    /// <summary>
-    /// Converts a decimal number to binary and stores the result in a BitArray starting from a specific index.
-    /// </summary>
-    /// <param name="decNum">The decimal number to convert to binary.</param>
-    /// <param name="bits">The number of bits to use for the binary representation (ensuring fixed-width like 8, 16, 32 bits).</param>
-    /// <param name="bitList">The BitArray where the binary bits will be stored.</param>
-    /// <param name="index">The starting index in the BitArray where the bits will be stored.</param>
-    /// <returns>The next index in the BitArray after the last bit placed.</returns>
-    private static int DecToBin(int decNum, int bits, BitArray bitList, int index)
-    {
-        // Convert decNum to binary using a bitwise operation
-        for (int i = bits - 1; i >= 0; i--)
-        {
-            // Check each bit from most significant to least significant
-            bool bit = (decNum & (1 << i)) != 0;
-            bitList[index++] = bit;
-        }
-        return index;
-    }
 
     /// <summary>
     /// Determines the number of bits used to indicate the count of characters in a segment, depending on the QR code version and the encoding mode.
@@ -657,31 +619,25 @@ public partial class QRCodeGenerator : IDisposable
     }
 
     /// <summary>
-    /// Converts an array of bytes into a BitArray at a specified offset, considering the proper bit order within each byte.
-    /// Unlike the constructor of BitArray, this function preserves the MSB-to-LSB order within each byte.
+    /// Converts an array of bytes into a DataBuffer at a specified offset, considering the proper bit order within each byte.
     /// </summary>
-    /// <param name="byteArray">The byte array to convert into a BitArray.</param>
-    /// <param name="bitArray">The target BitArray to write to.</param>
-    /// <param name="offset">The starting offset in the BitArray where bits will be written.</param>
+    /// <param name="byteArray">The byte array to convert into a DataBuffer.</param>
+    /// <param name="dataBuffer">The target DataBuffer to write to.</param>
+    /// <param name="offset">The starting offset in the DataBuffer where bits will be written.</param>
     /// <returns>The index after the last bit written.</returns>
-    private static int CopyToBitArray(
-#if HAS_SPAN
-        ReadOnlySpan<byte> byteArray, // byte[] has an implicit cast to ReadOnlySpan<byte>
-#else
-        byte[] byteArray,
-#endif
-        BitArray bitArray,
-        int offset)
+    private static int CopyToDataBuffer(ReadOnlySpan<byte> byteArray, DataBuffer dataBuffer, int offset)
     {
-        foreach (byte value in byteArray)
-            offset = DecToBin(value, 8, bitArray, offset);
-        return offset;
-    }
+        if ((offset & 7) == 0)
+        {
+            byteArray.CopyTo(dataBuffer.Bytes.AsSpan(offset >>> 3));
+            return offset + byteArray.Length * 8;
+        }
 
-    /// <inheritdoc cref="IDisposable.Dispose"/>
-    public virtual void Dispose()
-    {
-        // left for back-compat
-        GC.SuppressFinalize(this);
+        foreach (byte value in byteArray)
+        {
+            dataBuffer.WriteByte(offset, value);
+            offset += 8;
+        }
+        return offset;
     }
 }

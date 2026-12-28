@@ -19,6 +19,14 @@ public class Base64QRCodeRendererTests
     }
 
     [Fact]
+    public void can_render_base64_qrcode_twice()
+    {
+        var renderer = new Base64QRCode(_data);
+        string firstImage = renderer.GetGraphic(5);
+        renderer.GetGraphic(5).ShouldBe(firstImage);
+    }
+
+    [Fact]
     public void can_render_base64_qrcode_noquietzones()
     {
         byte[] pngCodeGfx = new PngByteQRCode(_data).GetGraphic(5, false);
@@ -42,13 +50,16 @@ public class Base64QRCodeRendererTests
         base64QRCode.ShouldBe(Convert.ToBase64String(pngCodeGfx));
     }
 
-#if SYSTEM_DRAWING
     [Fact]
-    public void can_render_base64_qrcode_jpeg()
+    public void can_render_base64_qrcode_jpeg_throws_exception()
     {
-        string base64QRCode = new Base64QRCode(_data).GetGraphic(5, Color.Black, Color.White, true, Base64QRCode.ImageType.Jpeg);
-        byte[] data = Convert.FromBase64String(base64QRCode);
-        data.ShouldMatchApprovedImage(asMonochrome: true); // remove JPEG compression artifacts by converting to monochrome
+        NotSupportedException ex = Should.Throw<NotSupportedException>(() =>
+        {
+#pragma warning disable CS0618 // Type or member is obsolete
+            new Base64QRCode(_data).GetGraphic(5, Color.Black, Color.White, true, Base64QRCode.ImageType.Jpeg);
+#pragma warning restore CS0618 // Type or member is obsolete
+        });
+        ex.Message.ShouldContain("Only PNG format is supported");
+        ex.Message.ShouldContain("Jpeg");
     }
-#endif
 }

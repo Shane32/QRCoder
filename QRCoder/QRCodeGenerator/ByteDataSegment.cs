@@ -1,6 +1,4 @@
-#if HAS_SPAN
 using System.Buffers;
-#endif
 
 namespace QRCoder;
 
@@ -50,28 +48,28 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Writes this data segment to an existing BitArray at the specified index.
+        /// Writes this data segment starting at bit zero in the DataBuffer.
         /// </summary>
-        /// <param name="bitArray">The target BitArray to write to</param>
-        /// <param name="startIndex">The starting index in the BitArray</param>
+        /// <param name="dataBuffer">The target DataBuffer to write to</param>
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// <returns>The next index in the BitArray after the last bit written</returns>
-        public override int WriteTo(BitArray bitArray, int startIndex, int version)
+        /// <returns>The next index in the DataBuffer after the last bit written</returns>
+        public override int WriteTo(DataBuffer dataBuffer, int version)
         {
-            int index = startIndex;
+            int index = 0;
 
             // write eci mode if present
             if (_eciMode != EciMode.Default)
             {
-                index = DecToBin((int)EncodingMode.ECI, 4, bitArray, index);
-                index = DecToBin((int)_eciMode, 8, bitArray, index);
+                index = dataBuffer.WriteBits(index, (int)EncodingMode.ECI, 4);
+                dataBuffer.WriteByte(index, (byte)_eciMode);
+                index += 8;
             }
 
-            index = WriteSegmentHeader(EncodingMode.Byte, CharacterCount, version, bitArray, index);
+            index = WriteSegmentHeader(EncodingMode.Byte, CharacterCount, version, dataBuffer, index);
             if (_includeUtf8BOM)
-                index = DecToBin(0xEFBBBF, 24, bitArray, index);
+                index = dataBuffer.WriteBits(index, 0xEFBBBF, 24);
 
-#if HAS_SPAN
+#if !NETSTANDARD2_0
             const int maxStackBytes = 512;
             byte[]? rented = null;
             Span<byte> bytes = (_byteCount <= maxStackBytes
@@ -80,14 +78,14 @@ public partial class QRCodeGenerator
             ).Slice(0, _byteCount);
 
             _encoding.GetBytes(Text, bytes);
-            index = CopyToBitArray(bytes, bitArray, index);
+            index = CopyToDataBuffer(bytes, dataBuffer, index);
 
             if (rented != null)
                 ArrayPool<byte>.Shared.Return(rented);
 
             return index;
 #else
-            return CopyToBitArray(_encoding.GetBytes(Text), bitArray, index);
+            return CopyToDataBuffer(_encoding.GetBytes(Text), dataBuffer, index);
 #endif
         }
     }

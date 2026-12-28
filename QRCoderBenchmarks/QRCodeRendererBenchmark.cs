@@ -1,6 +1,7 @@
 using System.Drawing;
 using BenchmarkDotNet.Attributes;
 using QRCoder;
+using QRCoder.SystemDrawing;
 
 namespace QRCoderBenchmarks;
 
@@ -23,28 +24,28 @@ public class QRCodeRendererBenchmark
     [Benchmark]
     public void RenderQRCodeSmall()
     {
-        var qrCode = new QRCode(_samples["small"]);
+        var qrCode = new BitmapQRCode(_samples["small"]);
         using Bitmap bmp = qrCode.GetGraphic(10);
     }
 
     [Benchmark]
     public void RenderQRCodeMedium()
     {
-        var qrCode = new QRCode(_samples["medium"]);
+        var qrCode = new BitmapQRCode(_samples["medium"]);
         using Bitmap bmp = qrCode.GetGraphic(10);
     }
 
     [Benchmark]
     public void RenderQRCodeBig()
     {
-        var qrCode = new QRCode(_samples["big"]);
+        var qrCode = new BitmapQRCode(_samples["big"]);
         using Bitmap bmp = qrCode.GetGraphic(10);
     }
 
     [Benchmark]
     public void RenderQRCodeHuge()
     {
-        var qrCode = new QRCode(_samples["big"]);
+        var qrCode = new BitmapQRCode(_samples["big"]);
         using Bitmap bmp = qrCode.GetGraphic(50);
     }
 }

@@ -6,7 +6,7 @@ namespace QRCoder;
 /// <summary>
 /// Represents the data structure of a QR code.
 /// </summary>
-public class QRCodeData : IDisposable
+public class QRCodeData
 {
     /// <summary>
     /// Gets or sets the module matrix of the QR code.
@@ -186,7 +186,6 @@ public class QRCodeData : IDisposable
         return new QRCodeData(buffer.ToArray(), compressMode);
     }
 
-#if !NET35 && !NET40 // Stream has no async methods in these frameworks
     /// <summary>
     /// Asynchronously writes the raw data of the QR code to a stream with the specified compression mode.
     /// </summary>
@@ -202,7 +201,7 @@ public class QRCodeData : IDisposable
 
         // The compression streams may write synchronously when disposed, so compress in memory first
         byte[] rawData = GetRawData(compressMode);
-#if HAS_SPAN
+#if !NETSTANDARD2_0
         await stream.WriteAsync(rawData, cancellationToken).ConfigureAwait(false);
 #else
         await stream.WriteAsync(rawData, 0, rawData.Length, cancellationToken).ConfigureAwait(false);
@@ -228,7 +227,6 @@ public class QRCodeData : IDisposable
         await stream.CopyToAsync(buffer, BufferSize, cancellationToken).ConfigureAwait(false);
         return new QRCodeData(buffer.ToArray(), compressMode);
     }
-#endif
 
     private void WriteRawData(Stream output, Compression compressMode)
     {
@@ -251,16 +249,12 @@ public class QRCodeData : IDisposable
         try
         {
             // Add header - signature ("QRR")
-#if HAS_SPAN
             targetStream.Write([0x51, 0x52, 0x52, 0x00]);
-#else
-            targetStream.Write([0x51, 0x52, 0x52, 0x00], 0, 4);
-#endif
 
             // Add header - rowsize
             targetStream.WriteByte((byte)ModuleMatrix.Count);
 
-#if HAS_SPAN
+#if !NETSTANDARD2_0
             using var writer = new StackBufferedByteWriter(targetStream, stackalloc byte[256]);
 #else
             Stream writer = targetStream;
@@ -322,16 +316,6 @@ public class QRCodeData : IDisposable
         => version > 0
             ? 21 + (version - 1) * 4
             : 11 + (-version - 1) * 2;
-
-    /// <summary>
-    /// Releases all resources used by the <see cref="QRCodeData"/>.
-    /// </summary>
-    public virtual void Dispose()
-    {
-        ModuleMatrix = null!;
-        Version = 0;
-        GC.SuppressFinalize(this);
-    }
 
     /// <summary>
     /// Specifies the compression mode used for the raw data.

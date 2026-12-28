@@ -156,12 +156,8 @@ public partial class QRCodeGenerator
             // Temporary ModuleMatrix object to test different mask patterns without altering the original.
             using var copy = new ModuleMatrix(size);
 
-#if HAS_SPAN
             Debug.Assert(size <= 177, "Standard QR codes have at most 177 columns.");
-            Span<int> columnState = stackalloc int[256].Slice(0, size);
-#else
-            int[] columnState = new int[size];
-#endif
+            Span<int> columnState = stackalloc int[256];
 
             for (int maskPattern = 0; maskPattern < MaskPattern.Patterns.Length; maskPattern++)
             {
@@ -249,11 +245,11 @@ public partial class QRCodeGenerator
         /// <param name="qrCode">The QR code data structure where the data bits are to be placed.</param>
         /// <param name="data">The data bits to be placed within the QR code matrix.</param>
         /// <param name="blockedModules">A list of rectangles representing areas within the QR code matrix that should not be modified because they contain other necessary information like format and version info.</param>
-        public static void PlaceDataWords(QRCodeData qrCode, BitArray data, ModuleMatrix blockedModules)
+        public static void PlaceDataWords(QRCodeData qrCode, DataBuffer data, ModuleMatrix blockedModules)
         {
             int size = qrCode.ModuleMatrix.Count - 8; // Get the size of the QR code matrix.
             bool up = true; // A boolean flag used to alternate the direction of filling data: up or down.
-            int index = 0; // Index to track the current bit position in the data BitArray.
+            int index = 0; // Index to track the current bit position in the data DataBuffer.
             int count = data.Length; // Total number of data bits to place.
 
             // Loop from the rightmost column to the leftmost column, skipping one column each time.
