@@ -74,6 +74,17 @@ public class GeolocationTests
     }
 
 #pragma warning disable CS0618 // Exercise the legacy constructor.
+    [Fact]
+    public void geolocation_rejects_unsupported_encoding_in_constructors()
+    {
+        var encoding = (PayloadGenerator.Geolocation.GeolocationEncoding)(-1);
+
+        Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.Geolocation(0, 0, encoding))
+            .ParamName.ShouldBe("encoding");
+        Should.Throw<ArgumentOutOfRangeException>(() => new PayloadGenerator.Geolocation("0", "0", encoding))
+            .ParamName.ShouldBe("encoding");
+    }
+
     [Theory]
     [InlineData("51,22774148", "6,77345604")]
     [InlineData("+051.22774148", "0006.77345604")]

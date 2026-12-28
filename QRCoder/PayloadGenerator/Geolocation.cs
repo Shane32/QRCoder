@@ -8,7 +8,7 @@ public static partial class PayloadGenerator
     public class Geolocation : Payload
     {
         private readonly double _latitude, _longitude;
-        private readonly GeolocationEncoding _encoding;
+        private readonly string _uriPrefix;
 
         /// <summary>
         /// Initializes a location using decimal degrees. Coordinates are written with at most seven decimal places.
@@ -16,14 +16,19 @@ public static partial class PayloadGenerator
         /// <param name="latitude">Latitude from -90 to 90 degrees.</param>
         /// <param name="longitude">Longitude from -180 to 180 degrees.</param>
         /// <param name="encoding">Encoding type for the location.</param>
-        /// <exception cref="ArgumentOutOfRangeException">A coordinate is nonfinite or outside its allowed range.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate is nonfinite or outside its allowed range, or the encoding is unsupported.</exception>
         public Geolocation(double latitude, double longitude, GeolocationEncoding encoding = GeolocationEncoding.GEO)
         {
             ValidateCoordinate(latitude, 90, nameof(latitude));
             ValidateCoordinate(longitude, 180, nameof(longitude));
             _latitude = latitude;
             _longitude = longitude;
-            _encoding = encoding;
+            _uriPrefix = encoding switch
+            {
+                GeolocationEncoding.GEO => "geo:",
+                GeolocationEncoding.GoogleMaps => "http://maps.google.com/maps?q=",
+                _ => throw new ArgumentOutOfRangeException(nameof(encoding), encoding, "The geolocation encoding is unsupported."),
+            };
         }
 
         /// <summary>
@@ -33,7 +38,7 @@ public static partial class PayloadGenerator
         /// <param name="longitude">Longitude from -180 to 180 degrees, with a period or comma as the decimal separator.</param>
         /// <param name="encoding">Encoding type for the location.</param>
         /// <exception cref="ArgumentException">A coordinate could not be parsed.</exception>
-        /// <exception cref="ArgumentOutOfRangeException">A coordinate is nonfinite or outside its allowed range.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate is nonfinite or outside its allowed range, or the encoding is unsupported.</exception>
         [Obsolete("Use the constructor that takes double coordinates.")]
         public Geolocation(string latitude, string longitude, GeolocationEncoding encoding = GeolocationEncoding.GEO)
             : this(ParseCoordinate(latitude, nameof(latitude)), ParseCoordinate(longitude, nameof(longitude)), encoding) { }
@@ -67,12 +72,7 @@ public static partial class PayloadGenerator
         {
             string latitude = FormatCoordinate(_latitude);
             string longitude = FormatCoordinate(_longitude);
-            return _encoding switch
-            {
-                GeolocationEncoding.GEO => $"geo:{latitude},{longitude}",
-                GeolocationEncoding.GoogleMaps => $"http://maps.google.com/maps?q={latitude},{longitude}",
-                _ => "geo:",
-            };
+            return $"{_uriPrefix}{latitude},{longitude}";
         }
 
         /// <summary>
