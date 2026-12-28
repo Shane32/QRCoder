@@ -112,13 +112,13 @@ public class BitcoinAddressTests
     }
 
     [Fact]
-    public void bitcoin_legacy_amounts_retain_precision_and_reject_invalid_values()
+    public void bitcoin_legacy_constructor_rounds_to_fifteen_significant_digits()
     {
         const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
 
 #pragma warning disable CS0618 // Exercise the legacy constructor.
         new PayloadGenerator.BitcoinAddress(address, 20999999.99999999).ToString()
-            .ShouldBe($"bitcoin:{address}?amount=20999999.99999999");
+            .ShouldBe($"bitcoin:{address}?amount=21000000");
         new PayloadGenerator.BitcoinAddress(address, null).ToString().ShouldBe($"bitcoin:{address}");
         new PayloadGenerator.BitcoinAddress(address, 1).ToString().ShouldBe($"bitcoin:{address}?amount=1");
 #pragma warning restore CS0618

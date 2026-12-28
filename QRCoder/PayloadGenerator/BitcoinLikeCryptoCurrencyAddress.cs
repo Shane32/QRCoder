@@ -68,8 +68,18 @@ public static partial class PayloadGenerator
             if (amount is not double value)
                 return null;
 
-            if (value < 0 || !value.TryToRoundTripDecimal(out decimal converted))
-                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite and nonnegative.");
+            if (value < 0)
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative.");
+
+            decimal converted;
+            try
+            {
+                converted = value.ToLegacyDecimal();
+            }
+            catch (OverflowException)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite and within the decimal range.");
+            }
 
             decimal rounded = decimal.Round(converted, 8, MidpointRounding.AwayFromZero);
             if (value > 0 && rounded == 0)
