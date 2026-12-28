@@ -66,6 +66,16 @@ public class BitcoinAddressTests
     [InlineData(double.PositiveInfinity)]
     [InlineData(double.MaxValue)]
     [InlineData(double.NegativeInfinity)]
+    public void bitcoin_legacy_constructor_rejects_amounts_outside_the_decimal_range(double amount)
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+#pragma warning disable CS0618 // Exercise the legacy constructor.
+        Should.Throw<OverflowException>(() => new PayloadGenerator.BitcoinAddress(address, amount, null, null));
+#pragma warning restore CS0618
+    }
+
+    [Theory]
     [InlineData(-1)]
     [InlineData(0.000000001)]
     public void bitcoin_address_generator_should_reject_invalid_amounts(double amount)
@@ -108,6 +118,15 @@ public class BitcoinAddressTests
             new PayloadGenerator.BitcoinAddress(address, 0.000000001m)).ParamName.ShouldBe("amount");
         Should.Throw<ArgumentOutOfRangeException>(() =>
             new PayloadGenerator.BitcoinAddress(address, -1m)).ParamName.ShouldBe("amount");
+    }
+
+    [Fact]
+    public void bitcoin_decimal_constructor_rounds_amount_when_formatted()
+    {
+        const string address = "175tWpb8K1S7NmH4Zx6rewF9WQrcZv245W";
+
+        new PayloadGenerator.BitcoinAddress(address, .123456785m).ToString()
+            .ShouldBe($"bitcoin:{address}?amount=.12345679");
     }
 
     [Fact]

@@ -25,59 +25,35 @@ public static partial class PayloadGenerator
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>           
         /// <exception cref="ArgumentException">Thrown when a Bitcoin Cash address in CashAddr format mixes uppercase and lowercase letters.</exception>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative, is not finite, or is positive but too small to round to one atomic unit.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative or positive but too small to round to one atomic unit.</exception>
+        /// <exception cref="OverflowException">Thrown when the amount is nonfinite or outside the decimal range.</exception>
         [Obsolete("Use the constructor that takes a decimal amount.")]
         [OverloadResolutionPriority(-1)]
         public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, double? amount, string? label, string? message)
-        {
-            if (amount < 0)
-                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative.");
-
-            try
-            {
-                _amount = amount?.ToLegacyDecimal();
-            }
-            catch (OverflowException)
-            {
-                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be finite and within the decimal range.");
-            }
-
-            if (amount > 0 && _amount < 0.000000005m)
-                throw new ArgumentOutOfRangeException(nameof(amount), "A positive amount must round to at least one atomic unit.");
-
-            _currencyType = currencyType;
-            (_address, _cashAddressScheme, _label, _message) = FormatPaymentDetails(currencyType, address, label, message);
-        }
+            : this(currencyType, address, amount?.ToLegacyDecimal(), label, message) { }
 
         /// <summary>
-        /// Creates a payment payload with an exact amount in coins.
+        /// Creates a payment payload with a decimal amount in coins.
         /// </summary>
         /// <param name="currencyType">The cryptocurrency.</param>
         /// <param name="address">The recipient's address.</param>
-        /// <param name="amount">An optional, nonnegative amount with at most eight fractional places.</param>
+        /// <param name="amount">An optional, nonnegative amount in coins. The payload rounds it to eight decimal places.</param>
         /// <param name="label">A reference label.</param>
         /// <param name="message">A reference text or message.</param>
-        /// <exception cref="ArgumentOutOfRangeException">The amount is negative or requires rounding to eight decimal places.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the amount is negative or positive but too small to round to one atomic unit.</exception>
         public BitcoinLikeCryptoCurrencyAddress(BitcoinLikeCryptoCurrencyType currencyType, string address, decimal? amount = null, string? label = null, string? message = null)
         {
-            if (amount is decimal value && (value < 0 || decimal.Round(value, 8) != value))
-                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative and representable in whole atomic units.");
+            if (amount is < 0 or (> 0 and < 0.000000005m))
+                throw new ArgumentOutOfRangeException(nameof(amount), "The amount must be nonnegative and, if positive, round to at least one atomic unit.");
+
             _amount = amount;
             _currencyType = currencyType;
-            (_address, _cashAddressScheme, _label, _message) = FormatPaymentDetails(currencyType, address, label, message);
-        }
-
-        private static (string Address, string? Scheme, string? Label, string? Message) FormatPaymentDetails(
-            BitcoinLikeCryptoCurrencyType currencyType, string address, string? label, string? message)
-        {
-            string? scheme = null;
-            string normalizedAddress = currencyType == BitcoinLikeCryptoCurrencyType.BitcoinCash && address is not null
-                ? NormalizeBitcoinCashAddress(address, out scheme)
+            _address = currencyType == BitcoinLikeCryptoCurrencyType.BitcoinCash && address is not null
+                ? NormalizeBitcoinCashAddress(address, out _cashAddressScheme)
                 : address!;
 
-            return (normalizedAddress, scheme,
-                string.IsNullOrEmpty(label) ? null : Uri.EscapeDataString(label),
-                string.IsNullOrEmpty(message) ? null : Uri.EscapeDataString(message));
+            _label = string.IsNullOrEmpty(label) ? null : Uri.EscapeDataString(label);
+            _message = string.IsNullOrEmpty(message) ? null : Uri.EscapeDataString(message);
         }
 
         private static string NormalizeBitcoinCashAddress(string address, out string scheme)
