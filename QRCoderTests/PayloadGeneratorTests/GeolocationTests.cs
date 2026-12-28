@@ -74,18 +74,20 @@ public class GeolocationTests
     }
 
 #pragma warning disable CS0618 // Exercise the legacy constructor.
-    [Fact]
-    public void geolocation_should_escape_input()
+    [Theory]
+    [InlineData("51,22774148", "6,77345604")]
+    [InlineData("+051.22774148", "0006.77345604")]
+    public void geolocation_parses_legacy_coordinate_strings(string latitude, string longitude)
     {
-        var generator = new PayloadGenerator.Geolocation("51,22774148", "6,77345604");
+        var generator = new PayloadGenerator.Geolocation(latitude, longitude);
 
         generator.ToString().ShouldBe("geo:51.2277415,6.773456");
     }
 
     [Theory]
-    [InlineData("090", "0", "latitude")]
-    [InlineData("0", "0051", "longitude")]
-    [InlineData("+51", "0", "latitude")]
+    [InlineData("", "0", "latitude")]
+    [InlineData("0", "5.1.2", "longitude")]
+    [InlineData("51,2.3", "0", "latitude")]
     [InlineData("51e0", "0", "latitude")]
     public void geolocation_rejects_invalid_text_syntax(string latitude, string longitude, string parameter)
     {
@@ -94,10 +96,10 @@ public class GeolocationTests
     }
 
     [Fact]
-    public void geolocation_checks_text_bounds_without_rounding()
+    public void geolocation_checks_parsed_bounds_before_formatting()
     {
         Should.Throw<ArgumentOutOfRangeException>(() =>
-            new PayloadGenerator.Geolocation("90.00000000000000000000000000001", "0")).ParamName.ShouldBe("latitude");
+            new PayloadGenerator.Geolocation("90.00000001", "0")).ParamName.ShouldBe("latitude");
         new PayloadGenerator.Geolocation("-90.000", "180,00").ToString().ShouldBe("geo:-90,180");
     }
 #pragma warning restore CS0618

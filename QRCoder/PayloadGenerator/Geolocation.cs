@@ -34,10 +34,10 @@ public static partial class PayloadGenerator
         /// <param name="encoding">Encoding type for the location.</param>
         /// <exception cref="ArgumentNullException">A coordinate is null.</exception>
         /// <exception cref="ArgumentException">A coordinate has invalid decimal syntax.</exception>
-        /// <exception cref="ArgumentOutOfRangeException">A coordinate is outside its allowed range.</exception>
+        /// <exception cref="ArgumentOutOfRangeException">A coordinate is nonfinite or outside its allowed range.</exception>
         [Obsolete("Use the constructor that takes double coordinates.")]
         public Geolocation(string latitude, string longitude, GeolocationEncoding encoding = GeolocationEncoding.GEO)
-            : this(ParseCoordinate(latitude, 90, 2, nameof(latitude)), ParseCoordinate(longitude, 180, 3, nameof(longitude)), encoding) { }
+            : this(ParseCoordinate(latitude, nameof(latitude)), ParseCoordinate(longitude, nameof(longitude)), encoding) { }
 
         private static void ValidateCoordinate(double value, int maximum, string parameterName)
         {
@@ -51,22 +51,16 @@ public static partial class PayloadGenerator
             return coordinate == "-0" ? "0" : coordinate;
         }
 
-        private static double ParseCoordinate(string value, int maximum, int wholeDigitLimit, string parameterName)
+        private static double ParseCoordinate(string value, string parameterName)
         {
             if (value == null)
                 throw new ArgumentNullException(parameterName);
 
-            Match match = Regex.Match(value, @"\A-?(?<whole>[0-9]{1,3})(?:[.,](?<fraction>[0-9]+))?\z");
-            Group wholePart = match.Groups["whole"];
-            if (!match.Success || wholePart.Length > wholeDigitLimit)
+            const NumberStyles styles = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+            if (!double.TryParse(value.Replace(',', '.'), styles, CultureInfo.InvariantCulture, out double coordinate))
                 throw new ArgumentException("Expected a decimal coordinate.", parameterName);
 
-            // Validate the magnitude before parsing so values just outside the bounds cannot round into range.
-            int whole = int.Parse(wholePart.Value, CultureInfo.InvariantCulture);
-            if (whole > maximum || (whole == maximum && match.Groups["fraction"].Value.TrimEnd('0').Length != 0))
-                throw new ArgumentOutOfRangeException(parameterName, value, $"The coordinate must be between -{maximum} and {maximum} degrees.");
-
-            return double.Parse(value.Replace(',', '.'), CultureInfo.InvariantCulture);
+            return coordinate;
         }
 
         /// <summary>
