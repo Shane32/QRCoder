@@ -162,7 +162,7 @@ public static partial class PayloadGenerator
             {
 #pragma warning restore CS0618
 
-                if (!Regex.IsMatch(account.Replace(" ", ""), @"\A[0-9]{1,9}\z"))
+                if (!Regex.IsMatch(account.Replace(" ", ""), @"\A[0-9]{1,10}\z"))
                     throw new BezahlCodeException("The account entered isn't valid.");
                 _account = account.Replace(" ", "").ToUpperInvariant();
                 if (!Regex.IsMatch(bnc.Replace(" ", ""), @"\A[0-9]{1,9}\z"))

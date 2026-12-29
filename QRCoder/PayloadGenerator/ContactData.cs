@@ -180,7 +180,7 @@ public static partial class PayloadGenerator
                 else if (_outputType == ContactOutputType.VCard3)
                     payload.AppendInvariant($"TYPE=HOME,VOICE:{_phone}");
                 else
-                    payload.AppendInvariant($"TYPE=home,voice;VALUE=uri:tel:{_phone}");
+                    payload.AppendInvariant($"TYPE=home,voice{GetVCard4TelephoneValue(_phone!)}");
                 payload.Append("\r\n");
             }
 
@@ -192,7 +192,7 @@ public static partial class PayloadGenerator
                 else if (_outputType == ContactOutputType.VCard3)
                     payload.AppendInvariant($"TYPE=HOME,CELL:{_mobilePhone}");
                 else
-                    payload.AppendInvariant($"TYPE=home,cell;VALUE=uri:tel:{_mobilePhone}");
+                    payload.AppendInvariant($"TYPE=home,cell{GetVCard4TelephoneValue(_mobilePhone!)}");
                 payload.Append("\r\n");
             }
 
@@ -204,7 +204,7 @@ public static partial class PayloadGenerator
                 else if (_outputType == ContactOutputType.VCard3)
                     payload.AppendInvariant($"TYPE=WORK,VOICE:{_workPhone}");
                 else
-                    payload.AppendInvariant($"TYPE=work,voice;VALUE=uri:tel:{_workPhone}");
+                    payload.AppendInvariant($"TYPE=work,voice{GetVCard4TelephoneValue(_workPhone!)}");
                 payload.Append("\r\n");
             }
 
@@ -269,6 +269,25 @@ public static partial class PayloadGenerator
             }
 
             return folded == null ? content : folded.Append(content, segmentStart, content.Length - segmentStart).ToString();
+        }
+
+        private string GetVCard4TelephoneValue(string number)
+        {
+            string subscriber = number.Replace(" ", string.Empty);
+            if (subscriber.StartsWith("tel:", StringComparison.OrdinalIgnoreCase))
+                subscriber = subscriber.Substring(4);
+
+            const string localNumberDigits = @"[().-]*[0-9A-Fa-f*#][0-9A-Fa-f*#().-]*";
+            const string parameterValue = @"(?:[A-Za-z0-9\[\]/:&+$_.!~*'()-]|%[0-9A-Fa-f]{2})+";
+            const string otherParameterName = "(?!" + PHONE_CONTEXT_NAME + @"(?=[=;]|\z))[A-Za-z0-9-]+";
+            const string otherParameters = "(?:;" + otherParameterName + "(?:=" + parameterValue + ")?)*";
+            const string telephoneSubscriber = @"\A(?:" + GLOBAL_PHONE_NUMBER_DIGITS + otherParameters
+                + "|" + localNumberDigits + otherParameters + PHONE_CONTEXT_PARAMETER + otherParameters + @")\z";
+            if (Regex.IsMatch(subscriber, telephoneSubscriber))
+                return $";VALUE=uri:tel:{subscriber}";
+
+            // A display number without enough context is valid as the default TEXT value.
+            return $":{EscapeText(number)}";
         }
 
         private void AppendVCardTextProperty(StringBuilder payload, string property, string value)

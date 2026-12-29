@@ -18,6 +18,15 @@ public class BezahlCodeTests
     }
 
     [Fact]
+    public void bezahlcode_should_accept_a_ten_digit_legacy_account()
+    {
+        var payload = new PayloadGenerator.BezahlCode(
+            AuthorityType.contact_v2, "Payee", "0001194700", "10020500");
+
+        payload.ToString().ShouldBe("bank://contact_v2?name=Payee&account=0001194700&bnc=10020500");
+    }
+
+    [Fact]
     public void bezahlcode_generator_can_generate_payload_singlepayment_minimal()
     {
         string account = "001194700";
@@ -476,6 +485,7 @@ public class BezahlCodeTests
 
     [Theory]
     [InlineData("1194700AD")]
+    [InlineData("12345678901")]
     [InlineData("001194700\n")]
     public void bezahlcode_generator_should_throw_invalid_account_exception(string account)
     {
