@@ -40,7 +40,7 @@ public partial class QRCodeGenerator
         /// <returns>The total number of bits required</returns>
         public static int GetBitLength(int textLength, int version)
         {
-            return GetSegmentHeaderLength(version, EncodingMode.Alphanumeric) + AlphanumericEncoder.GetBitLength(textLength);
+            return checked(GetSegmentHeaderLength(version, EncodingMode.Alphanumeric) + AlphanumericEncoder.GetBitLength(textLength));
         }
 
         /// <summary>

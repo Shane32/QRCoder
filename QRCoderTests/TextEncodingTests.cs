@@ -142,6 +142,19 @@ public class TextEncodingTests
         AssertByteSegment(qr, [0xe2, 0x82, 0xac], 26);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void legacy_overload_rejects_null_plaintext_with_encoding_flags(bool forceUtf8, bool utf8Bom)
+    {
+#pragma warning disable CS0618 // Verify null handling with the legacy encoding flags.
+        ArgumentNullException ex = Should.Throw<ArgumentNullException>(() =>
+            QRCodeGenerator.GenerateQrCode(null!, ECCLevel.M, forceUtf8, utf8Bom, EciMode.Default, -1));
+#pragma warning restore CS0618
+
+        ex.ParamName.ShouldBe("plainText");
+    }
+
     private static void AssertByteSegment(QRCodeData qr, byte[] expectedBytes, int? eciAssignment = null)
     {
         DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qr), null);

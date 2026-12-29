@@ -87,6 +87,9 @@ public partial class QRCodeGenerator
     /// <returns>Returns the raw QR code data which can be used for rendering.</returns>
     public static QRCodeData GenerateQrCode(PayloadGenerator.Payload payload, ECCLevel eccLevel)
     {
+        if (payload == null)
+            throw new ArgumentNullException(nameof(payload));
+
         if (eccLevel == ECCLevel.Default)
             eccLevel = payload.EccLevel;
         else if (payload.EccLevel != ECCLevel.Default && eccLevel != payload.EccLevel)
@@ -134,6 +137,9 @@ public partial class QRCodeGenerator
             return GenerateQrCode(plainText, eccLevel, eciMode, requestedVersion: requestedVersion);
 
         eccLevel = ValidateECCLevel(eccLevel);
+        if (plainText == null)
+            throw new ArgumentNullException(nameof(plainText));
+
         // Create data segment from plain text
         DataSegment segment = CreateSingleModeSegment(plainText, forceUtf8, utf8BOM, eciMode);
         // Determine the appropriate version based on segment bit length
@@ -307,6 +313,9 @@ public partial class QRCodeGenerator
     public static QRCodeData GenerateQrCode(byte[] binaryData, ECCLevel eccLevel)
     {
         eccLevel = ValidateECCLevel(eccLevel);
+        if (binaryData == null)
+            throw new ArgumentNullException(nameof(binaryData));
+
         int version = CapacityTables.CalculateMinimumVersion(binaryData.Length, EncodingMode.Byte, eccLevel);
 
         ECCInfo eccInfo = CapacityTables.GetEccInfo(version, eccLevel);

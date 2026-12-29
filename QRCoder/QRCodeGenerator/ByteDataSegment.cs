@@ -14,7 +14,7 @@ public partial class QRCodeGenerator
         private readonly bool _includeUtf8BOM;
         private readonly int _byteCount;
 
-        public override int CharacterCount => _byteCount + (_includeUtf8BOM ? 3 : 0);
+        public override int CharacterCount => checked(_byteCount + (_includeUtf8BOM ? 3 : 0));
 
         /// <summary>
         /// Gets the encoding mode (always Byte)
@@ -48,7 +48,7 @@ public partial class QRCodeGenerator
         public override int GetBitLength(int version)
         {
             int eciBits = _eciMode.HasValue ? 12 : 0;
-            return eciBits + GetSegmentHeaderLength(version, EncodingMode.Byte) + CharacterCount * 8;
+            return checked(eciBits + GetSegmentHeaderLength(version, EncodingMode.Byte) + CharacterCount * 8);
         }
 
         /// <summary>

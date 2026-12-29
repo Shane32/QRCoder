@@ -1028,6 +1028,22 @@ public class QRGeneratorTests
     }
 
     [Fact]
+    public void qr_throws_on_null_payload()
+    {
+        ArgumentNullException ex = Should.Throw<ArgumentNullException>(() =>
+            QRCodeGenerator.GenerateQrCode(payload: null!, eccLevel: ECCLevel.L));
+        ex.ParamName.ShouldBe("payload");
+    }
+
+    [Fact]
+    public void qr_throws_on_null_binary_data()
+    {
+        ArgumentNullException ex = Should.Throw<ArgumentNullException>(() =>
+            QRCodeGenerator.GenerateQrCode(binaryData: null!, eccLevel: ECCLevel.L));
+        ex.ParamName.ShouldBe("binaryData");
+    }
+
+    [Fact]
     public void throws_on_invalid_ecc_level_cast()
     {
         var invalidEccLevel = (ECCLevel)99;
