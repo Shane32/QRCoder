@@ -98,7 +98,7 @@ public class TransposeVerificationTests
         string asciiArt = sizeType switch
         {
             "FullSize" => qrCode.GetGraphic(1),
-            "Small" => qrCode.GetGraphicSmall(invert: true),
+            "Small" => qrCode.GetGraphicSmall(),
             _ => throw new ArgumentException($"Unknown size type: {sizeType}")
         };
         asciiArt.ShouldMatchApproved(x => x.NoDiff().WithDiscriminator(sizeType));

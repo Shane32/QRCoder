@@ -60,6 +60,7 @@ public class ArtQRCode : AbstractQRCode
         int numModules = QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : 8);
         int offset = (drawQuietZones ? 0 : 4);
         int size = numModules * pixelsPerModule;
+        bool isMicroQr = QrCodeData.Version < 0; // Micro QR codes only have the top-left finder pattern
 
         var bitmap = new Bitmap(size, size);
 
@@ -100,7 +101,7 @@ public class ArtQRCode : AbstractQRCode
                     SolidBrush solidBrush = pixelIsDark ? darkBrush : lightBrush;
                     Bitmap pixelImage = pixelIsDark ? darkModulePixel : lightModulePixel;
 
-                    if (!IsPartOfFinderPattern(x, y, numModules, offset))
+                    if (!IsPartOfFinderPattern(x, y, numModules, offset, isMicroQr))
                         if (drawQuietZones && quietZoneRenderingStyle == QuietZoneStyle.Flat && IsPartOfQuietZone(x, y, numModules))
                             graphics.FillRectangle(solidBrush, rectangleF);
                         else
@@ -114,8 +115,11 @@ public class ArtQRCode : AbstractQRCode
                 int finderPatternSize = 7 * pixelsPerModule;
                 int finderPatternOffset = drawQuietZones ? 4 * pixelsPerModule : 0;
                 graphics.DrawImage(finderPatternImage, new Rectangle(finderPatternOffset, finderPatternOffset, finderPatternSize, finderPatternSize));
-                graphics.DrawImage(finderPatternImage, new Rectangle(size - finderPatternOffset - finderPatternSize, finderPatternOffset, finderPatternSize, finderPatternSize));
-                graphics.DrawImage(finderPatternImage, new Rectangle(finderPatternOffset, size - finderPatternOffset - finderPatternSize, finderPatternSize, finderPatternSize));
+                if (!isMicroQr)
+                {
+                    graphics.DrawImage(finderPatternImage, new Rectangle(size - finderPatternOffset - finderPatternSize, finderPatternOffset, finderPatternSize, finderPatternSize));
+                    graphics.DrawImage(finderPatternImage, new Rectangle(finderPatternOffset, size - finderPatternOffset - finderPatternSize, finderPatternSize, finderPatternSize));
+                }
             }
             graphics.Save();
         }
@@ -174,14 +178,16 @@ public class ArtQRCode : AbstractQRCode
 
 
     /// <summary>
-    /// Checks if a given module(-position) is part of one of the three finder patterns of a QR code
+    /// Checks if a given module(-position) is part of one of the three finder patterns of a QR code,
+    /// or of the single finder pattern of a Micro QR code
     /// </summary>
     /// <param name="x">X position</param>
     /// <param name="y">Y position</param>
     /// <param name="numModules">Total number of modules per row</param>
     /// <param name="offset">Offset in modules (usually depending on drawQuietZones parameter)</param>
+    /// <param name="isMicroQr">Whether the code is a Micro QR code, which only has the top-left finder pattern</param>
     /// <returns>true, if position is part of any finder pattern</returns>
-    private static bool IsPartOfFinderPattern(int x, int y, int numModules, int offset)
+    private static bool IsPartOfFinderPattern(int x, int y, int numModules, int offset, bool isMicroQr)
     {
         int cornerSize = 11 - offset;
         int outerLimitLow = (numModules - cornerSize - 1);
@@ -189,8 +195,8 @@ public class ArtQRCode : AbstractQRCode
         int invertedOffset = 4 - offset;
         return
             (x >= invertedOffset && x < cornerSize && y >= invertedOffset && y < cornerSize) || //Top-left finder pattern
-            (x > outerLimitLow && x < outerLimitHigh && y >= invertedOffset && y < cornerSize) || //Top-right finder pattern
-            (x >= invertedOffset && x < cornerSize && y > outerLimitLow && y < outerLimitHigh); //Bottom-left finder pattern
+            (!isMicroQr && x > outerLimitLow && x < outerLimitHigh && y >= invertedOffset && y < cornerSize) || //Top-right finder pattern
+            (!isMicroQr && x >= invertedOffset && x < cornerSize && y > outerLimitLow && y < outerLimitHigh); //Bottom-left finder pattern
     }
 
     /// <summary>
