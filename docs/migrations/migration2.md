@@ -89,9 +89,9 @@ QRCoder v2 removes the `System.Text.Encoding.CodePages` dependency from the core
 
 In v1, `PayloadGenerator.RussiaPaymentOrder` registered the provider automatically in `ToBytes()` and `ToString()` on .NET Core and .NET 5+. In v2, register it before using `CharacterSets.windows_1251` or `CharacterSets.koi8_r`. The default `CharacterSets.utf_8` works without registration.
 
-The same setup applies to `PayloadGenerator.Girocode` when you select a legacy encoding such as `GirocodeEncoding.ISO_8859_2`.
+The same setup applies when you select a legacy encoding such as `GirocodeEncoding.ISO_8859_2` for a `Girocode` payload or use `EciMode.Iso8859_2` to encode text.
 
-Add the `System.Text.Encoding.CodePages` NuGet package to your app if `CodePagesEncodingProvider` is unavailable. Register the provider once at application startup, before serializing a payload that uses one of these encodings.
+Add the `System.Text.Encoding.CodePages` NuGet package to your app if `CodePagesEncodingProvider` is unavailable. Register the provider once at application startup, before serializing a payload or generating a QR code that uses one of these encodings.
 
 ```csharp
 using System.Text;
@@ -186,11 +186,17 @@ If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRC
 
 ### 15. Standard QR codes identify UTF-8 text with ECI
 
-`generator.CreateQrCode(text, eccLevel)` and `QRCodeGenerator.GenerateQrCode(text, eccLevel)` use compact numeric, alphanumeric, and Latin-1 encoding where possible. If the text cannot be represented in Latin-1, the generator encodes it in UTF-8 and writes ECI 26. The 12-bit ECI header can increase the minimum symbol version. `GenerateMicroQrCode` rejects text outside Latin-1 because Micro QR has no ECI support.
+`generator.CreateQrCode(text, eccLevel)` and `QRCodeGenerator.GenerateQrCode(text, eccLevel)` use compact numeric, alphanumeric, and Latin-1 encoding where possible. If the text cannot be represented in Latin-1, the generator encodes it in UTF-8 and writes Extended Channel Interpretation (ECI) assignment 26 so scanners can identify the encoding. The 12-bit ECI header can increase the minimum symbol version. If the text no longer fits your fixed version, raise `requestedVersion` or use automatic sizing.
 
-The generator overloads with `forceUtf8` and `utf8BOM` are obsolete. The current `CreateQrCode` and `GenerateQrCode` text overloads accept optional encoding, ECI, and version settings. Omit `requestedVersion` or pass `null` for automatic sizing.
+`GenerateMicroQrCode` throws `ArgumentException` for text outside Latin-1. Use standard QR generation for that text.
 
-To request UTF-8 with its QR marker, pass `EciMode.Utf8`. To preserve the unmarked UTF-8 output of `forceUtf8: true` with default ECI, pass `Encoding.UTF8` with `EciMode.NoEci`.
+The generator overloads with `forceUtf8` and `utf8BOM` are obsolete. The current `CreateQrCode` and `GenerateQrCode` text overloads accept optional `eciMode`, `textEncoding`, and `requestedVersion` settings. For automatic sizing, omit `requestedVersion` or pass `null` or `-1`.
+
+Supplying `textEncoding` or an explicit ECI assignment puts the whole string into one byte-mode segment, even for numeric or alphanumeric input. This can also increase the required version. If a legacy call supplied an ECI assignment for text that used numeric or alphanumeric mode, omit the assignment to keep compact encoding.
+
+When you supply `textEncoding` with `EciMode.Default`, Latin-1 uses no header, ISO-8859-2 uses ECI 4, and UTF-8 uses ECI 26. If you supply both an encoding and an explicit assignment, they must match. For encodings without a supported assignment, pass `EciMode.NoEci`.
+
+To keep the old automatic encoding behavior, pass `EciMode.NoEci` by itself. The generator still uses compact modes for Latin-1 text and falls back to UTF-8 without an ECI header. To always use UTF-8, pass `EciMode.Utf8` to write the header or combine `Encoding.UTF8` with `EciMode.NoEci` to match `forceUtf8: true` with the old default ECI and no BOM.
 
 ```csharp
 using System.Text;
@@ -202,18 +208,22 @@ var unmarked = QRCodeGenerator.GenerateQrCode("Café", QRCodeGenerator.ECCLevel.
     eciMode: QRCodeGenerator.EciMode.NoEci, textEncoding: Encoding.UTF8);
 ```
 
-The current overload writes no byte-order mark. If you still need `forceUtf8` or `utf8BOM`, supply all six arguments to either obsolete generator overload, including `eciMode` and `requestedVersion`.
+The current overloads omit the byte-order mark. If you need a UTF-8 BOM, use either obsolete generator overload and supply all six arguments. To force unmarked UTF-8 with a BOM, pass `forceUtf8: true`, `utf8BOM: true`, and `eciMode: EciMode.Default`. Pass `requestedVersion: -1` for automatic sizing.
 
-Pass payload objects directly to `GenerateQrCode`. Custom payloads can override `TextEncoding` to choose the byte encoding and `EciMode` to choose or suppress the marker. `Girocode` and `RussiaPaymentOrder` use their declared encodings with no ECI because their payloads identify the encoding. `Girocode.ToString()` returns the original text and enforces the 331-byte encoded size limit. The QR generator applies any character substitutions required by the declared encoding.
+Pass payload objects directly to `GenerateQrCode` to apply their encoding settings. Custom payloads can override `TextEncoding` to force byte mode with their chosen encoding and `EciMode` to choose or suppress the header. `Girocode` and `RussiaPaymentOrder` use their declared encodings with no ECI because their payloads identify the encoding. `Girocode.ToString()` now returns the original text and enforces the 331-byte encoded size limit. The QR generator applies any character substitutions required by the declared encoding.
 
 ### 16. Renderer helpers with legacy encoding options
 
-- `GetQRCode` helper overloads that take `forceUtf8` or `utf8BOM` are obsolete. Generate `QRCodeData` with `QRCodeGenerator.GenerateQrCode`, pass it to the renderer constructor, and call `GetGraphic`.
-- For compact ASCII output, call `GetGraphicSmall` on `AsciiQRCode`.
+`GetQRCode` helper overloads with `forceUtf8` and `utf8BOM` are obsolete, even when you omit those arguments. Move encoding and version options to `QRCodeGenerator.GenerateQrCode`. Pass the resulting `QRCodeData` to the renderer constructor, then pass your rendering options to `GetGraphic`. For compact ASCII output, use `AsciiQRCode.GetGraphicSmall`.
+
+The shorter `GetQRCode` overloads on `BitmapByteQRCodeHelper`, `PdfByteQRCodeHelper`, and `PngByteQRCodeHelper` remain available for default colors and encoding.
 
 ```csharp
 using QRCoder;
 
-var data = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.M);
-byte[] png = new PngByteQRCode(data).GetGraphic(20);
+var data = QRCodeGenerator.GenerateQrCode("Café", QRCodeGenerator.ECCLevel.M,
+    eciMode: QRCodeGenerator.EciMode.Utf8, requestedVersion: 2);
+byte[] png = new PngByteQRCode(data).GetGraphic(20,
+    darkColorRgba: new byte[] { 24, 49, 83 },
+    lightColorRgba: new byte[] { 255, 255, 255 });
 ```
