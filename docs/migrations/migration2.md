@@ -204,10 +204,16 @@ var unmarked = QRCodeGenerator.GenerateQrCode("Café", QRCodeGenerator.ECCLevel.
 
 The current overload writes no byte-order mark. If you still need `forceUtf8` or `utf8BOM`, supply all six arguments to the obsolete static overload, including `eciMode` and `requestedVersion`.
 
-Renderer `GetQRCode` helper overloads that take `forceUtf8` or `utf8BOM` are also obsolete. Replace those calls by generating `QRCodeData` and passing it to the renderer constructor. Then call the renderer's `GetGraphic` method, or `GetGraphicSmall` for compact ASCII output.
+Pass payload objects directly to `GenerateQrCode`. Custom payloads can override `TextEncoding` to choose the byte encoding and `EciMode` to choose or suppress the marker. `Girocode` and `RussiaPaymentOrder` use their declared encodings with no ECI because their payloads identify the encoding. The 331-byte Girocode limit is now also enforced when calling `Girocode.ToString()` directly.
+
+### 16. Renderer helpers with legacy encoding options
+
+- `GetQRCode` helper overloads that take `forceUtf8` or `utf8BOM` are obsolete. Generate `QRCodeData` with `QRCodeGenerator.GenerateQrCode`, pass it to the renderer constructor, and call `GetGraphic`.
+- For compact ASCII output, call `GetGraphicSmall` on `AsciiQRCode`.
 
 ```csharp
-byte[] png = new PngByteQRCode(marked).GetGraphic(20);
-```
+using QRCoder;
 
-Pass payload objects directly to `GenerateQrCode`. Custom payloads can override `TextEncoding` to choose the byte encoding and `EciMode` to choose or suppress the marker. `Girocode` and `RussiaPaymentOrder` use their declared encodings with no ECI because their payloads identify the encoding. The 331-byte Girocode limit is now also enforced when calling `Girocode.ToString()` directly.
+var data = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.M);
+byte[] png = new PngByteQRCode(data).GetGraphic(20);
+```
