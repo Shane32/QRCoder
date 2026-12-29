@@ -106,30 +106,6 @@ public partial class QRCodeGenerator
 #endif
     private static Encoding? _iso8859_2;
 
-    private static ByteDataSegment CreateExplicitByteSegment(string plainText, EciMode eciMode, Encoding? textEncoding)
-    {
-        if (textEncoding == null)
-            return new ByteDataSegment(plainText, GetEciEncoding(eciMode), eciMode);
-        if (eciMode == EciMode.NoEci)
-            return new ByteDataSegment(plainText, textEncoding, null);
-
-        EciMode? encodingAssignment = textEncoding.CodePage switch
-        {
-            ISO_8859_1_CODE_PAGE => EciMode.Iso8859_1,
-            ISO_8859_2_CODE_PAGE => EciMode.Iso8859_2,
-            UTF8_CODE_PAGE => EciMode.Utf8,
-            _ => null,
-        };
-        if (eciMode == EciMode.Default && encodingAssignment == null)
-            throw new ArgumentException("The encoding has no supported ECI assignment. Use EciMode.NoEci to encode without a header.", nameof(textEncoding));
-        if (eciMode != EciMode.Default && eciMode != encodingAssignment)
-            throw new ArgumentException("The encoding does not match the specified ECI assignment.", nameof(textEncoding));
-        if (eciMode == EciMode.Default && encodingAssignment == EciMode.Iso8859_1)
-            encodingAssignment = null;
-
-        return new ByteDataSegment(plainText, textEncoding, encodingAssignment);
-    }
-
     private static Encoding GetEciEncoding(EciMode eciMode)
         => eciMode switch
         {
@@ -139,16 +115,4 @@ public partial class QRCodeGenerator
             EciMode.Utf8 => Encoding.UTF8,
             _ => throw new ArgumentOutOfRangeException(nameof(eciMode), eciMode, "Unsupported ECI mode."),
         };
-
-    private static ByteDataSegment CreateLegacyByteSegment(string plainText, bool forceUtf8, bool utf8BOM, EciMode eciMode)
-    {
-        Encoding encoding = eciMode switch
-        {
-            EciMode.Default or EciMode.NoEci when !forceUtf8 && IsValidISO(plainText) => _iso8859_1,
-            EciMode.Iso8859_1 or EciMode.Iso8859_2 => GetEciEncoding(eciMode),
-            _ => Encoding.UTF8,
-        };
-        EciMode? assignment = eciMode is EciMode.Default or EciMode.NoEci ? null : eciMode;
-        return new ByteDataSegment(plainText, encoding, assignment, utf8BOM && encoding.CodePage == UTF8_CODE_PAGE);
-    }
 }

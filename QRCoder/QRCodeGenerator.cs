@@ -147,15 +147,35 @@ public partial class QRCodeGenerator
     /// </summary>
     private static DataSegment CreateDataSegment(string plainText, EciMode eciMode, Encoding? textEncoding)
     {
-        if (textEncoding == null && eciMode is EciMode.Default or EciMode.NoEci)
+        if (textEncoding == null)
         {
+            if (eciMode is not (EciMode.Default or EciMode.NoEci))
+                return new ByteDataSegment(plainText, GetEciEncoding(eciMode), eciMode);
+
             if (OptimizedLatin1DataSegment.CanEncode(plainText))
                 return new OptimizedLatin1DataSegment(plainText);
 
             return new ByteDataSegment(plainText, Encoding.UTF8, eciMode == EciMode.Default ? EciMode.Utf8 : null);
         }
 
-        return CreateExplicitByteSegment(plainText, eciMode, textEncoding);
+        if (eciMode == EciMode.NoEci)
+            return new ByteDataSegment(plainText, textEncoding, null);
+
+        EciMode? encodingAssignment = textEncoding.CodePage switch
+        {
+            ISO_8859_1_CODE_PAGE => EciMode.Iso8859_1,
+            ISO_8859_2_CODE_PAGE => EciMode.Iso8859_2,
+            UTF8_CODE_PAGE => EciMode.Utf8,
+            _ => null,
+        };
+        if (eciMode == EciMode.Default && encodingAssignment == null)
+            throw new ArgumentException("The encoding has no supported ECI assignment. Use EciMode.NoEci to encode without a header.", nameof(textEncoding));
+        if (eciMode != EciMode.Default && eciMode != encodingAssignment)
+            throw new ArgumentException("The encoding does not match the specified ECI assignment.", nameof(textEncoding));
+        if (eciMode == EciMode.Default && encodingAssignment == EciMode.Iso8859_1)
+            encodingAssignment = null;
+
+        return new ByteDataSegment(plainText, textEncoding, encodingAssignment);
     }
 
     /// <summary>
@@ -168,14 +188,25 @@ public partial class QRCodeGenerator
     /// <returns>A data segment containing the entire input.</returns>
     private static DataSegment CreateSingleModeSegment(string plainText, bool forceUtf8, bool utf8BOM, EciMode eciMode)
     {
-        EncodingMode encoding = GetEncodingFromPlaintext(plainText, forceUtf8);
-        return encoding switch
+        EncodingMode encodingMode = GetEncodingFromPlaintext(plainText, forceUtf8);
+        switch (encodingMode)
         {
-            EncodingMode.Numeric => new NumericDataSegment(plainText),
-            EncodingMode.Alphanumeric => new AlphanumericDataSegment(plainText),
-            EncodingMode.Byte => CreateLegacyByteSegment(plainText, forceUtf8, utf8BOM, eciMode),
-            _ => throw new InvalidOperationException($"Unsupported encoding mode: {encoding}")
-        };
+            case EncodingMode.Numeric:
+                return new NumericDataSegment(plainText);
+            case EncodingMode.Alphanumeric:
+                return new AlphanumericDataSegment(plainText);
+            case EncodingMode.Byte:
+                Encoding encoding = eciMode switch
+                {
+                    EciMode.Default or EciMode.NoEci when !forceUtf8 && IsValidISO(plainText) => _iso8859_1,
+                    EciMode.Iso8859_1 or EciMode.Iso8859_2 => GetEciEncoding(eciMode),
+                    _ => Encoding.UTF8,
+                };
+                EciMode? assignment = eciMode is EciMode.Default or EciMode.NoEci ? null : eciMode;
+                return new ByteDataSegment(plainText, encoding, assignment, utf8BOM && encoding.CodePage == UTF8_CODE_PAGE);
+            default:
+                throw new InvalidOperationException($"Unsupported encoding mode: {encodingMode}");
+        }
     }
 
     /// <summary>
