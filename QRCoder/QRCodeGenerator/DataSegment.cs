@@ -32,14 +32,12 @@ public partial class QRCodeGenerator
         }
 
         /// <summary>
-        /// Writes this data segment to an existing BitArray at the specified index for a specific QR code version.
-        /// Chains to the next segment if present.
+        /// Writes this data segment for the specified QR code version, starting at bit zero in the DataBuffer.
         /// </summary>
-        /// <param name="bitArray">The target BitArray to write to</param>
-        /// <param name="startIndex">The starting index in the BitArray where writing should begin</param>
+        /// <param name="dataBuffer">The target DataBuffer to write to</param>
         /// <param name="version">The QR code version (1-40, or -1 to -4 for Micro QR)</param>
-        /// <returns>The next index in the BitArray after the last bit written</returns>
-        public abstract int WriteTo(BitArray bitArray, int startIndex, int version);
+        /// <returns>The next index in the DataBuffer after the last bit written</returns>
+        public abstract int WriteTo(DataBuffer dataBuffer, int version);
 
         /// <summary>
         /// Calculates the total bit length for this segment when encoded for a specific QR code version.
@@ -71,11 +69,11 @@ public partial class QRCodeGenerator
     /// <param name="bits">The destination bit buffer.</param>
     /// <param name="index">The bit offset where the header begins.</param>
     /// <returns>The bit offset immediately after the header.</returns>
-    private static int WriteSegmentHeader(EncodingMode mode, int count, int version, BitArray bits, int index)
+    private static int WriteSegmentHeader(EncodingMode mode, int count, int version, DataBuffer bits, int index)
     {
         if (version > 0)
         {
-            index = DecToBin((int)mode, 4, bits, index);
+            index = bits.WriteBits(index, (int)mode, 4);
         }
         else
         {
@@ -87,8 +85,8 @@ public partial class QRCodeGenerator
                 EncodingMode.Byte => 2,
                 _ => 3
             };
-            index = DecToBin(microMode, -version - 1, bits, index);
+            index = bits.WriteBits(index, microMode, -version - 1);
         }
-        return DecToBin(count, GetCountIndicatorLength(version, mode), bits, index);
+        return bits.WriteBits(index, count, GetCountIndicatorLength(version, mode));
     }
 }
