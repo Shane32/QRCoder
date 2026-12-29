@@ -52,7 +52,7 @@ public partial class QRCodeGenerator
     /// <returns>Returns the raw QR code data which can be used for rendering.</returns>
 #pragma warning disable CA1822 // Mark members as static
     [Obsolete(LEGACY_TEXT_GENERATION_MESSAGE)]
-    public QRCodeData CreateQrCode(string plainText, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1)
+    public QRCodeData CreateQrCode(string plainText, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion)
 #pragma warning restore CA1822 // Mark members as static
         => GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
 

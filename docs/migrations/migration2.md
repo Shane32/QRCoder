@@ -202,7 +202,7 @@ var unmarked = QRCodeGenerator.GenerateQrCode("Café", QRCodeGenerator.ECCLevel.
     eciMode: QRCodeGenerator.EciMode.NoEci, textEncoding: Encoding.UTF8);
 ```
 
-The current overload writes no byte-order mark. If you still need `forceUtf8` or `utf8BOM`, supply all six arguments to the obsolete static overload, including `eciMode` and `requestedVersion`.
+The current overload writes no byte-order mark. If you still need `forceUtf8` or `utf8BOM`, supply all six arguments to either obsolete generator overload, including `eciMode` and `requestedVersion`.
 
 Pass payload objects directly to `GenerateQrCode`. Custom payloads can override `TextEncoding` to choose the byte encoding and `EciMode` to choose or suppress the marker. `Girocode` and `RussiaPaymentOrder` use their declared encodings with no ECI because their payloads identify the encoding. `Girocode.ToString()` returns the original text and enforces the 331-byte encoded size limit. The QR generator applies any character substitutions required by the declared encoding.
 
