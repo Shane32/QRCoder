@@ -112,7 +112,9 @@ public class ArtQRCodeRendererTests
     public void can_render_artqrcode_from_helper()
     {
         //Create QR code
+#pragma warning disable CS0618 // Verify the legacy renderer helper.
         Bitmap bmp = ArtQRCodeHelper.GetQRCode("A", 10, Color.Black, Color.White, Color.Transparent, QRCodeGenerator.ECCLevel.L);
+#pragma warning restore CS0618
         bmp.ShouldMatchApproved();
     }
 }

@@ -205,11 +205,10 @@ public static class BitmapQRCodeHelper
     /// <param name="iconBorderWidth">The width of the border around the icon.</param>
     /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
     /// <returns>Returns the QR code graphic as a bitmap.</returns>
+    [Obsolete("Use QRCodeGenerator.GenerateTextQrCode and pass the result to the BitmapQRCode constructor.")]
     public static Bitmap GetQRCode(string plainText, int pixelsPerModule, Color darkColor, Color lightColor, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, Bitmap? icon = null, int iconSizePercent = 15, int iconBorderWidth = 0, bool drawQuietZones = true)
     {
-#pragma warning disable CS0618 // Preserve the legacy encoding options exposed by this helper.
         QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-#pragma warning restore CS0618
         var qrCode = new BitmapQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColor, lightColor, icon, iconSizePercent, iconBorderWidth, drawQuietZones);
     }

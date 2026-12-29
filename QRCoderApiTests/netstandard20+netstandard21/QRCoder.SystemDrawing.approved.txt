@@ -19,6 +19,8 @@ namespace QRCoder.SystemDrawing
     }
     public static class ArtQRCodeHelper
     {
+        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode and pass the result to the ArtQRCode const" +
+            "ructor."))]
         public static System.Drawing.Bitmap GetQRCode(
                     string plainText,
                     int pixelsPerModule,
@@ -47,6 +49,8 @@ namespace QRCoder.SystemDrawing
     }
     public static class BitmapQRCodeHelper
     {
+        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode and pass the result to the BitmapQRCode co" +
+            "nstructor."))]
         public static System.Drawing.Bitmap GetQRCode(string plainText, int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, System.Drawing.Bitmap? icon = null, int iconSizePercent = 15, int iconBorderWidth = 0, bool drawQuietZones = true) { }
     }
 }

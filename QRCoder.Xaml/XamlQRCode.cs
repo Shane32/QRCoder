@@ -134,11 +134,10 @@ public static class XamlQRCodeHelper
     /// <param name="requestedVersion">Sets the fixed QR code target version.</param>
     /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
     /// <returns>Returns the QR code graphic as a XAML DrawingImage.</returns>
+    [Obsolete("Use QRCodeGenerator.GenerateTextQrCode and pass the result to the XamlQRCode constructor.")]
     public static DrawingImage GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true)
     {
-#pragma warning disable CS0618 // Preserve the legacy encoding options exposed by this helper.
         QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-#pragma warning restore CS0618
         var qrCode = new XamlQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHex, lightColorHex, drawQuietZones);
     }

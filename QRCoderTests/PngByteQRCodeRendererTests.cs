@@ -109,7 +109,9 @@ public class PngByteQRCodeRendererTests
     public void can_render_pngbyte_qrcode_from_helper_2()
     {
         //Create QR code                   
+#pragma warning disable CS0618 // Verify the legacy renderer helper.
         byte[] pngCodeGfx = PngByteQRCodeHelper.GetQRCode("This is a quick test! 123#?", 5, new byte[] { 255, 255, 255, 127 }, new byte[] { 0, 0, 255 }, QRCodeGenerator.ECCLevel.L);
+#pragma warning restore CS0618
         pngCodeGfx.ShouldMatchApprovedImage();
     }
 }

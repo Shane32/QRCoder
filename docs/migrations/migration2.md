@@ -32,7 +32,7 @@ Install the [QRCoder.SystemDrawing](https://www.nuget.org/packages/QRCoder.Syste
 
 ### 3. Base64QRCode only supports PNG format
 
-For PNG output, remove the `imgType` argument from calls to `Base64QRCode.GetGraphic` and `Base64QRCodeHelper.GetQRCode`. The legacy overloads and `Base64QRCode.ImageType` are obsolete. Requesting a format other than PNG through a legacy overload throws `NotSupportedException`.
+For PNG output, create `Base64QRCode` from `QRCodeData` and call `GetGraphic` without an `imgType` argument. The legacy image-type overloads and `Base64QRCode.ImageType` are obsolete. Requesting a format other than PNG through a legacy overload throws `NotSupportedException`.
 
 If you passed a `Bitmap` icon to `Base64QRCode.GetGraphic`, render it with `BitmapQRCode.GetGraphic` and save the result as PNG before converting it to base64. Pass `iconBorderWidth: 6` if you relied on the v1 Base64 renderer's default icon border.
 
@@ -200,6 +200,12 @@ var unmarked = QRCodeGenerator.GenerateTextQrCode("Café",
     eciMode: QRCodeGenerator.EciMode.NoEci, textEncoding: Encoding.UTF8);
 ```
 
-`GenerateTextQrCode` writes no byte-order mark. An obsolete overload still supports a BOM for legacy callers. To render with the new encoding options, pass the returned `QRCodeData` to the renderer constructor.
+`GenerateTextQrCode` writes no byte-order mark. An obsolete overload still supports a BOM for legacy callers.
+
+Renderer `GetQRCode` helper overloads that take `forceUtf8` or `utf8BOM` are also obsolete. Replace those calls by generating `QRCodeData` and passing it to the renderer constructor. Then call the renderer's `GetGraphic` method, or `GetGraphicSmall` for compact ASCII output.
+
+```csharp
+byte[] png = new PngByteQRCode(marked).GetGraphic(20);
+```
 
 Pass payload objects directly to `GenerateQrCode`. Custom payloads can override `TextEncoding` to choose the byte encoding and `EciMode` to choose or suppress the marker. `Girocode` and `RussiaPaymentOrder` use their declared encodings with no ECI because their payloads identify the encoding. The 331-byte Girocode limit is now also enforced when calling `Girocode.ToString()` directly.

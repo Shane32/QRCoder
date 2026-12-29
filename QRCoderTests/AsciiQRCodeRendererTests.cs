@@ -137,8 +137,10 @@ public class AsciiQRCodeRendererTests
         const QRCodeGenerator.ECCLevel eccLevel = QRCodeGenerator.ECCLevel.Q;
         var qrCode = new AsciiQRCode(QRCodeGenerator.GenerateQrCode(plainText, eccLevel));
 
+#pragma warning disable CS0618 // Compare the legacy renderer helper with the current renderer API.
         AsciiQRCodeHelper.GetQRCode(plainText, eccLevel).ShouldBe(qrCode.GetGraphicSmall());
         AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, invert: true).ShouldBe(qrCode.GetGraphicSmall(invert: true));
+#pragma warning restore CS0618
     }
 
     [Fact]
@@ -311,7 +313,9 @@ public class AsciiQRCodeRendererTests
             """;
 
         //Create QR code                   
+#pragma warning disable CS0618 // Verify the legacy renderer helper.
         string asciiCode = AsciiQRCodeHelper.GetQRCode("A", 2, "X", " ", QRCodeGenerator.ECCLevel.Q);
+#pragma warning restore CS0618
         asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
     }
 
