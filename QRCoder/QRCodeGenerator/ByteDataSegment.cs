@@ -10,7 +10,7 @@ public partial class QRCodeGenerator
     private sealed class ByteDataSegment : DataSegment
     {
         private readonly Encoding _encoding;
-        private readonly EciMode? _eciAssignment;
+        private readonly EciMode? _eciMode;
         private readonly bool _includeUtf8BOM;
         private readonly int _byteCount;
 
@@ -32,7 +32,7 @@ public partial class QRCodeGenerator
             : base(text)
         {
             _encoding = encoding;
-            _eciAssignment = eciAssignment;
+            _eciMode = eciAssignment;
             _includeUtf8BOM = includeUtf8BOM;
             _byteCount = encoding.GetByteCount(text);
         }
@@ -44,7 +44,7 @@ public partial class QRCodeGenerator
         /// <returns>The total number of bits required for this segment</returns>
         public override int GetBitLength(int version)
         {
-            int eciBits = _eciAssignment.HasValue ? 12 : 0;
+            int eciBits = _eciMode.HasValue ? 12 : 0;
             return eciBits + GetSegmentHeaderLength(version, EncodingMode.Byte) + CharacterCount * 8;
         }
 
@@ -59,7 +59,7 @@ public partial class QRCodeGenerator
             int index = 0;
 
             // write eci mode if present
-            if (_eciAssignment is EciMode eciAssignment)
+            if (_eciMode is EciMode eciAssignment)
             {
                 index = dataBuffer.WriteBits(index, (int)EncodingMode.ECI, 4);
                 dataBuffer.WriteByte(index, (byte)eciAssignment);
