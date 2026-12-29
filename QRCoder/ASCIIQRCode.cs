@@ -51,6 +51,9 @@ public class AsciiQRCode : AbstractQRCode
         int sideLength = (QrCodeData.ModuleMatrix.Count - quietZonesModifier) * verticalNumberOfRepeats;
         string[] qrCode = new string[sideLength];
         int lineCapacity = (QrCodeData.ModuleMatrix.Count - quietZonesModifier) * repeatPerModule * darkColorString.Length;
+
+        // The default strings use blocks for black ink and spaces for white paper.
+        // A console with white text on a black background reverses those colors.
         if (darkColorString.Length == whiteSpaceString.Length && lineCapacity < 510)
         {
             Span<char> row = stackalloc char[512].Slice(0, lineCapacity);
@@ -116,6 +119,9 @@ public class AsciiQRCode : AbstractQRCode
                 int column = col + quietZonesOffset;
                 bool topDark = top[column] ^ invert;
                 bool bottomDark = bottom is not null && (bottom[column] ^ invert);
+
+                // With invert disabled, blocks represent black ink and spaces represent white paper.
+                // A console with white text on a black background reverses those colors.
                 lineBuilder.Append((topDark, bottomDark) switch
                 {
                     (true, true) => '\u2588',
