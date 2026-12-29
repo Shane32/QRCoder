@@ -125,7 +125,7 @@ public static class Base64QRCodeHelper
     /// <param name="requestedVersion">Sets the fixed QR code target version.</param>
     /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
     /// <returns>Returns the QR code graphic as a base64-encoded string.</returns>
-    [Obsolete("Use QRCodeGenerator.GenerateTextQrCode, then create a Base64QRCode and call GetGraphic.")]
+    [Obsolete("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Base64QRCode and call GetGraphic.")]
     public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateLegacyQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
@@ -148,7 +148,7 @@ public static class Base64QRCodeHelper
     /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
     /// <param name="imgType">The type of image to generate (PNG, JPEG, GIF).</param>
     /// <returns>Returns the QR code graphic as a base64-encoded string.</returns>
-    [Obsolete("The imgType parameter is obsolete. Only PNG format is supported. Use QRCodeGenerator.GenerateTextQrCode, then create a Base64QRCode and call GetGraphic without imgType.")]
+    [Obsolete("Only PNG format is supported. Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Base64QRCode and call GetGraphic without imgType.")]
     public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, bool drawQuietZones, ImageType imgType)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateLegacyQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);

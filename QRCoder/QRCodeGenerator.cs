@@ -7,7 +7,7 @@ namespace QRCoder;
 /// </summary>
 public partial class QRCodeGenerator
 {
-    private const string LEGACY_TEXT_GENERATION_MESSAGE = "Use GenerateQrCode(string, ECCLevel) or GenerateTextQrCode for text. This overload is retained for legacy UTF-8 and BOM behavior.";
+    private const string LEGACY_TEXT_GENERATION_MESSAGE = "Use the GenerateQrCode overload with the eciMode and textEncoding options. This overload is retained for legacy UTF-8 and BOM behavior.";
 
     /// <summary>
     /// Initializes the QR code generator
@@ -92,18 +92,8 @@ public partial class QRCodeGenerator
         else if (payload.EccLevel != ECCLevel.Default && eccLevel != payload.EccLevel)
             throw new ArgumentOutOfRangeException(nameof(eccLevel), $"The provided payload requires a ECC level of {eccLevel}.");
 
-        return GenerateTextQrCode(payload.ToString(), eccLevel, payload.EciMode, payload.TextEncoding, payload.Version);
+        return GenerateQrCode(payload.ToString(), eccLevel, payload.EciMode, payload.TextEncoding, payload.Version);
     }
-
-    /// <summary>
-    /// Generates standard QR code data using automatic text encoding.
-    /// </summary>
-    /// <param name="plainText">The text to encode.</param>
-    /// <param name="eccLevel">The error correction level.</param>
-    /// <exception cref="QRCoder.Exceptions.DataTooLongException">Thrown when the text is too big to be encoded in a QR code.</exception>
-    /// <returns>The QR code data for rendering.</returns>
-    public static QRCodeData GenerateQrCode(string plainText, ECCLevel eccLevel)
-        => GenerateTextQrCode(plainText, eccLevel);
 
     /// <summary>
     /// Generates standard QR code data from text, with optional control over its byte encoding and ECI header.
@@ -112,18 +102,18 @@ public partial class QRCodeGenerator
     /// <param name="eccLevel">The error correction level.</param>
     /// <param name="eciMode">The ECI policy or assignment to use. Use <see cref="EciMode.NoEci"/> to suppress the ECI header.</param>
     /// <param name="textEncoding">An optional byte encoding. When specified, the text is encoded in byte mode and the encoding must match any explicit ECI assignment.</param>
-    /// <param name="requestedVersion">The QR code version (1 to 40), or -1 to choose the smallest version that fits.</param>
+    /// <param name="requestedVersion">The QR code version (1 to 40), or <see langword="null"/> or -1 to choose the smallest version that fits.</param>
     /// <exception cref="ArgumentException">The encoding does not match the ECI assignment, or automatic ECI selection does not recognize the encoding.</exception>
     /// <exception cref="QRCoder.Exceptions.DataTooLongException">Thrown when the text is too big to be encoded in a QR code.</exception>
     /// <returns>The QR code data for rendering.</returns>
-    public static QRCodeData GenerateTextQrCode(string plainText, ECCLevel eccLevel = ECCLevel.Default, EciMode eciMode = EciMode.Default, Encoding? textEncoding = null, int requestedVersion = -1)
+    public static QRCodeData GenerateQrCode(string plainText, ECCLevel eccLevel, EciMode eciMode = EciMode.Default, Encoding? textEncoding = null, int? requestedVersion = null)
     {
         eccLevel = ValidateECCLevel(eccLevel);
         if (plainText == null)
             throw new ArgumentNullException(nameof(plainText));
 
         DataSegment segment = CreateDataSegment(plainText, eciMode, textEncoding);
-        return GenerateQrCode(segment, DetermineEccInfo(segment, eccLevel, requestedVersion));
+        return GenerateQrCode(segment, DetermineEccInfo(segment, eccLevel, requestedVersion ?? -1));
     }
 
     /// <summary>
@@ -138,13 +128,13 @@ public partial class QRCodeGenerator
     /// <exception cref="QRCoder.Exceptions.DataTooLongException">Thrown when the payload is too big to be encoded in a QR code.</exception>
     /// <returns>Returns the raw QR code data which can be used for rendering.</returns>
     [Obsolete(LEGACY_TEXT_GENERATION_MESSAGE)]
-    public static QRCodeData GenerateQrCode(string plainText, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1)
+    public static QRCodeData GenerateQrCode(string plainText, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion)
         => GenerateLegacyQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
 
     internal static QRCodeData GenerateLegacyQrCode(string plainText, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion)
     {
         if (!forceUtf8 && !utf8BOM)
-            return GenerateTextQrCode(plainText, eccLevel, eciMode, requestedVersion: requestedVersion);
+            return GenerateQrCode(plainText, eccLevel, eciMode, requestedVersion: requestedVersion);
 
         eccLevel = ValidateECCLevel(eccLevel);
         DataSegment segment = CreateSingleModeSegment(plainText, forceUtf8, utf8BOM, eciMode);

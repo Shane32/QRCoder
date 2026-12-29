@@ -168,7 +168,7 @@ public static class BitmapByteQRCodeHelper
     /// <param name="eciMode">Specifies which ECI mode should be used.</param>
     /// <param name="requestedVersion">Sets the fixed QR code target version.</param>
     /// <returns>Returns the QR code graphic as a bitmap byte array.</returns>
-    [Obsolete("Use QRCodeGenerator.GenerateTextQrCode, then create a BitmapByteQRCode and call GetGraphic.")]
+    [Obsolete("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a BitmapByteQRCode and call GetGraphic.")]
     public static byte[] GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex,
         string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false,
         EciMode eciMode = EciMode.Default, int requestedVersion = -1)

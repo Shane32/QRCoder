@@ -584,7 +584,7 @@ public class QRGeneratorTests
     public void can_encode_mixed_mode_payload_across_version_groups(int repetitions, int requestedVersion, int expectedVersion)
     {
         string payload = string.Concat(Enumerable.Repeat("A" + new string('1', 14) + "a", repetitions));
-        QRCodeData qr = QRCodeGenerator.GenerateTextQrCode(payload, ECCLevel.H, requestedVersion: requestedVersion);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H, requestedVersion: requestedVersion);
         qr.Version.ShouldBe(expectedVersion);
 
         DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qr), null);
@@ -597,7 +597,7 @@ public class QRGeneratorTests
     public void mixed_mode_payload_throws_when_requested_version_is_too_small()
     {
         string payload = string.Concat(Enumerable.Repeat("A" + new string('1', 14) + "a", 8));
-        Should.Throw<DataTooLongException>(() => QRCodeGenerator.GenerateTextQrCode(payload, ECCLevel.H, requestedVersion: 8));
+        Should.Throw<DataTooLongException>(() => QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H, requestedVersion: 8));
     }
 
     [Fact]
@@ -624,7 +624,7 @@ public class QRGeneratorTests
     [Fact]
     public void can_encode_utf8()
     {
-        QRCodeData qrData = QRCodeGenerator.GenerateTextQrCode("https://en.wikipedia.org/wiki/🍕", ECCLevel.L, QRCodeGenerator.EciMode.Utf8);
+        QRCodeData qrData = QRCodeGenerator.GenerateQrCode("https://en.wikipedia.org/wiki/🍕", ECCLevel.L, QRCodeGenerator.EciMode.Utf8);
         string result = string.Join("", qrData.ModuleMatrix.Select(x => x.ToBitString()).ToArray());
         result.ShouldBe("0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111110101011010011101111111000000001000001001111100001110100000100000000101110101110000011000010111010000000010111010111010111100101011101000000001011101010011010111010101110100000000100000100011010001110010000010000000011111110101010101010101111111000000000000000000101000011100000000000000000111100101011110101011100111010000000001011000101011111010011101010000000001010011101111101001111011101000000000111011011110000010001100000100000000000000010011010101100000000000000000001100110101011011111001101110000000000000011100001010101010110101000000000000111001011100110111111110011000000001110101011001011001000100011000000000000101010100001010111111000000000000010111010101001111100000001110000000000010110100010111111100100010100000000011101111010011101111111101010000000000000000110000001000100010010000000001111111001100011001010101101000000000100000100111111111011000111000000000010111010010100011010111110111000000001011101010110100011100101011000000000101110101100101111100101111010000000010000010111011001111000001101000000001111111011110000100000110101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
     }
@@ -964,7 +964,7 @@ public class QRGeneratorTests
         // Version 1 with L can hold max 25 alphanumeric characters, but version 2 can hold 47
         string input = new string('A', 26);
         DataTooLongException ex = Should.Throw<QRCoder.Exceptions.DataTooLongException>(() =>
-            QRCodeGenerator.GenerateTextQrCode(input, ECCLevel.L, requestedVersion: 1));
+            QRCodeGenerator.GenerateQrCode(input, ECCLevel.L, requestedVersion: 1));
         ex.Message.ShouldContain("exceeds the maximum size", Case.Insensitive);
     }
 
@@ -1046,7 +1046,7 @@ public class QRGeneratorTests
         const string runs = "111111a111111a111111a111111a111111a111111";
         // Version 10-H can hold 119 bytes in a single Byte segment.
         string payload = new string('a', 119 - runs.Length) + runs;
-        QRCodeData qr = QRCodeGenerator.GenerateTextQrCode(payload, ECCLevel.H, requestedVersion: 10);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, ECCLevel.H, requestedVersion: 10);
         qr.Version.ShouldBe(10);
 
         DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qr), null);

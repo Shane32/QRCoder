@@ -16,12 +16,12 @@ namespace QRCoder
     }
     public static class AsciiQRCodeHelper
     {
-        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode, then create an AsciiQRCode and call GetGr" +
-            "aphicSmall."))]
+        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create an A" +
+            "sciiQRCode and call GetGraphicSmall."))]
         public static string GetQRCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, string endOfLine = "
 ", bool drawQuietZones = true, bool invert = false) { }
-        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode, then create an AsciiQRCode and call GetGr" +
-            "aphic."))]
+        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create an A" +
+            "sciiQRCode and call GetGraphic."))]
         public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorString, string whiteSpaceString, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, string endOfLine = "
 ", bool drawQuietZones = true) { }
     }
@@ -47,12 +47,11 @@ namespace QRCoder
     }
     public static class Base64QRCodeHelper
     {
-        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode, then create a Base64QRCode and call GetGr" +
-            "aphic."))]
+        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Ba" +
+            "se64QRCode and call GetGraphic."))]
         public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, bool drawQuietZones = true) { }
-        [System.Obsolete(("The imgType parameter is obsolete. Only PNG format is supported. Use QRCodeGenera" +
-            "tor.GenerateTextQrCode, then create a Base64QRCode and call GetGraphic without i" +
-            "mgType."))]
+        [System.Obsolete(("Only PNG format is supported. Use QRCodeGenerator.GenerateQrCode without forceUtf" +
+            "8 or utf8BOM, then create a Base64QRCode and call GetGraphic without imgType."))]
         public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion, bool drawQuietZones, QRCoder.Base64QRCode.ImageType imgType) { }
     }
     public class BitmapByteQRCode : QRCoder.AbstractQRCode
@@ -65,8 +64,8 @@ namespace QRCoder
     public static class BitmapByteQRCodeHelper
     {
         public static byte[] GetQRCode(string txt, QRCoder.QRCodeGenerator.ECCLevel eccLevel, int size) { }
-        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode, then create a BitmapByteQRCode and call G" +
-            "etGraphic."))]
+        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Bi" +
+            "tmapByteQRCode and call GetGraphic."))]
         public static byte[] GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1) { }
     }
     public static class PayloadGenerator
@@ -878,8 +877,8 @@ namespace QRCoder
     public static class PdfByteQRCodeHelper
     {
         public static byte[] GetQRCode(string txt, QRCoder.QRCodeGenerator.ECCLevel eccLevel, int size) { }
-        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode, then create a PdfByteQRCode and call GetG" +
-            "raphic."))]
+        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Pd" +
+            "fByteQRCode and call GetGraphic."))]
         public static byte[] GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1) { }
     }
     public sealed class PngByteQRCode : QRCoder.AbstractQRCode
@@ -892,8 +891,8 @@ namespace QRCoder
     public static class PngByteQRCodeHelper
     {
         public static byte[] GetQRCode(string txt, QRCoder.QRCodeGenerator.ECCLevel eccLevel, int size, bool drawQuietZones = true) { }
-        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode, then create a PngByteQRCode and call GetG" +
-            "raphic."))]
+        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Pn" +
+            "gByteQRCode and call GetGraphic."))]
         public static byte[] GetQRCode(string plainText, int pixelsPerModule, byte[] darkColorRgba, byte[] lightColorRgba, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, bool drawQuietZones = true) { }
     }
     public class PostscriptQRCode : QRCoder.AbstractQRCode
@@ -908,8 +907,8 @@ namespace QRCoder
     }
     public static class PostscriptQRCodeHelper
     {
-        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode, then create a PostscriptQRCode and call G" +
-            "etGraphic."))]
+        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Po" +
+            "stscriptQRCode and call GetGraphic."))]
         public static string GetQRCode(string plainText, int pointsPerModule, string darkColorHex, string lightColorHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, bool drawQuietZones = true, bool epsFormat = false) { }
     }
     public class QRCodeData
@@ -935,18 +934,17 @@ namespace QRCoder
         public QRCoder.QRCodeData CreateQrCode(QRCoder.PayloadGenerator.Payload payload) { }
         public QRCoder.QRCodeData CreateQrCode(QRCoder.PayloadGenerator.Payload payload, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
         public QRCoder.QRCodeData CreateQrCode(byte[] binaryData, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
-        [System.Obsolete(("Use GenerateQrCode(string, ECCLevel) or GenerateTextQrCode for text. This overloa" +
-            "d is retained for legacy UTF-8 and BOM behavior."))]
+        [System.Obsolete(("Use the GenerateQrCode overload with the eciMode and textEncoding options. This o" +
+            "verload is retained for legacy UTF-8 and BOM behavior."))]
         public QRCoder.QRCodeData CreateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1) { }
         public static QRCoder.QRCodeData GenerateMicroQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel = -1, int requestedVersion = 0) { }
         public static QRCoder.QRCodeData GenerateQrCode(QRCoder.PayloadGenerator.Payload payload) { }
         public static QRCoder.QRCodeData GenerateQrCode(QRCoder.PayloadGenerator.Payload payload, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
         public static QRCoder.QRCodeData GenerateQrCode(byte[] binaryData, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
-        public static QRCoder.QRCodeData GenerateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
-        [System.Obsolete(("Use GenerateQrCode(string, ECCLevel) or GenerateTextQrCode for text. This overloa" +
-            "d is retained for legacy UTF-8 and BOM behavior."))]
-        public static QRCoder.QRCodeData GenerateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1) { }
-        public static QRCoder.QRCodeData GenerateTextQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel = -1, QRCoder.QRCodeGenerator.EciMode eciMode = 0, System.Text.Encoding? textEncoding = null, int requestedVersion = -1) { }
+        public static QRCoder.QRCodeData GenerateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, QRCoder.QRCodeGenerator.EciMode eciMode = 0, System.Text.Encoding? textEncoding = null, int? requestedVersion = default) { }
+        [System.Obsolete(("Use the GenerateQrCode overload with the eciMode and textEncoding options. This o" +
+            "verload is retained for legacy UTF-8 and BOM behavior."))]
+        public static QRCoder.QRCodeData GenerateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion) { }
         public enum ECCLevel
         {
             Default = -1,
@@ -998,8 +996,8 @@ namespace QRCoder
     }
     public static class SvgQRCodeHelper
     {
-        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode, then create an SvgQRCode and call GetGrap" +
-            "hic."))]
+        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create an S" +
+            "vgQRCode and call GetGraphic."))]
         public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, bool drawQuietZones = true, QRCoder.SvgQRCode.SizingMode sizingMode = 0, QRCoder.SvgQRCode.SvgLogo? logo = null) { }
     }
 }

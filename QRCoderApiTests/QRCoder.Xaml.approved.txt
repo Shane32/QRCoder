@@ -12,8 +12,8 @@ namespace QRCoder.Xaml
     }
     public static class XamlQRCodeHelper
     {
-        [System.Obsolete(("Use QRCodeGenerator.GenerateTextQrCode and pass the result to the XamlQRCode cons" +
-            "tructor."))]
+        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create an X" +
+            "amlQRCode and call GetGraphic."))]
         public static System.Windows.Media.DrawingImage GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, bool drawQuietZones = true) { }
     }
 }

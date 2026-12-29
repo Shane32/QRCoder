@@ -45,7 +45,7 @@ public class PostscriptQRCodeRendererTests
     [InlineData(false, false)]
     public void points_per_module_is_kept_with_and_without_quiet_zones(bool drawQuietZones, bool useColor)
     {
-        QRCodeData data = QRCodeGenerator.GenerateTextQrCode("test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
         var qrCode = new PostscriptQRCode(data);
 
         string ps = useColor

@@ -159,7 +159,7 @@ public class SvgQRCodeRendererTests
         {
             System.Threading.Thread.CurrentThread.CurrentCulture = new CultureInfo(cultureName);
 
-            QRCodeData data = QRCodeGenerator.GenerateTextQrCode("test", QRCodeGenerator.ECCLevel.H, requestedVersion: 1);
+            QRCodeData data = QRCodeGenerator.GenerateQrCode("test", QRCodeGenerator.ECCLevel.H, requestedVersion: 1);
             var qrCode = new SvgQRCode(data);
             var logo = new SvgQRCode.SvgLogo("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", 20, iconEmbedded: false);
 

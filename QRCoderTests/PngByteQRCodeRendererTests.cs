@@ -28,7 +28,7 @@ public class PngByteQRCodeRendererTests
     [InlineData(195, false)] // A version 1 row is 513 bytes with its filter byte, so it uses the pool.
     public void pngbyte_scanlines_have_the_expected_length_and_adler_checksum(int pixelsPerModule, bool drawQuietZones)
     {
-        QRCodeData data = QRCodeGenerator.GenerateTextQrCode("PNG test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("PNG test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
         var renderer = new PngByteQRCode(data);
         byte[] png = renderer.GetGraphic(pixelsPerModule, drawQuietZones);
 

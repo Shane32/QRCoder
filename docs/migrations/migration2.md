@@ -188,19 +188,21 @@ If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRC
 
 `QRCodeGenerator.GenerateQrCode(text, eccLevel)` still uses compact numeric, alphanumeric, and Latin-1 encoding where possible. If the text cannot be represented in Latin-1, the generator encodes it in UTF-8 and writes ECI 26. The 12-bit ECI header can increase the minimum symbol version. Micro QR does not support ECI.
 
-The generator overloads with `forceUtf8` and `utf8BOM` are obsolete. Replace `generator.CreateQrCode(text, eccLevel)` with `QRCodeGenerator.GenerateQrCode(text, eccLevel)`. Use `GenerateTextQrCode` to specify an encoding, ECI mode, or version. To request UTF-8 with its QR marker, pass `EciMode.Utf8`. To preserve the unmarked UTF-8 output of `forceUtf8: true` with default ECI, pass `Encoding.UTF8` with `EciMode.NoEci`.
+The generator overloads with `forceUtf8` and `utf8BOM` are obsolete. Replace `generator.CreateQrCode(text, eccLevel)` with `QRCodeGenerator.GenerateQrCode(text, eccLevel)`. The current `GenerateQrCode` overload accepts optional encoding, ECI, and version settings. Omit `requestedVersion` or pass `null` for automatic sizing.
+
+To request UTF-8 with its QR marker, pass `EciMode.Utf8`. To preserve the unmarked UTF-8 output of `forceUtf8: true` with default ECI, pass `Encoding.UTF8` with `EciMode.NoEci`.
 
 ```csharp
 using System.Text;
 using QRCoder;
 
-var marked = QRCodeGenerator.GenerateTextQrCode("Café",
+var marked = QRCodeGenerator.GenerateQrCode("Café", QRCodeGenerator.ECCLevel.M,
     eciMode: QRCodeGenerator.EciMode.Utf8);
-var unmarked = QRCodeGenerator.GenerateTextQrCode("Café",
+var unmarked = QRCodeGenerator.GenerateQrCode("Café", QRCodeGenerator.ECCLevel.M,
     eciMode: QRCodeGenerator.EciMode.NoEci, textEncoding: Encoding.UTF8);
 ```
 
-`GenerateTextQrCode` writes no byte-order mark. An obsolete overload still supports a BOM for legacy callers.
+The current overload writes no byte-order mark. If you still need `forceUtf8` or `utf8BOM`, supply all six arguments to the obsolete static overload, including `eciMode` and `requestedVersion`.
 
 Renderer `GetQRCode` helper overloads that take `forceUtf8` or `utf8BOM` are also obsolete. Replace those calls by generating `QRCodeData` and passing it to the renderer constructor. Then call the renderer's `GetGraphic` method, or `GetGraphicSmall` for compact ASCII output.
 

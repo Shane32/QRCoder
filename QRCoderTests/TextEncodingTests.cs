@@ -15,7 +15,6 @@ public class TextEncodingTests
     {
         byte[] expected = Encoding.UTF8.GetBytes(text);
 
-        AssertByteSegment(QRCodeGenerator.GenerateTextQrCode(text), expected, 26);
         AssertByteSegment(QRCodeGenerator.GenerateQrCode(text, ECCLevel.M), expected, 26);
         AssertByteSegment(QRCodeGenerator.GenerateQrCode(new SamplePayload(text)), expected, 26);
     }
@@ -23,7 +22,7 @@ public class TextEncodingTests
     [Fact]
     public void latin1_text_uses_latin1_bytes_without_eci()
     {
-        QRCodeData qr = QRCodeGenerator.GenerateTextQrCode("é\u0080ÿ");
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode("é\u0080ÿ", ECCLevel.M);
 
         AssertByteSegment(qr, [0xe9, 0x80, 0xff]);
     }
@@ -34,19 +33,37 @@ public class TextEncodingTests
         // Version 1-L can hold 17 bytes without the 12-bit ECI segment.
         string text = "€" + new string('a', 14);
 
-        QRCodeGenerator.GenerateTextQrCode(text, ECCLevel.L).Version.ShouldBe(2);
-        Should.Throw<DataTooLongException>(() => QRCodeGenerator.GenerateTextQrCode(text, ECCLevel.L, requestedVersion: 1));
+        QRCodeGenerator.GenerateQrCode(text, ECCLevel.L).Version.ShouldBe(2);
+        Should.Throw<DataTooLongException>(() => QRCodeGenerator.GenerateQrCode(text, ECCLevel.L, requestedVersion: 1));
 
-        QRCodeData unmarked = QRCodeGenerator.GenerateTextQrCode(text, ECCLevel.L, EciMode.NoEci, requestedVersion: 1);
+        QRCodeData unmarked = QRCodeGenerator.GenerateQrCode(text, ECCLevel.L, EciMode.NoEci, requestedVersion: 1);
         unmarked.Version.ShouldBe(1);
         AssertByteSegment(unmarked, Encoding.UTF8.GetBytes(text));
+    }
+
+    [Fact]
+    public void positional_defaults_use_automatic_sizing()
+    {
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode("€", ECCLevel.M, default, default, default);
+
+        qr.Version.ShouldBe(1);
+        AssertByteSegment(qr, [0xe2, 0x82, 0xac], 26);
+    }
+
+    [Fact]
+    public void requested_version_can_be_set_by_name()
+    {
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode("€", ECCLevel.M, requestedVersion: 3);
+
+        qr.Version.ShouldBe(3);
+        AssertByteSegment(qr, [0xe2, 0x82, 0xac], 26);
     }
 
     [Fact]
     public void explicit_utf8_encoding_infers_eci_and_does_not_add_its_preamble()
     {
         var encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true);
-        QRCodeData qr = QRCodeGenerator.GenerateTextQrCode("é", textEncoding: encoding);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode("é", ECCLevel.M, textEncoding: encoding);
 
         AssertByteSegment(qr, [0xc3, 0xa9], 26);
     }
@@ -57,7 +74,7 @@ public class TextEncodingTests
     public void explicit_latin1_encoding_only_writes_eci_when_requested(EciMode eciMode, int? assignment)
     {
         var latin1 = Encoding.GetEncoding(28591);
-        QRCodeData qr = QRCodeGenerator.GenerateTextQrCode("ABC", eciMode: eciMode, textEncoding: latin1);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode("ABC", ECCLevel.M, eciMode: eciMode, textEncoding: latin1);
 
         AssertByteSegment(qr, [0x41, 0x42, 0x43], assignment);
     }
@@ -67,7 +84,7 @@ public class TextEncodingTests
     [InlineData("ABC")]
     public void explicit_eci_writes_its_marker_even_for_compactable_text(string text)
     {
-        QRCodeData qr = QRCodeGenerator.GenerateTextQrCode(text, eciMode: EciMode.Utf8);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode(text, ECCLevel.M, eciMode: EciMode.Utf8);
 
         AssertByteSegment(qr, Encoding.UTF8.GetBytes(text), 26);
     }
@@ -75,7 +92,7 @@ public class TextEncodingTests
     [Fact]
     public void explicit_encoding_can_be_used_without_an_eci_assignment()
     {
-        QRCodeData qr = QRCodeGenerator.GenerateTextQrCode("ABC", eciMode: EciMode.NoEci, textEncoding: Encoding.Unicode);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode("ABC", ECCLevel.M, eciMode: EciMode.NoEci, textEncoding: Encoding.Unicode);
 
         AssertByteSegment(qr, [0x41, 0x00, 0x42, 0x00, 0x43, 0x00]);
     }
@@ -88,7 +105,7 @@ public class TextEncodingTests
     {
         var encoding = Encoding.GetEncoding(codePage);
 
-        Should.Throw<ArgumentException>(() => QRCodeGenerator.GenerateTextQrCode("ABC", eciMode: eciMode, textEncoding: encoding));
+        Should.Throw<ArgumentException>(() => QRCodeGenerator.GenerateQrCode("ABC", ECCLevel.M, eciMode: eciMode, textEncoding: encoding));
     }
 
     [Theory]
@@ -105,7 +122,7 @@ public class TextEncodingTests
     public void legacy_overload_still_supports_forcing_utf8()
     {
 #pragma warning disable CS0618 // Only the obsolete overload has the forceUtf8 parameter.
-        QRCodeData qr = QRCodeGenerator.GenerateQrCode("é", ECCLevel.M, forceUtf8: true);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode("é", ECCLevel.M, forceUtf8: true, utf8BOM: false, eciMode: EciMode.Default, requestedVersion: -1);
 #pragma warning restore CS0618
 
         AssertByteSegment(qr, [0xc3, 0xa9]);
@@ -114,10 +131,11 @@ public class TextEncodingTests
     [Fact]
     public void legacy_overload_automatically_marks_utf8_with_default_options()
     {
-#pragma warning disable CS0618 // Verify the existing signature's optional encoding parameters.
-        QRCodeData qr = QRCodeGenerator.GenerateQrCode("€", ECCLevel.M, requestedVersion: 1);
+#pragma warning disable CS0618 // Verify the defaults passed by callers compiled against the former optional parameters.
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode("€", ECCLevel.M, false, false, EciMode.Default, -1);
 #pragma warning restore CS0618
 
+        qr.Version.ShouldBe(1);
         AssertByteSegment(qr, [0xe2, 0x82, 0xac], 26);
     }
 

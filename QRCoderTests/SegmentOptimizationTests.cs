@@ -59,7 +59,7 @@ public class SegmentOptimizationTests
     private static void AssertEncodedLength(string payload, ECCLevel eccLevel, int version, int expectedBits)
     {
         string context = $"Payload \"{payload}\" at version {version}-{eccLevel}";
-        QRCodeData qr = QRCodeGenerator.GenerateTextQrCode(payload, eccLevel, requestedVersion: version);
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload, eccLevel, requestedVersion: version);
         qr.Version.ShouldBe(version, context);
 
         DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qr), null);
