@@ -182,4 +182,5 @@ If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRC
 
 - Full-size `AsciiQRCode.GetGraphic()` and `GetLineByLineGraphic()` can produce different row counts with custom module strings. For example, four-character module strings with `repeatPerModule: 1` now use two rows per module instead of three.
 - `PostscriptQRCode.GetGraphic` now computes its output dimensions from the visible module count when you pass `pointsPerModule` and `drawQuietZones: false`. Use a `Size` overload if your layout requires fixed dimensions.
+- `PostscriptQRCode.GetGraphic` keeps both dimensions of a non-square `Size` and centers the QR code in it. In v1, the output was always a square with the given width.
 - `ArtQRCode` draws custom finder artwork only over the top-left finder pattern for Micro QR codes. Refresh expected images that include the extra patterns from v1.
