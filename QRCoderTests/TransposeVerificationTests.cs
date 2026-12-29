@@ -15,7 +15,8 @@ public class TransposeVerificationTests
     {
         // Create a single QR code sample that will be used across all tests
         // Using a distinctive pattern that makes transpose errors obvious
-        _sharedQrCodeData = QRCodeGenerator.GenerateQrCode("ABCD", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        _sharedQrCodeData = gen.CreateQrCode("ABCD", QRCodeGenerator.ECCLevel.L);
     }
 
     [Theory]

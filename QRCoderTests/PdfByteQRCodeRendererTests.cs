@@ -8,7 +8,8 @@ public class PdfByteQRCodeRendererTests
     [Fact]
     public void can_render_pdfbyte_qrcode_blackwhite()
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pdfCodeGfx = new PdfByteQRCode(data).GetGraphic(5);
         pdfCodeGfx.ShouldMatchApproved("pdf");
     }
@@ -16,7 +17,8 @@ public class PdfByteQRCodeRendererTests
     [Fact]
     public void can_render_pdfbyte_qrcode_color()
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pdfCodeGfx = new PdfByteQRCode(data).GetGraphic(5, "#FF0000", "#0000FF");
         pdfCodeGfx.ShouldMatchApproved("pdf");
     }
@@ -24,7 +26,8 @@ public class PdfByteQRCodeRendererTests
     [Fact]
     public void can_render_pdfbyte_qrcode_custom_dpi()
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pdfCodeGfx = new PdfByteQRCode(data).GetGraphic(5, "#000000", "#FFFFFF", 300);
         pdfCodeGfx.ShouldMatchApproved("pdf");
     }
@@ -36,7 +39,8 @@ public class PdfByteQRCodeRendererTests
     [InlineData("# 1 2 3", "#010203")]
     public void equivalent_hex_colors_render_identical_pdf_bytes(string color, string expectedColor)
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("Equivalent PDF colors", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("Equivalent PDF colors", QRCodeGenerator.ECCLevel.L);
         var pdfCode = new PdfByteQRCode(data);
 
         pdfCode.GetGraphic(3, color, "#FFFFFF").ShouldBe(pdfCode.GetGraphic(3, expectedColor, "#FFFFFF"));
@@ -50,7 +54,8 @@ public class PdfByteQRCodeRendererTests
     [InlineData("#12345678")]
     public void rejects_colors_with_incorrect_rgb_length(string color)
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("Invalid PDF colors", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("Invalid PDF colors", QRCodeGenerator.ECCLevel.L);
         var pdfCode = new PdfByteQRCode(data);
 
         Should.Throw<ArgumentException>(() => pdfCode.GetGraphic(3, color, "#FFFFFF"));
@@ -63,7 +68,8 @@ public class PdfByteQRCodeRendererTests
     [InlineData("#1234GG")]
     public void rejects_colors_with_invalid_hex_digits(string color)
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("Invalid PDF colors", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("Invalid PDF colors", QRCodeGenerator.ECCLevel.L);
         var pdfCode = new PdfByteQRCode(data);
 
         Should.Throw<FormatException>(() => pdfCode.GetGraphic(3, color, "#FFFFFF"));
@@ -74,7 +80,8 @@ public class PdfByteQRCodeRendererTests
     public void renders_identical_pdf_bytes_across_cultures()
     {
         CultureInfo originalCulture = Thread.CurrentThread.CurrentCulture;
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("Culture-independent PDF", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("Culture-independent PDF", QRCodeGenerator.ECCLevel.L);
         var pdfCode = new PdfByteQRCode(data);
 
         try
@@ -112,7 +119,8 @@ public class PdfByteQRCodeRendererTests
     [Fact]
     public void pdf_xref_table_is_valid()
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pdfBytes = new PdfByteQRCode(data).GetGraphic(5);
 
         // Parse from the end to find startxref

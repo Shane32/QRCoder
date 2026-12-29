@@ -137,7 +137,8 @@ internal sealed class MainClass
 
     private static void GenerateQRCode(string payloadString, QRCodeGenerator.ECCLevel eccLevel, string outputFileName, SupportedImageFormat imgFormat, int pixelsPerModule, string foreground, string background)
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode(payloadString, eccLevel);
+        var generator = new QRCodeGenerator();
+        QRCodeData data = generator.CreateQrCode(payloadString, eccLevel);
         switch (imgFormat)
         {
             case SupportedImageFormat.Png:

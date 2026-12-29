@@ -9,7 +9,8 @@ public class XamlQRCodeRendererTests
     [Fact]
     public void can_create_xaml_qrcode_standard_graphic()
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.H);
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.H);
         DrawingImage xCode = new XamlQRCode(data).GetGraphic(10);
 
         Bitmap bmp = HelperFunctions.BitmapSourceToBitmap(xCode);

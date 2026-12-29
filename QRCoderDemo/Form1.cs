@@ -26,7 +26,8 @@ public partial class Form1 : Form
     {
         string level = comboBoxECC.SelectedItem?.ToString() ?? "L";
         var eccLevel = (QRCodeGenerator.ECCLevel)(level == "L" ? 0 : level == "M" ? 1 : level == "Q" ? 2 : 3);
-        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(textBoxQRCode.Text, eccLevel);
+        var qrGenerator = new QRCodeGenerator();
+        QRCodeData qrCodeData = qrGenerator.CreateQrCode(textBoxQRCode.Text, eccLevel);
         var qrCode = new BitmapQRCode(qrCodeData);
         pictureBoxQRCode.BackgroundImage = qrCode.GetGraphic(20, GetPrimaryColor(), GetBackgroundColor(),
             GetIconBitmap(), (int)iconSize.Value);
