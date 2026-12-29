@@ -42,6 +42,15 @@ public class Base64QRCodeRendererTests
         base64QRCode.ShouldBe(Convert.ToBase64String(pngCodeGfx));
     }
 
+    [Theory]
+    [InlineData("#000", "#fff", "#000000", "#ffffff")]
+    [InlineData("#F80", "#1aC", "#FF8800", "#11AACC")]
+    public void can_render_base64_qrcode_short_hex_colors(string darkColor, string lightColor, string fullDarkColor, string fullLightColor)
+    {
+        var renderer = new Base64QRCode(_data);
+        renderer.GetGraphic(5, darkColor, lightColor).ShouldBe(renderer.GetGraphic(5, fullDarkColor, fullLightColor));
+    }
+
     [Fact]
     public void can_render_base64_qrcode_transparent()
     {

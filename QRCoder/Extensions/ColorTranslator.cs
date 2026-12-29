@@ -168,7 +168,7 @@ internal static class ColorTranslator
 
     /// <summary>
     /// Translates an HTML color representation to a System.Drawing.Color structure.
-    /// Supports hex format (#RRGGBB or #AARRGGBB) and named colors (case-insensitive).
+    /// Supports hex format (#RGB, #RRGGBB or #AARRGGBB) and named colors (case-insensitive).
     /// </summary>
     /// <param name="htmlColor">The string representation of the HTML color to translate.</param>
     /// <returns>The System.Drawing.Color structure that represents the translated HTML color.</returns>
@@ -189,13 +189,21 @@ internal static class ColorTranslator
             htmlColor = htmlColor.Substring(1);
 
         // Validate hex string
-        if (htmlColor.Length != 6 && htmlColor.Length != 8)
-            throw new ArgumentException($"Invalid HTML color format: #{htmlColor}. Expected format: #RRGGBB, #AARRGGBB, or a named color.", nameof(htmlColor));
+        if (htmlColor.Length != 3 && htmlColor.Length != 6 && htmlColor.Length != 8)
+            throw new ArgumentException($"Invalid HTML color format: #{htmlColor}. Expected format: #RGB, #RRGGBB, #AARRGGBB, or a named color.", nameof(htmlColor));
 
         // Parse hex values
         try
         {
-            if (htmlColor.Length == 6)
+            if (htmlColor.Length == 3)
+            {
+                // #RGB format, where each digit is used twice
+                int r = Convert.ToInt32(new string(htmlColor[0], 2), 16);
+                int g = Convert.ToInt32(new string(htmlColor[1], 2), 16);
+                int b = Convert.ToInt32(new string(htmlColor[2], 2), 16);
+                return System.Drawing.Color.FromArgb(255, r, g, b);
+            }
+            else if (htmlColor.Length == 6)
             {
                 // #RRGGBB format
                 int r = Convert.ToInt32(htmlColor.Substring(0, 2), 16);
