@@ -15,6 +15,7 @@ public class TextEncodingTests
     {
         byte[] expected = Encoding.UTF8.GetBytes(text);
 
+        AssertByteSegment(new QRCodeGenerator().CreateQrCode(text, ECCLevel.M), expected, 26);
         AssertByteSegment(QRCodeGenerator.GenerateQrCode(text, ECCLevel.M), expected, 26);
         AssertByteSegment(QRCodeGenerator.GenerateQrCode(new SamplePayload(text)), expected, 26);
     }

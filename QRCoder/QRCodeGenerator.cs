@@ -39,6 +39,12 @@ public partial class QRCodeGenerator
 #pragma warning restore CA1822 // Mark members as static
         => GenerateQrCode(payload, eccLevel);
 
+    /// <inheritdoc cref="GenerateQrCode(string, ECCLevel, EciMode, Encoding, int?)"/>
+#pragma warning disable CA1822 // Mark members as static
+    public QRCodeData CreateQrCode(string plainText, ECCLevel eccLevel, EciMode eciMode = EciMode.Default, Encoding? textEncoding = null, int? requestedVersion = null)
+#pragma warning restore CA1822 // Mark members as static
+        => GenerateQrCode(plainText, eccLevel, eciMode, textEncoding, requestedVersion);
+
     /// <summary>
     /// Calculates the QR code data which than can be used in one of the rendering classes to generate a graphical representation.
     /// </summary>
