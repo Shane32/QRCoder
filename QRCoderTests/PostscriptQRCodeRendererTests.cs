@@ -73,4 +73,13 @@ public class PostscriptQRCodeRendererTests
         string ps = new PostscriptQRCode(data).GetGraphic(5, Color.Red, Color.Blue);
         ps.ShouldMatchApproved(x => x.NoDiff());
     }
+
+    [Fact]
+    public void can_render_postscript_qrcode_short_hex_colors()
+    {
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        var qrCode = new PostscriptQRCode(data);
+        qrCode.GetGraphic(5, "#F80", "#1aC").ShouldBe(qrCode.GetGraphic(5, "#FF8800", "#11AACC"));
+    }
 }
