@@ -16,10 +16,8 @@ namespace QRCoder
     }
     public static class AsciiQRCodeHelper
     {
-        public static string GetQRCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, string endOfLine = "
-", bool drawQuietZones = true, bool invert = false) { }
-        public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorString, string whiteSpaceString, QRCoder.QRCodeGenerator.ECCLevel eccLevel, string endOfLine = "
-", bool drawQuietZones = true) { }
+        public static string GetQRCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, string? endOfLine = null, bool drawQuietZones = true, bool invert = false) { }
+        public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorString, string whiteSpaceString, QRCoder.QRCodeGenerator.ECCLevel eccLevel, string? endOfLine = null, bool drawQuietZones = true) { }
         [System.Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]
         public static string GetQRCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion, string endOfLine, bool drawQuietZones, bool invert) { }
         [System.Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]

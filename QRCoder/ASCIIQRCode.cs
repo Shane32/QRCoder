@@ -174,14 +174,14 @@ public static class AsciiQRCodeHelper
     /// <param name="darkColorString">String representing dark modules.</param>
     /// <param name="whiteSpaceString">String representing light modules.</param>
     /// <param name="eccLevel">Error correction level for the QR code.</param>
-    /// <param name="endOfLine">End of line separator.</param>
+    /// <param name="endOfLine">End of line separator. Defaults to <see cref="Environment.NewLine"/>.</param>
     /// <param name="drawQuietZones">Include quiet zones around the QR code.</param>
     /// <returns>ASCII representation of the QR code.</returns>
-    public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorString, string whiteSpaceString, ECCLevel eccLevel, string endOfLine = "\n", bool drawQuietZones = true)
+    public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorString, string whiteSpaceString, ECCLevel eccLevel, string? endOfLine = null, bool drawQuietZones = true)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel);
         var qrCode = new AsciiQRCode(qrCodeData);
-        return qrCode.GetGraphic(pixelsPerModule, darkColorString, whiteSpaceString, drawQuietZones, endOfLine);
+        return qrCode.GetGraphic(pixelsPerModule, darkColorString, whiteSpaceString, drawQuietZones, endOfLine ?? Environment.NewLine);
     }
 
     /// <summary>
@@ -210,14 +210,14 @@ public static class AsciiQRCodeHelper
     /// </summary>
     /// <param name="plainText">The text to be encoded in the QR code.</param>
     /// <param name="eccLevel">Error correction level for the QR code.</param>
-    /// <param name="endOfLine">End of line separator.</param>
+    /// <param name="endOfLine">End of line separator. Defaults to <see cref="Environment.NewLine"/>.</param>
     /// <param name="drawQuietZones">Include quiet zones around the QR code.</param>
     /// <param name="invert">Invert dark and light colors.</param>
     /// <returns>Minified ASCII representation of the QR code.</returns>
-    public static string GetQRCode(string plainText, ECCLevel eccLevel, string endOfLine = "\n", bool drawQuietZones = true, bool invert = false)
+    public static string GetQRCode(string plainText, ECCLevel eccLevel, string? endOfLine = null, bool drawQuietZones = true, bool invert = false)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel);
         var qrCode = new AsciiQRCode(qrCodeData);
-        return qrCode.GetGraphicSmall(drawQuietZones, invert, endOfLine);
+        return qrCode.GetGraphicSmall(drawQuietZones, invert, endOfLine ?? Environment.NewLine);
     }
 }
