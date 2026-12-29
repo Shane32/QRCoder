@@ -186,7 +186,7 @@ If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRC
 
 ### 15. Standard QR codes identify UTF-8 text with ECI
 
-`QRCodeGenerator.GenerateQrCode(text, eccLevel)` still uses compact numeric, alphanumeric, and Latin-1 encoding where possible. If the text cannot be represented in Latin-1, the generator encodes it in UTF-8 and writes ECI 26. The 12-bit ECI header can increase the minimum symbol version. Micro QR does not support ECI.
+`QRCodeGenerator.GenerateQrCode(text, eccLevel)` still uses compact numeric, alphanumeric, and Latin-1 encoding where possible. If the text cannot be represented in Latin-1, the generator encodes it in UTF-8 and writes ECI 26. The 12-bit ECI header can increase the minimum symbol version. `GenerateMicroQrCode` rejects text outside Latin-1 because Micro QR has no ECI support.
 
 The generator overloads with `forceUtf8` and `utf8BOM` are obsolete. Replace `generator.CreateQrCode(text, eccLevel)` with `QRCodeGenerator.GenerateQrCode(text, eccLevel)`. The current `GenerateQrCode` overload accepts optional encoding, ECI, and version settings. Omit `requestedVersion` or pass `null` for automatic sizing.
 

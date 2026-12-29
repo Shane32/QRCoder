@@ -245,9 +245,10 @@ public partial class QRCodeGenerator
     /// <summary>
     /// Calculates the Micro QR code data which then can be used in one of the rendering classes to generate a graphical representation.
     /// </summary>
-    /// <param name="plainText">The payload which shall be encoded in the QR code</param>
+    /// <param name="plainText">The text to encode, limited to the ISO-8859-1 (Latin-1) character set.</param>
     /// <param name="eccLevel">The level of error correction data</param>
     /// <param name="requestedVersion">Set fixed Micro QR code target version; must be -1 to -4 representing M1 to M4, or 0 for default.</param>
+    /// <exception cref="ArgumentException">Thrown when the text contains a character outside ISO-8859-1.</exception>
     /// <exception cref="QRCoder.Exceptions.DataTooLongException">Thrown when the payload is too big to be encoded in a QR code.</exception>
     /// <returns>Returns the raw QR code data which can be used for rendering.</returns>
     public static QRCodeData GenerateMicroQrCode(string plainText, ECCLevel eccLevel = ECCLevel.Default, int requestedVersion = 0)
@@ -265,6 +266,8 @@ public partial class QRCodeGenerator
             throw new ArgumentOutOfRangeException(nameof(eccLevel), eccLevel, "Please specify ECCLevel.Default for version M1.");
         if (plainText == null)
             throw new ArgumentNullException(nameof(plainText));
+        if (!IsValidISO(plainText))
+            throw new ArgumentException("Micro QR text must be representable in ISO-8859-1 (Latin-1).", nameof(plainText));
 
         // Micro QR version selection uses one mode and one count for the entire payload,
         // so skip the mixed-mode optimization used by standard QR.

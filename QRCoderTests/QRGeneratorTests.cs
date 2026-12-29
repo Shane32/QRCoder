@@ -114,7 +114,6 @@ public class QRGeneratorTests
     [InlineData("abcd56789012345", ECCLevel.L, "kqcKfCCdu1VTjjtsmK4iBav9FTs", 17)] //verified
     [InlineData("abc", ECCLevel.M, "334sxrtY5KkNZRGj1pBgb87/cFc", 15)] //reads fine, but unable to verify repeating pattern
     [InlineData("ééééééé", ECCLevel.M, "NqTHCU965WV99kVDiOqsPKYoXEI", 15)] // Seven Latin-1 bytes fill M3-M.
-    [InlineData("🙂🙂", ECCLevel.M, "IE7Rki8+BixdmF6K0U6oknaPZWE", 17)] // Eight UTF-8 bytes require M4-M.
     [InlineData("ABCDEFGHIJKLMNOPQR", ECCLevel.M, "6wDTTApiAonkc6zZk451niMR06Y", 17)] // M4 with M - 18 chars for M4
     [InlineData("ABCDEFGHIJKLM", ECCLevel.Q, "RptOJSwvxUmQYoQXIPf9c1L4Ayc", 17)] // M4 with Q - 13 chars for M4
     public void validate_micro_qr_code(string input, ECCLevel eccLevel, string expectedHash, int expectedSize)
@@ -1015,6 +1014,16 @@ public class QRGeneratorTests
     {
         ArgumentNullException ex = Should.Throw<ArgumentNullException>(() =>
             QRCodeGenerator.GenerateMicroQrCode(null!, ECCLevel.L));
+        ex.ParamName.ShouldBe("plainText");
+    }
+
+    [Theory]
+    [InlineData("€")]
+    [InlineData("🙂")]
+    public void micro_qr_throws_for_text_outside_latin1(string input)
+    {
+        ArgumentException ex = Should.Throw<ArgumentException>(() =>
+            QRCodeGenerator.GenerateMicroQrCode(input, ECCLevel.M));
         ex.ParamName.ShouldBe("plainText");
     }
 
