@@ -26,13 +26,13 @@ public partial class QRCodeGenerator
         /// </summary>
         /// <param name="text">The text to encode</param>
         /// <param name="encoding">The byte encoding to use.</param>
-        /// <param name="eciAssignment">The ECI assignment to write, if any.</param>
+        /// <param name="eciMode">The ECI assignment to write, if any.</param>
         /// <param name="includeUtf8BOM">Whether to include a UTF-8 BOM for legacy callers.</param>
-        public ByteDataSegment(string text, Encoding encoding, EciMode? eciAssignment, bool includeUtf8BOM = false)
+        public ByteDataSegment(string text, Encoding encoding, EciMode? eciMode, bool includeUtf8BOM = false)
             : base(text)
         {
             _encoding = encoding;
-            _eciMode = eciAssignment;
+            _eciMode = eciMode;
             _includeUtf8BOM = includeUtf8BOM;
             _byteCount = encoding.GetByteCount(text);
         }
