@@ -4,7 +4,8 @@ This guide helps you migrate from QRCoder v1.x to v2.x.
 
 ## New Features
 
-_Coming soon - this section will be populated as new features are added to v2._
+- `PayloadGenerator.MMS.MMSEncoding.MMSTO_COLON` generates colon-delimited `mmsto:` payloads.
+- `PayloadGenerator.RussiaPaymentOrder.OptionalFields` supports custom field aliases through `AddCustomField` and field priority through `SetFieldOrder`.
 
 ## Breaking Changes
 
@@ -15,6 +16,8 @@ Upgrade your project to one of the following frameworks if required:
 - .NET Framework 4.6.2 or higher
 - .NET Core 2.0 or higher
 - .NET 5 or higher
+
+For WPF applications using `QRCoder.Xaml`, target .NET Framework 4.6.2 or later, or .NET 6 or later on Windows.
 
 ### 2. System.Drawing renderers moved to a separate package and namespace
 
@@ -29,7 +32,11 @@ Install the [QRCoder.SystemDrawing](https://www.nuget.org/packages/QRCoder.Syste
 
 ### 3. Base64QRCode only supports PNG format
 
-Base64QRCode now only supports PNG format. To use other image formats, use a different renderer and convert to base64:
+For PNG output, remove the `imgType` argument from calls to `Base64QRCode.GetGraphic` and `Base64QRCodeHelper.GetQRCode`. The legacy overloads and `Base64QRCode.ImageType` are obsolete. Requesting a format other than PNG through a legacy overload throws `NotSupportedException`.
+
+If you passed a `Bitmap` icon to `Base64QRCode.GetGraphic`, render it with `BitmapQRCode.GetGraphic` and save the result as PNG before converting it to base64. Pass `iconBorderWidth: 6` if you relied on the v1 Base64 renderer's default icon border.
+
+To produce base64-encoded JPEG output, render a bitmap and save it as JPEG before encoding it.
 
 ```csharp
 using System.Drawing.Imaging;
@@ -92,7 +99,7 @@ using System.Text;
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 ```
 
-For Windows-1251 and KOI8-R payment orders, pass the result of `ToBytes()` to `QRCodeGenerator.CreateQrCode()` to preserve the selected encoding.
+Pass the `RussiaPaymentOrder` or `Girocode` payload object directly to `QRCodeGenerator.GenerateQrCode()` to preserve its selected encoding. If your app generates the QR code from raw bytes, use `RussiaPaymentOrder.ToBytes()` for Russian payment orders.
 
 Without registration, a Windows-1251 payment order on .NET 6 throws this exception.
 
@@ -119,3 +126,57 @@ byte[] png = renderer.GetGraphic(20);
 Use regular local variables for `QRCodeGenerator`, `QRCodeData`, and built-in renderers, and remove calls to their `Dispose()` methods. You can reuse the same `QRCodeData` across renderers.
 
 Continue disposing resources you own, such as a `Bitmap` returned by a System.Drawing renderer. If a custom subclass owns disposable resources, implement `IDisposable` on that subclass.
+
+### 8. Compact ASCII renderer polarity
+
+The compact ASCII renderer (`AsciiQRCode.GetGraphicSmall()` and the compact `AsciiQRCodeHelper.GetQRCode()` overload) now matches the full-size ASCII renderer's default polarity. Colors may appear reversed after upgrading. Verify the output and flip `invert` if needed.
+
+### 9. Payment payloads take decimal amounts
+
+Use `decimal` variables or literals such as `12.34m` for payment amounts. The legacy floating-point constructors are obsolete and require callers to supply all arguments that were previously optional.
+
+| Payload | v1 input | v2 input |
+|---------|----------|----------|
+| `BitcoinAddress`, `BitcoinCashAddress`, `LitecoinAddress`, `BitcoinLikeCryptoCurrencyAddress` | `double? amount` | Optional `decimal? amount` in coins. The URI rounds to eight decimal places. Negative amounts and positive amounts too small to round to one atomic unit are rejected. |
+| `SlovenianUpnQr` | `double amount` | `decimal amount` in euros in both constructors. The payload rounds to the nearest cent, with midpoint values rounded to even. |
+| `MoneroTransaction` | `float? txAmount` | `decimal? txAmount` in XMR. A supplied amount must be positive and represent a whole number of atomic units, with up to 12 decimal places. |
+| `RussiaPaymentOrder.OptionalFields.Sum` and `.AddAmount` | `string?` in kopecks | `decimal?` in rubles. Use `null` to omit the field. The payload still writes whole kopecks. |
+
+When migrating stored Russian payment values, divide the original kopeck count by `100m`. For example, `Sum = "12345"` becomes `Sum = 123.45m` and still serializes as `Sum=12345`. The setters reject negative amounts, fractional kopecks, and values that exceed 18 digits of kopecks.
+
+### 10. Monero metadata uses `Options`
+
+Move `recipientName` to `Options.RecipientName` and `txDescription` to `Options.Description`. Use an integrated address if the payment requires an ID. The obsolete constructor throws if you pass a nonempty standalone `txPaymentId`.
+
+```csharp
+var payment = new PayloadGenerator.MoneroTransaction(address, 0.125m,
+    new PayloadGenerator.MoneroTransaction.Options
+    {
+        RecipientName = "Example Shop",
+        Description = "Invoice 123"
+    });
+```
+
+If your app matches Monero URI strings, update it to accept `monero:address`. In v1, the payload used `monero://address`.
+
+### 11. Geolocation takes numeric coordinates
+
+Replace coordinate strings with `double` values in decimal degrees, for example `new PayloadGenerator.Geolocation(47.3768866, 8.541694)`. Coordinates must be finite and within ±90° latitude and ±180° longitude. The URI uses a period as the decimal separator and writes up to seven decimal places. The obsolete string constructor parses and validates its inputs using the same limits.
+
+### 12. Enum string helpers removed
+
+If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRCoder.Extensions.StringValueAttribute`, replace them with your own enum-to-string mapping. For example, map `SvgQRCode.SvgLogo.MediaType.PNG` to `image/png` and `SvgQRCode.SvgLogo.MediaType.SVG` to `image/svg+xml` when you need those MIME types in your own code.
+
+### 13. Stricter payload validation and updated serialization
+
+- **Swiss QR bills.** Use `SwissQrCode.Contact.WithStructuredAddress` for creditor and debtor addresses. `SwissQrCode` rejects combined addresses and checks the IBAN length and type as well as the payment reference format and checksum.
+- **Girocode and Slovenian UPN QR.** Remove embedded line breaks from individual fields. `Girocode` requires a beneficiary name and limits the encoded payload to 331 bytes. `SlovenianUpnQr` requires a purpose code of four ASCII letters.
+- **Calendar events.** Supply timed `CalendarEvent` start and end values that are both UTC or both floating. The end must be on or after the start. Both formats now use CRLF and declare all-day dates with `VALUE=DATE`. The complete iCalendar format folds long lines and uses UTF-8 when you pass the payload to `QRCodeGenerator.GenerateQrCode()`.
+- **Phone calls and standard SMS.** Pass full international numbers with a leading `+` and country calling code, such as `+12125550123`. For a local number, include a valid `phone-context`, such as `7042;phone-context=example.com`. `PhoneNumber` and `SMS` with the default `SMSEncoding.SMS` throw `ArgumentException` if a local number lacks a valid context. Standard SMS checks each recipient in a comma-separated list.
+- **OTP, Wi-Fi, and MeCard.** Supply an account label or issuer and a valid Base32 secret for `OneTimePassword`, with a positive TOTP period or a nonnegative HOTP counter. `WiFi` requires a network name and a password for secured networks. MeCard requires a first name or last name.
+
+### 14. Other renderer output changes
+
+- Full-size `AsciiQRCode.GetGraphic()` and `GetLineByLineGraphic()` can produce different row counts with custom module strings. For example, four-character module strings with `repeatPerModule: 1` now use two rows per module instead of three.
+- `PostscriptQRCode.GetGraphic` now computes its output dimensions from the visible module count when you pass `pointsPerModule` and `drawQuietZones: false`. Use a `Size` overload if your layout requires fixed dimensions.
+- `ArtQRCode` draws custom finder artwork only over the top-left finder pattern for Micro QR codes. Refresh expected images that include the extra patterns from v1.

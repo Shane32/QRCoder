@@ -50,26 +50,25 @@ public partial class QRCodeGenerator
             => Text.Length <= MAX_CHARACTER_COUNT ? PlanSegments(version, default!) : int.MaxValue;
 
         /// <summary>
-        /// Writes this data segment to an existing BitArray at the specified index.
+        /// Writes this data segment starting at bit zero in the DataBuffer.
         /// </summary>
-        /// <param name="bitArray">The target BitArray to write to</param>
-        /// <param name="startIndex">The starting index in the BitArray</param>
+        /// <param name="dataBuffer">The target DataBuffer to write to</param>
         /// <param name="version">The standard QR code version (1-40)</param>
-        /// <returns>The next index in the BitArray after the last bit written</returns>
-        public override int WriteTo(BitArray bitArray, int startIndex, int version)
+        /// <returns>The next index in the DataBuffer after the last bit written</returns>
+        public override int WriteTo(DataBuffer dataBuffer, int version)
         {
             int length = Text.Length;
             if (length == 0)
-                return startIndex;
+                return 0;
 
             System.Diagnostics.Debug.Assert(length <= MAX_CHARACTER_COUNT);
             if (length <= MAX_STACK_ENTRIES)
-                return WriteSegments(bitArray, startIndex, version, stackalloc ushort[length]);
+                return WriteSegments(dataBuffer, 0, version, stackalloc ushort[length]);
 
             ushort[] rented = ArrayPool<ushort>.Shared.Rent(length);
             try
             {
-                return WriteSegments(bitArray, startIndex, version, rented.AsSpan(0, length));
+                return WriteSegments(dataBuffer, 0, version, rented.AsSpan(0, length));
             }
             finally
             {
@@ -143,7 +142,7 @@ public partial class QRCodeGenerator
         /// <summary>
         /// Plans the segments for the selected version and writes them to the bit buffer at the specified offset.
         /// </summary>
-        private int WriteSegments(BitArray bitArray, int startIndex, int version, Span<ushort> trace)
+        private int WriteSegments(DataBuffer dataBuffer, int startIndex, int version, Span<ushort> trace)
         {
             int endIndex = startIndex + PlanSegments(version, trace);
             int bitIndex = endIndex;
@@ -159,19 +158,20 @@ public partial class QRCodeGenerator
                 {
                     case EncodingMode.Numeric:
                         bitIndex -= NumericDataSegment.GetBitLength(length, version);
-                        NumericDataSegment.WriteTo(Text, start, length, bitArray, bitIndex, version);
+                        NumericDataSegment.WriteTo(Text, start, length, dataBuffer, bitIndex, version);
                         break;
                     case EncodingMode.Alphanumeric:
                         bitIndex -= AlphanumericDataSegment.GetBitLength(length, version);
-                        AlphanumericDataSegment.WriteTo(Text, start, length, bitArray, bitIndex, version);
+                        AlphanumericDataSegment.WriteTo(Text, start, length, dataBuffer, bitIndex, version);
                         break;
                     case EncodingMode.Byte:
                         bitIndex -= GetSegmentHeaderLength(version, EncodingMode.Byte) + length * 8;
-                        int index = WriteSegmentHeader(EncodingMode.Byte, length, version, bitArray, bitIndex);
+                        int index = WriteSegmentHeader(EncodingMode.Byte, length, version, dataBuffer, bitIndex);
                         // write data - encode as ISO-8859-1
                         for (int i = start; i < end; i++)
                         {
-                            index = DecToBin(Text[i], 8, bitArray, index);
+                            dataBuffer.WriteByte(index, (byte)Text[i]);
+                            index += 8;
                         }
                         break;
                     default:
