@@ -21,6 +21,7 @@ namespace QRCoder.SystemDrawing
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static class ArtQRCodeHelper
     {
+        public static System.Drawing.Bitmap GetQRCode(string plainText, int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, System.Drawing.Color backgroundColor, QRCoder.QRCodeGenerator.ECCLevel eccLevel, System.Drawing.Bitmap? backgroundImage = null, double pixelSizeFactor = 1, bool drawQuietZones = true, QRCoder.SystemDrawing.ArtQRCode.QuietZoneStyle quietZoneRenderingStyle = 1, QRCoder.SystemDrawing.ArtQRCode.BackgroundImageStyle backgroundImageStyle = 1, System.Drawing.Bitmap? finderPatternImage = null) { }
         [System.Obsolete(("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the " +
             "ArtQRCode constructor, and call GetGraphic with your rendering options."))]
         public static System.Drawing.Bitmap GetQRCode(
@@ -30,16 +31,16 @@ namespace QRCoder.SystemDrawing
                     System.Drawing.Color lightColor,
                     System.Drawing.Color backgroundColor,
                     QRCoder.QRCodeGenerator.ECCLevel eccLevel,
-                    bool forceUtf8 = false,
-                    bool utf8BOM = false,
-                    QRCoder.QRCodeGenerator.EciMode eciMode = 0,
-                    int requestedVersion = -1,
-                    System.Drawing.Bitmap? backgroundImage = null,
-                    double pixelSizeFactor = 1,
-                    bool drawQuietZones = true,
-                    QRCoder.SystemDrawing.ArtQRCode.QuietZoneStyle quietZoneRenderingStyle = 1,
-                    QRCoder.SystemDrawing.ArtQRCode.BackgroundImageStyle backgroundImageStyle = 1,
-                    System.Drawing.Bitmap? finderPatternImage = null) { }
+                    bool forceUtf8,
+                    bool utf8BOM,
+                    QRCoder.QRCodeGenerator.EciMode eciMode,
+                    int requestedVersion,
+                    System.Drawing.Bitmap? backgroundImage,
+                    double pixelSizeFactor,
+                    bool drawQuietZones,
+                    QRCoder.SystemDrawing.ArtQRCode.QuietZoneStyle quietZoneRenderingStyle,
+                    QRCoder.SystemDrawing.ArtQRCode.BackgroundImageStyle backgroundImageStyle,
+                    System.Drawing.Bitmap? finderPatternImage) { }
     }
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public class BitmapQRCode : QRCoder.AbstractQRCode
@@ -53,8 +54,9 @@ namespace QRCoder.SystemDrawing
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static class BitmapQRCodeHelper
     {
+        public static System.Drawing.Bitmap GetQRCode(string plainText, int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, QRCoder.QRCodeGenerator.ECCLevel eccLevel, System.Drawing.Bitmap? icon = null, int iconSizePercent = 15, int iconBorderWidth = 0, bool drawQuietZones = true) { }
         [System.Obsolete(("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the " +
             "BitmapQRCode constructor, and call GetGraphic with your rendering options."))]
-        public static System.Drawing.Bitmap GetQRCode(string plainText, int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, System.Drawing.Bitmap? icon = null, int iconSizePercent = 15, int iconBorderWidth = 0, bool drawQuietZones = true) { }
+        public static System.Drawing.Bitmap GetQRCode(string plainText, int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion, System.Drawing.Bitmap? icon, int iconSizePercent, int iconBorderWidth, bool drawQuietZones) { }
     }
 }

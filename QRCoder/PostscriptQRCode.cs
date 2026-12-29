@@ -300,9 +300,27 @@ public static class PostscriptQRCodeHelper
     /// <param name="epsFormat">Indicates if the output should be in EPS format.</param>
     /// <returns>Returns the QR code graphic as a PostScript string.</returns>
     [Obsolete("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the PostscriptQRCode constructor, and call GetGraphic with your rendering options.")]
-    public static string GetQRCode(string plainText, int pointsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true, bool epsFormat = false)
+    public static string GetQRCode(string plainText, int pointsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, bool drawQuietZones, bool epsFormat)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new PostscriptQRCode(qrCodeData);
+        return qrCode.GetGraphic(pointsPerModule, darkColorHex, lightColorHex, drawQuietZones, epsFormat);
+    }
+
+    /// <summary>
+    /// Creates a PostScript QR code with a single function call.
+    /// </summary>
+    /// <param name="plainText">The text or payload to be encoded inside the QR code.</param>
+    /// <param name="pointsPerModule">The number of points each dark/light module of the QR code will occupy in the final QR code image.</param>
+    /// <param name="darkColorHex">The color of the dark modules in HTML hex format.</param>
+    /// <param name="lightColorHex">The color of the light modules in HTML hex format.</param>
+    /// <param name="eccLevel">The level of error correction data.</param>
+    /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
+    /// <param name="epsFormat">Indicates if the output should be in EPS format.</param>
+    /// <returns>Returns the QR code graphic as a PostScript string.</returns>
+    public static string GetQRCode(string plainText, int pointsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool drawQuietZones = true, bool epsFormat = false)
+    {
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel);
         var qrCode = new PostscriptQRCode(qrCodeData);
         return qrCode.GetGraphic(pointsPerModule, darkColorHex, lightColorHex, drawQuietZones, epsFormat);
     }

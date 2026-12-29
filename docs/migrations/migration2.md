@@ -208,12 +208,14 @@ Pass payload objects directly to `GenerateQrCode`. vCard 3.0 and 4.0 use UTF-8 w
 
 ### 16. Renderer helpers with legacy encoding options
 
-- `GetQRCode` helper overloads that take `forceUtf8` or `utf8BOM` are obsolete. Generate `QRCodeData` with `QRCodeGenerator.GenerateQrCode`, pass it to the renderer constructor, and call `GetGraphic`.
-- For compact ASCII output, call `GetGraphicSmall` on `AsciiQRCode`.
+Use the `GetQRCode` helper overloads for automatic text encoding and version selection. The obsolete overloads that take `forceUtf8`, `utf8BOM`, and `eciMode` now require every argument, including `requestedVersion`.
+
+To select an encoding, ECI mode, or QR version, pass the settings to `QRCodeGenerator.GenerateQrCode`, pass the returned data to the renderer constructor, and call `GetGraphic` or `GetGraphicSmall` for compact ASCII output.
 
 ```csharp
 using QRCoder;
 
-var data = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.M);
+var data = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.M,
+    eciMode: QRCodeGenerator.EciMode.Utf8);
 byte[] png = new PngByteQRCode(data).GetGraphic(20);
 ```

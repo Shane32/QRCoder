@@ -97,9 +97,7 @@ public class QRCodeRendererTests
     public void can_render_qrcode_from_helper()
     {
         //Create QR code                   
-#pragma warning disable CS0618 // Verify the legacy renderer helper.
         Bitmap bmp = BitmapQRCodeHelper.GetQRCode("This is a quick test! 123#?", 10, Color.Black, Color.White, QRCodeGenerator.ECCLevel.H);
-#pragma warning restore CS0618
         bmp.ShouldMatchApproved();
     }
 }

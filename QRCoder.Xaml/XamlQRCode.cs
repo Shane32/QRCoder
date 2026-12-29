@@ -128,6 +128,23 @@ public static class XamlQRCodeHelper
     /// <param name="darkColorHex">The color of the dark modules in hexadecimal format.</param>
     /// <param name="lightColorHex">The color of the light modules in hexadecimal format.</param>
     /// <param name="eccLevel">The level of error correction data.</param>
+    /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
+    /// <returns>Returns the QR code graphic as a XAML DrawingImage.</returns>
+    public static DrawingImage GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool drawQuietZones = true)
+    {
+        QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel);
+        var qrCode = new XamlQRCode(qrCodeData);
+        return qrCode.GetGraphic(pixelsPerModule, darkColorHex, lightColorHex, drawQuietZones);
+    }
+
+    /// <summary>
+    /// Creates a XAML DrawingImage QR code with a single function call.
+    /// </summary>
+    /// <param name="plainText">The text or payload to be encoded inside the QR code.</param>
+    /// <param name="pixelsPerModule">The number of pixels each dark/light module of the QR code will occupy in the final QR code image.</param>
+    /// <param name="darkColorHex">The color of the dark modules in hexadecimal format.</param>
+    /// <param name="lightColorHex">The color of the light modules in hexadecimal format.</param>
+    /// <param name="eccLevel">The level of error correction data.</param>
     /// <param name="forceUtf8">Specifies whether the generator should be forced to work in UTF-8 mode.</param>
     /// <param name="utf8BOM">Specifies whether the byte-order-mark should be used.</param>
     /// <param name="eciMode">Specifies which ECI mode should be used.</param>
@@ -135,7 +152,7 @@ public static class XamlQRCodeHelper
     /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
     /// <returns>Returns the QR code graphic as a XAML DrawingImage.</returns>
     [Obsolete("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the XamlQRCode constructor, and call GetGraphic with your rendering options.")]
-    public static DrawingImage GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true)
+    public static DrawingImage GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, bool drawQuietZones)
     {
         QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
         var qrCode = new XamlQRCode(qrCodeData);

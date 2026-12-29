@@ -596,9 +596,28 @@ public static class SvgQRCodeHelper
     /// <param name="logo">An optional logo to be rendered on the code (either Bitmap or SVG).</param>
     /// <returns>Returns the QR code graphic as an SVG string.</returns>
     [Obsolete("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the SvgQRCode constructor, and call GetGraphic with your rendering options.")]
-    public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true, SizingMode sizingMode = SizingMode.WidthHeightAttribute, SvgLogo? logo = null)
+    public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, bool drawQuietZones, SizingMode sizingMode, SvgLogo? logo)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new SvgQRCode(qrCodeData);
+        return qrCode.GetGraphic(pixelsPerModule, darkColorHex, lightColorHex, drawQuietZones, sizingMode, logo);
+    }
+
+    /// <summary>
+    /// Creates an SVG QR code with a single function call.
+    /// </summary>
+    /// <param name="plainText">The text or payload to be encoded inside the QR code.</param>
+    /// <param name="pixelsPerModule">The pixel size each dark/light module of the QR code will occupy in the final QR code image.</param>
+    /// <param name="darkColorHex">The color of the dark modules in HEX format (e.g., #000000).</param>
+    /// <param name="lightColorHex">The color of the light modules in HEX format (e.g., #ffffff).</param>
+    /// <param name="eccLevel">The level of error correction data.</param>
+    /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
+    /// <param name="sizingMode">Defines whether width/height or viewBox should be used for size definition.</param>
+    /// <param name="logo">An optional logo to be rendered on the code (either Bitmap or SVG).</param>
+    /// <returns>Returns the QR code graphic as an SVG string.</returns>
+    public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool drawQuietZones = true, SizingMode sizingMode = SizingMode.WidthHeightAttribute, SvgLogo? logo = null)
+    {
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel);
         var qrCode = new SvgQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHex, lightColorHex, drawQuietZones, sizingMode, logo);
     }

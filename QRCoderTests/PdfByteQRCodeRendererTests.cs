@@ -108,9 +108,7 @@ public class PdfByteQRCodeRendererTests
     [Fact]
     public void can_render_pdfbyte_qrcode_from_helper_2()
     {
-#pragma warning disable CS0618 // Verify the legacy renderer helper.
         byte[] pdfCodeGfx = PdfByteQRCodeHelper.GetQRCode("This is a quick test! 123#?", 5, "#FF0000", "#0000FF", QRCodeGenerator.ECCLevel.L);
-#pragma warning restore CS0618
         pdfCodeGfx.ShouldMatchApproved("pdf");
     }
 

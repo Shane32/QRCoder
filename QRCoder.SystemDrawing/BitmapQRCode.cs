@@ -196,6 +196,26 @@ public static class BitmapQRCodeHelper
     /// <param name="darkColor">The color of the dark modules.</param>
     /// <param name="lightColor">The color of the light modules.</param>
     /// <param name="eccLevel">The level of error correction data.</param>
+    /// <param name="icon">An optional icon to be placed in the center of the QR code.</param>
+    /// <param name="iconSizePercent">The size of the icon as a percentage of the QR code size.</param>
+    /// <param name="iconBorderWidth">The width of the border around the icon.</param>
+    /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
+    /// <returns>Returns the QR code graphic as a bitmap.</returns>
+    public static Bitmap GetQRCode(string plainText, int pixelsPerModule, Color darkColor, Color lightColor, ECCLevel eccLevel, Bitmap? icon = null, int iconSizePercent = 15, int iconBorderWidth = 0, bool drawQuietZones = true)
+    {
+        QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel);
+        var qrCode = new BitmapQRCode(qrCodeData);
+        return qrCode.GetGraphic(pixelsPerModule, darkColor, lightColor, icon, iconSizePercent, iconBorderWidth, drawQuietZones);
+    }
+
+    /// <summary>
+    /// Creates a bitmap QR code with a single function call.
+    /// </summary>
+    /// <param name="plainText">The text or payload to be encoded inside the QR code.</param>
+    /// <param name="pixelsPerModule">The number of pixels each dark/light module of the QR code will occupy in the final QR code image.</param>
+    /// <param name="darkColor">The color of the dark modules.</param>
+    /// <param name="lightColor">The color of the light modules.</param>
+    /// <param name="eccLevel">The level of error correction data.</param>
     /// <param name="forceUtf8">Specifies whether the generator should be forced to work in UTF-8 mode.</param>
     /// <param name="utf8BOM">Specifies whether the byte-order-mark should be used.</param>
     /// <param name="eciMode">Specifies which ECI mode should be used.</param>
@@ -206,7 +226,7 @@ public static class BitmapQRCodeHelper
     /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
     /// <returns>Returns the QR code graphic as a bitmap.</returns>
     [Obsolete("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the BitmapQRCode constructor, and call GetGraphic with your rendering options.")]
-    public static Bitmap GetQRCode(string plainText, int pixelsPerModule, Color darkColor, Color lightColor, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, Bitmap? icon = null, int iconSizePercent = 15, int iconBorderWidth = 0, bool drawQuietZones = true)
+    public static Bitmap GetQRCode(string plainText, int pixelsPerModule, Color darkColor, Color lightColor, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, Bitmap? icon, int iconSizePercent, int iconBorderWidth, bool drawQuietZones)
     {
         QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
         var qrCode = new BitmapQRCode(qrCodeData);

@@ -190,9 +190,7 @@ public class SvgQRCodeRendererTests
     public void can_render_svg_qrcode_from_helper()
     {
         //Create QR code                   
-#pragma warning disable CS0618 // Verify the legacy renderer helper.
         string svg = SvgQRCodeHelper.GetQRCode("A", 2, "#000000", "#ffffff", QRCodeGenerator.ECCLevel.Q);
-#pragma warning restore CS0618
         svg.ShouldMatchApproved(x => x.NoDiff().WithFileExtension("svg"));
     }
     [Theory]
