@@ -31,10 +31,12 @@ public static partial class PayloadGenerator
         private readonly AddressType _addressType;
 
         /// <summary>
-        /// Gets the ECI mode for the contact payload. vCard 4.0 requires UTF-8.
+        /// Gets the ECI mode for the contact payload. vCard 3.0 and 4.0 use UTF-8.
         /// </summary>
         public override QRCodeGenerator.EciMode EciMode
-            => _outputType == ContactOutputType.VCard4 ? QRCodeGenerator.EciMode.Utf8 : base.EciMode;
+            => _outputType is ContactOutputType.VCard3 or ContactOutputType.VCard4
+                ? QRCodeGenerator.EciMode.Utf8
+                : base.EciMode;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ContactData"/> class.

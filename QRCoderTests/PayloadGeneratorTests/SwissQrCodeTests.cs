@@ -1,11 +1,36 @@
 using static QRCoder.PayloadGenerator.SwissQrCode.AdditionalInformation;
 using static QRCoder.PayloadGenerator.SwissQrCode.Reference;
 using static QRCoder.QRCodeGenerator;
+using SwissQrCode = QRCoder.PayloadGenerator.SwissQrCode;
 
 namespace QRCoderTests.PayloadGeneratorTests;
 
 public class SwissQrCodeTests
 {
+    [Fact]
+    public void swissqrcode_generator_fits_997_utf8_bytes_without_eci()
+    {
+        SwissQrCode bill = CreateBillWithMultibyteMessage(39);
+        byte[] expected = Encoding.UTF8.GetBytes(bill.ToString());
+        expected.Length.ShouldBe(997);
+
+        QRCodeData qr = GenerateQrCode(bill);
+        ZXing.Common.DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qr), null);
+
+        qr.Version.ShouldBe(25);
+        decoded.ECLevel.ShouldBe("M");
+        HelperFunctions.AssertQrByteSegment(decoded, expected);
+    }
+
+    [Fact]
+    public void swissqrcode_generator_rejects_998_utf8_bytes()
+    {
+        // Replacing one ASCII character from the 997-byte case adds one UTF-8 byte.
+        SwissQrCode bill = CreateBillWithMultibyteMessage(40);
+
+        Should.Throw<SwissQrCode.SwissQrCodeException>(() => bill.ToString());
+    }
+
     [Theory]
     [InlineData("CH840900000008576660", "A Swiss QR-bill IBAN must contain 21 characters.")]
     [InlineData("CH4431999123000889012", "This IBAN contains a QR-IID. Pass IbanType.QrIban.")]
@@ -528,7 +553,8 @@ public class SwissQrCodeTests
         var payload = new PayloadGenerator.SwissQrCode(iban, currency, creditor, reference);
 
         payload.EccLevel.ShouldBe<ECCLevel>(ECCLevel.M);
-        payload.EciMode.ShouldBe<EciMode>(EciMode.Utf8);
+        payload.EciMode.ShouldBe<EciMode>(EciMode.NoEci);
+        payload.TextEncoding.ShouldBe(Encoding.UTF8);
         payload.Version.ShouldBe(-1);
     }
 
@@ -978,5 +1004,14 @@ public class SwissQrCodeTests
         {
             Thread.CurrentThread.CurrentCulture = currentCulture;
         }
+    }
+
+    private static SwissQrCode CreateBillWithMultibyteMessage(int accentedCharacters)
+    {
+        var iban = new SwissQrCode.Iban("CH5204835012345671000", SwissQrCode.Iban.IbanType.Iban);
+        var address = SwissQrCode.Contact.WithStructuredAddress(new string('é', 70), "8000", new string('é', 35), "CH", new string('é', 70), "100");
+        string message = new string('é', accentedCharacters) + new string('a', 140 - accentedCharacters);
+        var information = new SwissQrCode.AdditionalInformation(message);
+        return new SwissQrCode(iban, SwissQrCode.Currency.CHF, address, new SwissQrCode.Reference(ReferenceType.NON), information, debitor: address);
     }
 }

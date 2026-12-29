@@ -182,18 +182,20 @@ public class CalendarEventTests
         error.ParamName.ShouldBe("end");
     }
 
-    [Fact]
-    public void complete_calendar_qr_payload_uses_utf8()
+    [Theory]
+    [InlineData(PayloadGenerator.CalendarEvent.EventEncoding.Universal)]
+    [InlineData(PayloadGenerator.CalendarEvent.EventEncoding.iCalComplete)]
+    public void calendar_qr_payload_uses_utf8(PayloadGenerator.CalendarEvent.EventEncoding encoding)
     {
         var start = new DateTime(2026, 3, 2);
-        var generator = new PayloadGenerator.CalendarEvent("Café", null, null, start, start.AddDays(1), true,
-            PayloadGenerator.CalendarEvent.EventEncoding.iCalComplete);
+        var generator = new PayloadGenerator.CalendarEvent("Café", null, null, start, start.AddDays(1), true, encoding);
+        string payload = generator.ToString();
 
         QRCodeData qr = QRCodeGenerator.GenerateQrCode(generator);
         ZXing.Common.DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qr), null);
 
-        decoded.Text.ShouldBe(generator.ToString());
-        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(Encoding.UTF8.GetBytes(generator.ToString()));
+        decoded.Text.ShouldBe(payload);
+        HelperFunctions.AssertQrByteSegment(decoded, Encoding.UTF8.GetBytes(payload), eciAssignment: 26);
     }
 
     [Theory]

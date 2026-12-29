@@ -15,6 +15,7 @@ public static partial class PayloadGenerator
 
         // SIX Swiss QR-bill implementation guidelines, section 4.1.1.
         private const string CHARSET_PATTERN = @"\A[\u0020-\u007E\u00A0-\u00FF\u0100-\u017F\u0218-\u021B\u20AC]*\z";
+        private const int MAX_PAYLOAD_BYTES = 997; // Byte-mode capacity of version 25-M.
         private static readonly char[] _lineBreakCharacters = { '\r', '\n' };
         private readonly string _br = "\r\n";
         private readonly string? _alternativeProcedure1, _alternativeProcedure2;
@@ -29,8 +30,15 @@ public static partial class PayloadGenerator
 
         /// <inheritdoc/>
         public override QRCodeGenerator.ECCLevel EccLevel => QRCodeGenerator.ECCLevel.M;
-        /// <inheritdoc/>
-        public override QRCodeGenerator.EciMode EciMode => QRCodeGenerator.EciMode.Utf8;
+        /// <summary>
+        /// Gets the ECI mode. The Swiss QR-bill header declares UTF-8 as coding type 1.
+        /// </summary>
+        public override QRCodeGenerator.EciMode EciMode => QRCodeGenerator.EciMode.NoEci;
+
+        /// <summary>
+        /// Gets the UTF-8 encoding required for Swiss QR bills.
+        /// </summary>
+        public override Encoding TextEncoding => Encoding.UTF8;
 
         /// <summary>
         /// Generates the payload for a SwissQrCode v2.0. (Don't forget to use ECC-Level=M, EncodingMode=UTF-8 and to set the Swiss flag icon to the final QR code.)
@@ -618,6 +626,7 @@ public static partial class PayloadGenerator
         /// Returns a string that represents the entire Swiss QR code payload.
         /// </summary>
         /// <returns>A string representing the Swiss QR code payload.</returns>
+        /// <exception cref="SwissQrCodeException">The UTF-8 payload exceeds 997 bytes.</exception>
         public override string ToString()
         {
             static void AppendEmptyAddressLines(StringBuilder builder, string lineBreak, int count)
@@ -677,6 +686,9 @@ public static partial class PayloadGenerator
             //S-QR specification 2.0, chapter 4.2.3
             if (result.EndsWith(_br, StringComparison.Ordinal))
                 result = result.Remove(result.Length - _br.Length);
+
+            if (Encoding.UTF8.GetByteCount(result) > MAX_PAYLOAD_BYTES)
+                throw new SwissQrCodeException("A Swiss QR code payload must not exceed 997 UTF-8 bytes.");
 
             return result;
         }
