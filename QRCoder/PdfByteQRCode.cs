@@ -237,7 +237,7 @@ public static class PdfByteQRCodeHelper
     /// <param name="eciMode">Specifies which ECI mode should be used.</param>
     /// <param name="requestedVersion">Sets the fixed QR code target version.</param>
     /// <returns>Returns the QR code graphic as a PDF byte array.</returns>
-    [Obsolete("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a PdfByteQRCode and call GetGraphic.")]
+    [Obsolete("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the PdfByteQRCode constructor, and call GetGraphic with your rendering options.")]
     public static byte[] GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex,
         string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false,
         EciMode eciMode = EciMode.Default, int requestedVersion = -1)

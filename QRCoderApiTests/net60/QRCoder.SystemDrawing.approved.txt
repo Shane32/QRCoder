@@ -21,8 +21,8 @@ namespace QRCoder.SystemDrawing
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static class ArtQRCodeHelper
     {
-        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create an A" +
-            "rtQRCode and call GetGraphic."))]
+        [System.Obsolete(("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the " +
+            "ArtQRCode constructor, and call GetGraphic with your rendering options."))]
         public static System.Drawing.Bitmap GetQRCode(
                     string plainText,
                     int pixelsPerModule,
@@ -53,8 +53,8 @@ namespace QRCoder.SystemDrawing
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     public static class BitmapQRCodeHelper
     {
-        [System.Obsolete(("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Bi" +
-            "tmapQRCode and call GetGraphic."))]
+        [System.Obsolete(("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the " +
+            "BitmapQRCode constructor, and call GetGraphic with your rendering options."))]
         public static System.Drawing.Bitmap GetQRCode(string plainText, int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1, System.Drawing.Bitmap? icon = null, int iconSizePercent = 15, int iconBorderWidth = 0, bool drawQuietZones = true) { }
     }
 }
