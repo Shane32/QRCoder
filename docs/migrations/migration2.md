@@ -175,6 +175,7 @@ If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRC
 - **Phone calls and standard SMS.** Pass full international numbers with a leading `+` and country calling code, such as `+12125550123`. For a local number, include a valid `phone-context`, such as `7042;phone-context=example.com`. `PhoneNumber` and `SMS` with the default `SMSEncoding.SMS` throw `ArgumentException` if a local number lacks a valid context. Standard SMS checks each recipient in a comma-separated list.
 - **vCard 4.0 phone fields.** `ContactData` writes full international numbers and local numbers with a valid `phone-context` as `tel:` URIs with spaces removed. It writes display numbers such as `555 0123` as escaped text. Update any code that expects all home, mobile, or work numbers to use `VALUE=uri`.
 - **OTP, Wi-Fi, and MeCard.** Supply an account label or issuer and a valid Base32 secret for `OneTimePassword`, with a positive TOTP period or a nonnegative HOTP counter. `WiFi` requires a network name and a password for secured networks. MeCard requires a first name or last name.
+- **BezahlCode contacts.** For `BezahlCode.AuthorityType.contact_v2`, pass a complete `account` and `bnc` pair or a complete `iban` and `bic` pair. Leave both fields of the unused pair empty. The constructor throws `BezahlCodeException` if neither pair is complete or if fields from both pairs are supplied.
 
 ### 14. Other renderer output changes
 
