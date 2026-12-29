@@ -119,6 +119,19 @@ public class TextEncodingTests
     }
 
     [Fact]
+    public void legacy_overload_rejects_an_undefined_eci_assignment()
+    {
+        const EciMode unsupportedMode = (EciMode)0x11a; // A byte cast would truncate this to UTF-8's assignment 26.
+#pragma warning disable CS0618 // Force the legacy byte encoding path.
+        ArgumentOutOfRangeException exception = Should.Throw<ArgumentOutOfRangeException>(() =>
+            QRCodeGenerator.GenerateQrCode("ABC", ECCLevel.M, forceUtf8: true, utf8BOM: false, eciMode: unsupportedMode, requestedVersion: -1));
+#pragma warning restore CS0618
+
+        exception.ParamName.ShouldBe("eciMode");
+        exception.ActualValue.ShouldBe(unsupportedMode);
+    }
+
+    [Fact]
     public void legacy_overload_automatically_marks_utf8_with_default_options()
     {
 #pragma warning disable CS0618 // Verify the defaults passed by callers compiled against the former optional parameters.

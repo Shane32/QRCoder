@@ -26,11 +26,14 @@ public partial class QRCodeGenerator
         /// </summary>
         /// <param name="text">The text to encode</param>
         /// <param name="encoding">The byte encoding to use.</param>
-        /// <param name="eciMode">The ECI assignment to write, if any.</param>
+        /// <param name="eciMode">The ECI assignment to write, or <see langword="null"/> to omit the marker.</param>
         /// <param name="includeUtf8BOM">Whether to include a UTF-8 BOM for legacy callers.</param>
         public ByteDataSegment(string text, Encoding encoding, EciMode? eciMode, bool includeUtf8BOM = false)
             : base(text)
         {
+            if (eciMode is not (null or EciMode.Iso8859_1 or EciMode.Iso8859_2 or EciMode.Utf8))
+                throw new ArgumentOutOfRangeException(nameof(eciMode), eciMode, "Unsupported ECI mode.");
+
             _encoding = encoding;
             _eciMode = eciMode;
             _includeUtf8BOM = includeUtf8BOM;
