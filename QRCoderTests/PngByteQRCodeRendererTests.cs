@@ -18,8 +18,7 @@ public class PngByteQRCodeRendererTests
     public void can_render_pngbyte_qrcode_blackwhite()
     {
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pngCodeGfx = new PngByteQRCode(data).GetGraphic(5);
         pngCodeGfx.ShouldMatchApprovedImage();
     }
@@ -29,7 +28,7 @@ public class PngByteQRCodeRendererTests
     [InlineData(195, false)] // A version 1 row is 513 bytes with its filter byte, so it uses the pool.
     public void pngbyte_scanlines_have_the_expected_length_and_adler_checksum(int pixelsPerModule, bool drawQuietZones)
     {
-        QRCodeData data = QRCodeGenerator.GenerateQrCode("PNG test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
+        QRCodeData data = QRCodeGenerator.GenerateTextQrCode("PNG test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
         var renderer = new PngByteQRCode(data);
         byte[] png = renderer.GetGraphic(pixelsPerModule, drawQuietZones);
 
@@ -66,8 +65,7 @@ public class PngByteQRCodeRendererTests
     public void can_render_pngbyte_qrcode_color()
     {
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pngCodeGfx = new PngByteQRCode(data).GetGraphic(5, new byte[] { 255, 0, 0 }, new byte[] { 0, 0, 255 });
         pngCodeGfx.ShouldMatchApprovedImage();
     }
@@ -76,8 +74,7 @@ public class PngByteQRCodeRendererTests
     public void can_render_pngbyte_qrcode_drawing_color()
     {
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pngCodeGfx = new PngByteQRCode(data).GetGraphic(5, Color.Red, Color.Blue);
         pngCodeGfx.ShouldMatchApprovedImage();
     }
@@ -86,8 +83,7 @@ public class PngByteQRCodeRendererTests
     public void can_render_pngbyte_qrcode_color_with_alpha()
     {
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pngCodeGfx = new PngByteQRCode(data).GetGraphic(5, new byte[] { 255, 255, 255, 127 }, new byte[] { 0, 0, 255 });
         pngCodeGfx.ShouldMatchApprovedImage();
     }
@@ -96,8 +92,7 @@ public class PngByteQRCodeRendererTests
     public void can_render_pngbyte_qrcode_color_without_quietzones()
     {
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
         byte[] pngCodeGfx = new PngByteQRCode(data).GetGraphic(5, new byte[] { 255, 255, 255, 127 }, new byte[] { 0, 0, 255 }, false);
         pngCodeGfx.ShouldMatchApprovedImage();
     }

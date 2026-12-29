@@ -24,7 +24,18 @@ public static partial class PayloadGenerator
         private readonly CharacterSets _characterSet;
         private readonly MandatoryFields _mFields = new MandatoryFields();
         private readonly OptionalFields _oFields = new OptionalFields();
-        private string _separator = "|";
+
+        /// <summary>
+        /// Gets the character encoding declared by the payment order.
+        /// </summary>
+        public override Encoding TextEncoding => DeclaredEncoding;
+
+        /// <summary>
+        /// Gets the ECI mode. The payment order declares its character set in the payload.
+        /// </summary>
+        public override QRCodeGenerator.EciMode EciMode => QRCodeGenerator.EciMode.NoEci;
+
+        private Encoding DeclaredEncoding => Encoding.GetEncoding(_characterSet.ToString().Replace("_", "-"));
 
         private RussiaPaymentOrder()
         {
@@ -61,10 +72,10 @@ public static partial class PayloadGenerator
         /// <returns>The payload as a string.</returns>
         public override string ToString()
         {
-            string cp = _characterSet.ToString().Replace("_", "-");
-            byte[] bytes = ToBytes();
+            Encoding encoding = DeclaredEncoding;
+            byte[] bytes = Serialize(encoding);
 
-            return Encoding.GetEncoding(cp).GetString(bytes, 0, bytes.Length);
+            return encoding.GetString(bytes);
         }
 
         /// <summary>
@@ -72,42 +83,36 @@ public static partial class PayloadGenerator
         /// </summary>
         /// <remarks>Pass these bytes to the byte-array QR code generator overload to preserve the selected character set.</remarks>
         /// <returns>The payload as a byte array.</returns>
+        public byte[] ToBytes() => Serialize(DeclaredEncoding);
 
-        public byte[] ToBytes()
+        private byte[] Serialize(Encoding encoding)
         {
-            //Setup byte encoder
-            //Encode return string as byte[] with correct CharacterSet
-            string cp = _characterSet.ToString().Replace("_", "-");
-
-            //Calculate the seperator
-            _separator = DetermineSeparator(Encoding.GetEncoding(cp));
+            List<string> optionalFields = GetOptionalFieldsAsList();
+            string separator = DetermineSeparator(encoding, optionalFields);
 
             //Create the payload string
             var retBuilder = new StringBuilder($"ST0001{(int)_characterSet}");
-            retBuilder.AppendInvariant($"{_separator}Name={_mFields.Name}");
-            retBuilder.AppendInvariant($"{_separator}PersonalAcc={_mFields.PersonalAcc}");
-            retBuilder.AppendInvariant($"{_separator}BankName={_mFields.BankName}");
-            retBuilder.AppendInvariant($"{_separator}BIC={_mFields.BIC}");
-            retBuilder.AppendInvariant($"{_separator}CorrespAcc={_mFields.CorrespAcc}");
+            retBuilder.AppendInvariant($"{separator}Name={_mFields.Name}");
+            retBuilder.AppendInvariant($"{separator}PersonalAcc={_mFields.PersonalAcc}");
+            retBuilder.AppendInvariant($"{separator}BankName={_mFields.BankName}");
+            retBuilder.AppendInvariant($"{separator}BIC={_mFields.BIC}");
+            retBuilder.AppendInvariant($"{separator}CorrespAcc={_mFields.CorrespAcc}");
             string ret = retBuilder.ToString();
 
             // GOST R 56042-2014 §5.2.3 limits mandatory data to 300 characters after the service block.
             const int serviceBlockLength = 8;
             bool isUtf8 = _characterSet == CharacterSets.utf_8;
-            int mandatoryLength = (isUtf8 ? CountCharacters(ret) : Encoding.GetEncoding(cp).GetByteCount(ret)) - serviceBlockLength;
+            int mandatoryLength = (isUtf8 ? CountCharacters(ret) : encoding.GetByteCount(ret)) - serviceBlockLength;
             if (mandatoryLength > 300)
             {
                 string unit = isUtf8 ? "characters" : "bytes";
                 throw new RussiaPaymentOrderException($"Data too long. Mandatory data must not exceed 300 {unit}, but actually is {mandatoryLength} {unit} long. Shorten the mandatory field values.");
             }
 
+            if (optionalFields.Count > 0)
+                ret += $"{separator}{string.Join(separator, _oFields.ApplyFieldOrder(optionalFields))}";
 
-            //Add optional fields, if filled
-            List<string> optionalFieldsList = _oFields.ApplyFieldOrder(GetOptionalFieldsAsList());
-            if (optionalFieldsList.Count > 0)
-                ret += $"{_separator}{string.Join(_separator, optionalFieldsList.ToArray())}";
-
-            return Encoding.Convert(Encoding.UTF8, Encoding.GetEncoding(cp), Encoding.UTF8.GetBytes(ret));
+            return encoding.GetBytes(ret);
         }
 
 
@@ -127,13 +132,13 @@ public static partial class PayloadGenerator
         /// Determines a valid separator
         /// </summary>
         /// <returns></returns>
-        private string DetermineSeparator(Encoding encoding)
+        private string DetermineSeparator(Encoding encoding, List<string> optionalFields)
         {
             // See chapter 5.2.1 of Standard (https://sbqr.ru/standard/files/standart.pdf)
             // A legacy encoding can replace a character with one of the separator candidates.
             byte[][] encodedFields = GetMandatoryFieldsAsList()
-                .Concat(GetOptionalFieldsAsList())
-                .Select(field => Encoding.Convert(Encoding.UTF8, encoding, Encoding.UTF8.GetBytes(field)))
+                .Concat(optionalFields)
+                .Select(encoding.GetBytes)
                 .ToArray();
 
             // Possible candidates for field separation

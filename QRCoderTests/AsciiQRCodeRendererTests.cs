@@ -38,8 +38,7 @@ public class AsciiQRCodeRendererTests
             """;
 
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
         string asciiCode = new AsciiQRCode(data).GetGraphic(1);
 
         asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
@@ -67,8 +66,7 @@ public class AsciiQRCodeRendererTests
             """;
 
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
         string asciiCode = new AsciiQRCode(data).GetGraphicSmall(invert: true);
 
         asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
@@ -118,8 +116,7 @@ public class AsciiQRCodeRendererTests
             """;
 
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
         string asciiCode = new AsciiQRCode(data).GetGraphicSmall();
         asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
     }
@@ -172,8 +169,7 @@ public class AsciiQRCodeRendererTests
             """;
 
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
         string asciiCode = new AsciiQRCode(data).GetGraphic(1, drawQuietZones: false);
 
         asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
@@ -244,8 +240,7 @@ public class AsciiQRCodeRendererTests
             """;
 
         //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("A", QRCodeGenerator.ECCLevel.Q);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("A", QRCodeGenerator.ECCLevel.Q);
         string asciiCode = new AsciiQRCode(data).GetGraphic(2, "X", " ");
 
         asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
@@ -334,8 +329,7 @@ public class AsciiQRCodeRendererTests
     [InlineData(3, 6, 9)]
     public void module_height_matches_module_width(int repeatPerModule, int stringLength, int expectedLinesPerModule)
     {
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("A", QRCodeGenerator.ECCLevel.Q);
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("A", QRCodeGenerator.ECCLevel.Q);
         string dark = new string('#', stringLength);
         string light = new string('.', stringLength);
 

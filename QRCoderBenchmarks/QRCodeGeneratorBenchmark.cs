@@ -33,7 +33,6 @@ public class QRCodeGeneratorBenchmark
     public void CreateQRCodeLongest()
     {
         string str = new string('a', 2600);
-        var qrGenerator = new QRCoder.QRCodeGenerator();
-        _ = qrGenerator.CreateQrCode(str, QRCoder.QRCodeGenerator.ECCLevel.L);
+        _ = QRCoder.QRCodeGenerator.GenerateQrCode(str, QRCoder.QRCodeGenerator.ECCLevel.L);
     }
 }

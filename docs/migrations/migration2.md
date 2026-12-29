@@ -183,3 +183,23 @@ If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRC
 - Full-size `AsciiQRCode.GetGraphic()` and `GetLineByLineGraphic()` can produce different row counts with custom module strings. For example, four-character module strings with `repeatPerModule: 1` now use two rows per module instead of three.
 - `PostscriptQRCode.GetGraphic` now computes its output dimensions from the visible module count when you pass `pointsPerModule` and `drawQuietZones: false`. Use a `Size` overload if your layout requires fixed dimensions.
 - `ArtQRCode` draws custom finder artwork only over the top-left finder pattern for Micro QR codes. Refresh expected images that include the extra patterns from v1.
+
+### 15. Standard QR codes identify UTF-8 text with ECI
+
+`QRCodeGenerator.GenerateQrCode(text, eccLevel)` still uses compact numeric, alphanumeric, and Latin-1 encoding where possible. If the text cannot be represented in Latin-1, the generator encodes it in UTF-8 and writes ECI 26. The 12-bit ECI header can increase the minimum symbol version. Micro QR does not support ECI.
+
+The generator overloads with `forceUtf8` and `utf8BOM` are obsolete. Replace `generator.CreateQrCode(text, eccLevel)` with `QRCodeGenerator.GenerateQrCode(text, eccLevel)`. Use `GenerateTextQrCode` to specify an encoding, ECI mode, or version. To request UTF-8 with its QR marker, pass `EciMode.Utf8`. To preserve the unmarked UTF-8 output of `forceUtf8: true` with default ECI, pass `Encoding.UTF8` with `EciMode.NoEci`.
+
+```csharp
+using System.Text;
+using QRCoder;
+
+var marked = QRCodeGenerator.GenerateTextQrCode("Café",
+    eciMode: QRCodeGenerator.EciMode.Utf8);
+var unmarked = QRCodeGenerator.GenerateTextQrCode("Café",
+    eciMode: QRCodeGenerator.EciMode.NoEci, textEncoding: Encoding.UTF8);
+```
+
+`GenerateTextQrCode` writes no byte-order mark. An obsolete overload still supports a BOM for legacy callers. To render with the new encoding options, pass the returned `QRCodeData` to the renderer constructor.
+
+Pass payload objects directly to `GenerateQrCode`. Custom payloads can override `TextEncoding` to choose the byte encoding and `EciMode` to choose or suppress the marker. `Girocode` and `RussiaPaymentOrder` use their declared encodings with no ECI because their payloads identify the encoding. The 331-byte Girocode limit is now also enforced when calling `Girocode.ToString()` directly.

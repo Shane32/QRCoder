@@ -241,8 +241,7 @@ public static class PdfByteQRCodeHelper
         string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false,
         EciMode eciMode = EciMode.Default, int requestedVersion = -1)
     {
-        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode,
-                requestedVersion);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateLegacyQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
         var qrCode = new PdfByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHtmlHex, lightColorHtmlHex);
     }

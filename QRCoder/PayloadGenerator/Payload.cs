@@ -26,6 +26,12 @@ public static partial class PayloadGenerator
         public virtual QRCodeGenerator.EciMode EciMode => QRCodeGenerator.EciMode.Default;
 
         /// <summary>
+        /// Gets the character encoding for the QR code payload, or <see langword="null"/> to let the generator choose it.
+        /// </summary>
+        /// <remarks>Override <see cref="EciMode"/> to specify how the QR code signals this encoding.</remarks>
+        public virtual Encoding? TextEncoding => null;
+
+        /// <summary>
         /// Returns a string representation of the QR code payload.
         /// </summary>
         /// <returns>A string representation of the QR code payload.</returns>

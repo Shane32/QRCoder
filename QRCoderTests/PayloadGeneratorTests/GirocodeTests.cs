@@ -99,7 +99,7 @@ public class GirocodeTests
         QRCodeData qrCode = GenerateQrCode(payment);
         DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qrCode), null);
 
-        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(expected);
+        HelperFunctions.AssertQrByteSegment(decoded, expected);
         decoded.ECLevel.ShouldBe("M");
     }
 
@@ -417,7 +417,7 @@ public class GirocodeTests
         var payload = new PayloadGenerator.Girocode(iban, bic, name, amount);
 
         payload.EccLevel.ShouldBe<ECCLevel>(ECCLevel.M);
-        payload.EciMode.ShouldBe<EciMode>(EciMode.Default);
+        payload.EciMode.ShouldBe<EciMode>(EciMode.NoEci);
         payload.Version.ShouldBe(-1);
     }
 

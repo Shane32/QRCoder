@@ -24,6 +24,18 @@ public static partial class PayloadGenerator
         public override QRCodeGenerator.ECCLevel EccLevel => QRCodeGenerator.ECCLevel.M;
 
         /// <summary>
+        /// Gets the character encoding declared by the Girocode payload.
+        /// </summary>
+        public override Encoding TextEncoding => DeclaredEncoding;
+
+        /// <summary>
+        /// Gets the ECI mode. Girocode declares its character set in the payload.
+        /// </summary>
+        public override QRCodeGenerator.EciMode EciMode => QRCodeGenerator.EciMode.NoEci;
+
+        private Encoding DeclaredEncoding => Encoding.GetEncoding(_encoding.ToString().Replace("_", "-"));
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="Girocode"/> class, which contains a payload for a Girocode (QR-Code with credit transfer information).
         /// </summary>
         /// <param name="iban">Account number of the Beneficiary. Only IBAN is allowed.</param>
@@ -111,6 +123,7 @@ public static partial class PayloadGenerator
         /// Returns the Girocode payload as a string.
         /// </summary>
         /// <returns>The Girocode payload as a string.</returns>
+        /// <exception cref="GirocodeException">The encoded payload exceeds 331 bytes.</exception>
         public override string ToString()
         {
             var girocodePayload = new StringBuilder();
@@ -129,17 +142,11 @@ public static partial class PayloadGenerator
             girocodePayload.AppendInvariant($"{(_typeOfRemittance == TypeOfRemittance.Unstructured ? _remittanceInformation : string.Empty)}{_br}");
             girocodePayload.Append(_messageToGirocodeUser);
 
-            return ConvertStringToEncoding(girocodePayload.ToString().TrimEnd('\n'), EncodingName);
-        }
-
-        private string EncodingName => _encoding.ToString().Replace("_", "-");
-
-        internal byte[] ToBytes()
-        {
-            byte[] bytes = Encoding.GetEncoding(EncodingName).GetBytes(ToString());
+            Encoding encoding = DeclaredEncoding;
+            byte[] bytes = encoding.GetBytes(girocodePayload.ToString().TrimEnd('\n'));
             if (bytes.Length > 331)
                 throw new GirocodeException("A Girocode must not exceed 331 bytes.");
-            return bytes;
+            return encoding.GetString(bytes);
         }
 
         /// <summary>

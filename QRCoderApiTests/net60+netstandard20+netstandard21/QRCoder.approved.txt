@@ -437,6 +437,8 @@ namespace QRCoder
             public Girocode(string iban, string? bic, string name, decimal amount, string remittanceInformation = "", QRCoder.PayloadGenerator.Girocode.TypeOfRemittance typeOfRemittance = 1, string purposeOfCreditTransfer = "", string messageToGirocodeUser = "", QRCoder.PayloadGenerator.Girocode.GirocodeVersion version = 0, QRCoder.PayloadGenerator.Girocode.GirocodeEncoding encoding = 1) { }
             public Girocode(string iban, string? bic, string name, decimal? amount = default, string remittanceInformation = "", QRCoder.PayloadGenerator.Girocode.TypeOfRemittance typeOfRemittance = 1, string purposeOfCreditTransfer = "", string messageToGirocodeUser = "", QRCoder.PayloadGenerator.Girocode.GirocodeVersion version = 0, QRCoder.PayloadGenerator.Girocode.GirocodeEncoding encoding = 1) { }
             public override QRCoder.QRCodeGenerator.ECCLevel EccLevel { get; }
+            public override QRCoder.QRCodeGenerator.EciMode EciMode { get; }
+            public override System.Text.Encoding TextEncoding { get; }
             public override string ToString() { }
             public enum GirocodeEncoding
             {
@@ -560,6 +562,7 @@ namespace QRCoder
             protected Payload() { }
             public virtual QRCoder.QRCodeGenerator.ECCLevel EccLevel { get; }
             public virtual QRCoder.QRCodeGenerator.EciMode EciMode { get; }
+            public virtual System.Text.Encoding? TextEncoding { get; }
             public virtual int Version { get; }
             public abstract override string ToString() { }
         }
@@ -571,6 +574,8 @@ namespace QRCoder
         public class RussiaPaymentOrder : QRCoder.PayloadGenerator.Payload
         {
             public RussiaPaymentOrder(string name, string personalAcc, string bankName, string BIC, string correspAcc, QRCoder.PayloadGenerator.RussiaPaymentOrder.OptionalFields? optionalFields = null, QRCoder.PayloadGenerator.RussiaPaymentOrder.CharacterSets characterSet = 2) { }
+            public override QRCoder.QRCodeGenerator.EciMode EciMode { get; }
+            public override System.Text.Encoding TextEncoding { get; }
             public byte[] ToBytes() { }
             public override string ToString() { }
             public enum CharacterSets
@@ -914,12 +919,18 @@ namespace QRCoder
         public QRCoder.QRCodeData CreateQrCode(QRCoder.PayloadGenerator.Payload payload) { }
         public QRCoder.QRCodeData CreateQrCode(QRCoder.PayloadGenerator.Payload payload, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
         public QRCoder.QRCodeData CreateQrCode(byte[] binaryData, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
+        [System.Obsolete(("Use GenerateQrCode(string, ECCLevel) or GenerateTextQrCode for text. This overloa" +
+            "d is retained for legacy UTF-8 and BOM behavior."))]
         public QRCoder.QRCodeData CreateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1) { }
         public static QRCoder.QRCodeData GenerateMicroQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel = -1, int requestedVersion = 0) { }
         public static QRCoder.QRCodeData GenerateQrCode(QRCoder.PayloadGenerator.Payload payload) { }
         public static QRCoder.QRCodeData GenerateQrCode(QRCoder.PayloadGenerator.Payload payload, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
         public static QRCoder.QRCodeData GenerateQrCode(byte[] binaryData, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
+        public static QRCoder.QRCodeData GenerateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
+        [System.Obsolete(("Use GenerateQrCode(string, ECCLevel) or GenerateTextQrCode for text. This overloa" +
+            "d is retained for legacy UTF-8 and BOM behavior."))]
         public static QRCoder.QRCodeData GenerateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, QRCoder.QRCodeGenerator.EciMode eciMode = 0, int requestedVersion = -1) { }
+        public static QRCoder.QRCodeData GenerateTextQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel = -1, QRCoder.QRCodeGenerator.EciMode eciMode = 0, System.Text.Encoding? textEncoding = null, int requestedVersion = -1) { }
         public enum ECCLevel
         {
             Default = -1,
@@ -930,6 +941,7 @@ namespace QRCoder
         }
         public enum EciMode
         {
+            NoEci = -1,
             Default = 0,
             Iso8859_1 = 3,
             Iso8859_2 = 4,

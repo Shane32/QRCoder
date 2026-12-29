@@ -136,7 +136,9 @@ public static class XamlQRCodeHelper
     /// <returns>Returns the QR code graphic as a XAML DrawingImage.</returns>
     public static DrawingImage GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true)
     {
+#pragma warning disable CS0618 // Preserve the legacy encoding options exposed by this helper.
         QRCodeData qrCodeData = GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+#pragma warning restore CS0618
         var qrCode = new XamlQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHex, lightColorHex, drawQuietZones);
     }
