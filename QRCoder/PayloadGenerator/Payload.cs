@@ -28,7 +28,10 @@ public static partial class PayloadGenerator
         /// <summary>
         /// Gets the character encoding for the QR code payload, or <see langword="null"/> to let the generator choose it.
         /// </summary>
-        /// <remarks>Override <see cref="EciMode"/> to specify how the QR code signals this encoding.</remarks>
+        /// <remarks>
+        /// Providing an encoding forces the entire payload into a single byte-mode segment, even for numeric or alphanumeric text.
+        /// Override <see cref="EciMode"/> to specify how the QR code signals this encoding.
+        /// </remarks>
         public virtual Encoding? TextEncoding => null;
 
         /// <summary>
