@@ -933,17 +933,16 @@ namespace QRCoder
         public QRCoder.QRCodeData CreateQrCode(QRCoder.PayloadGenerator.Payload payload) { }
         public QRCoder.QRCodeData CreateQrCode(QRCoder.PayloadGenerator.Payload payload, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
         public QRCoder.QRCodeData CreateQrCode(byte[] binaryData, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
-        public QRCoder.QRCodeData CreateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, QRCoder.QRCodeGenerator.EciMode eciMode = 0, System.Text.Encoding? textEncoding = null, int? requestedVersion = default) { }
-        [System.Obsolete(("Use the overload with the eciMode and textEncoding options. This overload is reta" +
-            "ined for legacy UTF-8 and BOM behavior."))]
+        [System.Obsolete(("Use the GenerateQrCode overload with the eciMode and textEncoding options. This o" +
+            "verload is retained for legacy UTF-8 and BOM behavior."))]
         public QRCoder.QRCodeData CreateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion) { }
         public static QRCoder.QRCodeData GenerateMicroQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel = -1, int requestedVersion = 0) { }
         public static QRCoder.QRCodeData GenerateQrCode(QRCoder.PayloadGenerator.Payload payload) { }
         public static QRCoder.QRCodeData GenerateQrCode(QRCoder.PayloadGenerator.Payload payload, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
         public static QRCoder.QRCodeData GenerateQrCode(byte[] binaryData, QRCoder.QRCodeGenerator.ECCLevel eccLevel) { }
         public static QRCoder.QRCodeData GenerateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, QRCoder.QRCodeGenerator.EciMode eciMode = 0, System.Text.Encoding? textEncoding = null, int? requestedVersion = default) { }
-        [System.Obsolete(("Use the overload with the eciMode and textEncoding options. This overload is reta" +
-            "ined for legacy UTF-8 and BOM behavior."))]
+        [System.Obsolete(("Use the GenerateQrCode overload with the eciMode and textEncoding options. This o" +
+            "verload is retained for legacy UTF-8 and BOM behavior."))]
         public static QRCoder.QRCodeData GenerateQrCode(string plainText, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion) { }
         public enum ECCLevel
         {

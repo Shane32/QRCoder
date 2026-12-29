@@ -7,7 +7,7 @@ namespace QRCoder;
 /// </summary>
 public partial class QRCodeGenerator
 {
-    private const string LEGACY_TEXT_GENERATION_MESSAGE = "Use the overload with the eciMode and textEncoding options. This overload is retained for legacy UTF-8 and BOM behavior.";
+    private const string LEGACY_TEXT_GENERATION_MESSAGE = "Use the GenerateQrCode overload with the eciMode and textEncoding options. This overload is retained for legacy UTF-8 and BOM behavior.";
 
     /// <summary>
     /// Initializes the QR code generator
@@ -38,12 +38,6 @@ public partial class QRCodeGenerator
     public QRCodeData CreateQrCode(PayloadGenerator.Payload payload, ECCLevel eccLevel)
 #pragma warning restore CA1822 // Mark members as static
         => GenerateQrCode(payload, eccLevel);
-
-    /// <inheritdoc cref="GenerateQrCode(string, ECCLevel, EciMode, Encoding, int?)"/>
-#pragma warning disable CA1822 // Mark members as static
-    public QRCodeData CreateQrCode(string plainText, ECCLevel eccLevel, EciMode eciMode = EciMode.Default, Encoding? textEncoding = null, int? requestedVersion = null)
-#pragma warning restore CA1822 // Mark members as static
-        => GenerateQrCode(plainText, eccLevel, eciMode, textEncoding, requestedVersion);
 
     /// <summary>
     /// Calculates the QR code data which than can be used in one of the rendering classes to generate a graphical representation.
