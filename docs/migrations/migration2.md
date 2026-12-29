@@ -129,13 +129,14 @@ Continue disposing resources you own, such as a `Bitmap` returned by a System.Dr
 
 ### 8. Compact ASCII uses blocks for dark modules
 
-By default, `AsciiQRCode.GetGraphicSmall()` and the compact `AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, ...)` overload now use full and half blocks for dark modules and spaces for light modules. Pass `invert: true` for a terminal with light text on a dark background.
+In v2, both compact APIs default to `invert: false`. Dark modules use full or half blocks, and light modules use spaces. Pass `invert: true` for light text on a dark terminal background.
 
-- If you called `GetGraphicSmall()` with the v1 default, pass `invert: true` to retain the v1 polarity.
-- If you supplied `invert` explicitly to either compact API in v1, flip the value to retain the v1 polarity.
-- If you omitted `invert` on the compact helper in v1, continue omitting it. The helper's default changed from `true` to `false` to preserve the default polarity.
+- **Compact `AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, ...)` overload.** If you omitted `invert` in v1, recompile against v2 to pick up the new default of `false`. The v1 default was `true`, so the default change offsets the reversed glyph mapping and dark modules still use blocks.
+- **`AsciiQRCode.GetGraphicSmall()` instance method.** The default is `false` in both versions. If you omitted `invert` in v1, pass `invert: true` in v2 only if you need the v1 polarity, with blocks for light modules.
 
-The unused bottom half of an unpaired final row is now always blank. Update snapshots of compact output even if you retain the v1 polarity.
+If your v1 call passed `invert` explicitly, flip that value to preserve the v1 polarity with either API.
+
+The unused bottom half of an unpaired final row is always blank in v2, so the final row can differ even if you preserve the polarity.
 
 Full-size `AsciiQRCode.GetGraphic()` and `GetLineByLineGraphic()` can also produce different row counts when you use custom module strings. For example, four-character module strings with `repeatPerModule: 1` now use two rows per module instead of three. Update any layout assumptions or snapshots based on the old row counts.
 
