@@ -142,11 +142,10 @@ public static partial class PayloadGenerator
             girocodePayload.AppendInvariant($"{(_typeOfRemittance == TypeOfRemittance.Unstructured ? _remittanceInformation : string.Empty)}{_br}");
             girocodePayload.Append(_messageToGirocodeUser);
 
-            Encoding encoding = DeclaredEncoding;
-            byte[] bytes = encoding.GetBytes(girocodePayload.ToString().TrimEnd('\n'));
-            if (bytes.Length > 331)
+            string text = girocodePayload.ToString().TrimEnd('\n');
+            if (DeclaredEncoding.GetByteCount(text) > 331)
                 throw new GirocodeException("A Girocode must not exceed 331 bytes.");
-            return encoding.GetString(bytes);
+            return text;
         }
 
         /// <summary>
