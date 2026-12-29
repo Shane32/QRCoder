@@ -63,7 +63,8 @@ public static partial class PayloadGenerator
             if (!IsValidIban(iban))
                 throw new GirocodeException("The IBAN entered isn't valid.");
             _iban = iban.Replace(" ", "").Replace("-", "").ToUpperInvariant();
-            if (!IsValidBic(bic, _version == GirocodeVersion.Version1))
+            bool requiresBic = _version == GirocodeVersion.Version1 || !IsEeaCountry(_iban.Substring(0, 2));
+            if (!IsValidBic(bic, requiresBic))
                 throw new GirocodeException("The BIC entered isn't valid.");
             _bic = bic?.Replace(" ", "").ToUpperInvariant() ?? string.Empty;
             RejectLineBreaks(name, nameof(name));
@@ -93,6 +94,12 @@ public static partial class PayloadGenerator
                 throw new GirocodeException("Message to the Girocode-User reader texts have to be shorter than 71 chars.");
             _messageToGirocodeUser = messageToGirocodeUser;
         }
+
+        // The beneficiary IBAN identifies the country known when generating an EPC payment QR.
+        private static bool IsEeaCountry(string country)
+            => country is "AT" or "BE" or "BG" or "HR" or "CY" or "CZ" or "DK" or "EE" or "FI" or "FR"
+                or "DE" or "GR" or "HU" or "IE" or "IT" or "LV" or "LT" or "LU" or "MT" or "NL"
+                or "PL" or "PT" or "RO" or "SK" or "SI" or "ES" or "SE" or "IS" or "LI" or "NO";
 
         private static void RejectLineBreaks(string value, string paramName)
         {
