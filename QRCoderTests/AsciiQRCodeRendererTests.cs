@@ -46,7 +46,7 @@ public class AsciiQRCodeRendererTests
     }
 
     [Fact]
-    public void can_render_small_ascii_qrcode()
+    public void can_render_small_ascii_qrcode_inverted()
     {
         string targetCode = """
             █████████████████████████████
@@ -69,7 +69,7 @@ public class AsciiQRCodeRendererTests
         //Create QR code
         var gen = new QRCodeGenerator();
         QRCodeData data = gen.CreateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
-        string asciiCode = new AsciiQRCode(data).GetGraphicSmall();
+        string asciiCode = new AsciiQRCode(data).GetGraphicSmall(invert: true);
 
         asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
     }
@@ -77,29 +77,27 @@ public class AsciiQRCodeRendererTests
     [Fact]
     public void can_render_small_ascii_qrcode_without_quietzones()
     {
-        string targetCode = """
-             ▄▄▄▄▄ █  █▄▀█ ▄▄▄▄▄ 
-             █   █ █ █▄█ █ █   █ 
-             █▄▄▄█ █▄▄▄▄▄█ █▄▄▄█ 
-            ▄▄▄▄▄▄▄█ ▀ ▀ █▄▄▄▄▄▄▄
-            ▀▄▄█▄▀▄▄██ ▄▄█ █▄ ▄  
-            ▀▀▄▄█ ▄ ▀ ▄ ██▀█▄▄▄▀▄
-            █▄▄██▄▄█ █▄▀█▀▄▀▄▀▄▄█
-             ▄▄▄▄▄ █▄▀▄▄▀ ▄ ▀▀▄██
-             █   █ █▄ ▄█▄▄ ▄██ ▀▄
-             █▄▄▄█ █ ▄ █▄█▀█▄█▀▀ 
-            ▄▄▄▄▄▄▄██▄██▄█▄█▄█▄█▄
-            """;
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
+        var qrCode = new AsciiQRCode(data);
+        string[] withQuietZones = qrCode.GetGraphicSmall().Split('\n');
+        string[] withoutQuietZones = qrCode.GetGraphicSmall(drawQuietZones: false).Split('\n');
 
-        //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
-        string asciiCode = new AsciiQRCode(data).GetGraphicSmall(drawQuietZones: false);
-        asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
+        withoutQuietZones.ShouldBe(withQuietZones.Skip(2).Take(withQuietZones.Length - 4)
+            .Select(line => line.Substring(4, line.Length - 8)).ToArray());
     }
 
     [Fact]
-    public void can_render_small_ascii_qrcode_inverted()
+    public void inverted_small_ascii_qrcode_leaves_unpaired_half_row_blank()
+    {
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
+        var qrCode = new AsciiQRCode(data);
+        string lastLine = qrCode.GetGraphicSmall(drawQuietZones: false, invert: true).Split('\n').Last();
+
+        lastLine.ShouldAllBe(character => character == ' ' || character == '\u2580');
+    }
+
+    [Fact]
+    public void can_render_small_ascii_qrcode()
     {
         string targetCode = """
                                          
@@ -122,36 +120,28 @@ public class AsciiQRCodeRendererTests
         //Create QR code
         var gen = new QRCodeGenerator();
         QRCodeData data = gen.CreateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
-        string asciiCode = new AsciiQRCode(data).GetGraphicSmall(invert: true);
+        string asciiCode = new AsciiQRCode(data).GetGraphicSmall();
         asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
     }
 
     [Fact]
     public void can_render_small_ascii_qrcode_with_custom_eol()
     {
-        string targetCode = """
-            █████████████████████████████
-            █████████████████████████████
-            ████ ▄▄▄▄▄ █  █▄▀█ ▄▄▄▄▄ ████
-            ████ █   █ █ █▄█ █ █   █ ████
-            ████ █▄▄▄█ █▄▄▄▄▄█ █▄▄▄█ ████
-            ████▄▄▄▄▄▄▄█ ▀ ▀ █▄▄▄▄▄▄▄████
-            ████▀▄▄█▄▀▄▄██ ▄▄█ █▄ ▄  ████
-            ████▀▀▄▄█ ▄ ▀ ▄ ██▀█▄▄▄▀▄████
-            █████▄▄██▄▄█ █▄▀█▀▄▀▄▀▄▄█████
-            ████ ▄▄▄▄▄ █▄▀▄▄▀ ▄ ▀▀▄██████
-            ████ █   █ █▄ ▄█▄▄ ▄██ ▀▄████
-            ████ █▄▄▄█ █ ▄ █▄█▀█▄█▀▀ ████
-            ████▄▄▄▄▄▄▄██▄██▄█▄█▄█▄█▄████
-            █████████████████████████████
-            ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
-            """;
+        QRCodeData data = QRCodeGenerator.GenerateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
+        var qrCode = new AsciiQRCode(data);
 
-        //Create QR code
-        var gen = new QRCodeGenerator();
-        QRCodeData data = gen.CreateQrCode("A05", QRCodeGenerator.ECCLevel.Q);
-        string asciiCode = new AsciiQRCode(data).GetGraphicSmall(endOfLine: "\r\n");
-        asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
+        qrCode.GetGraphicSmall(endOfLine: "\r\n").ShouldBe(qrCode.GetGraphicSmall().Replace("\n", "\r\n"));
+    }
+
+    [Fact]
+    public void small_ascii_qrcode_helper_matches_renderer()
+    {
+        const string plainText = "A05";
+        const QRCodeGenerator.ECCLevel eccLevel = QRCodeGenerator.ECCLevel.Q;
+        var qrCode = new AsciiQRCode(QRCodeGenerator.GenerateQrCode(plainText, eccLevel));
+
+        AsciiQRCodeHelper.GetQRCode(plainText, eccLevel).ShouldBe(qrCode.GetGraphicSmall());
+        AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, invert: true).ShouldBe(qrCode.GetGraphicSmall(invert: true));
     }
 
     [Fact]

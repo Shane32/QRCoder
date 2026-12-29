@@ -51,6 +51,9 @@ public class AsciiQRCode : AbstractQRCode
         int sideLength = (QrCodeData.ModuleMatrix.Count - quietZonesModifier) * verticalNumberOfRepeats;
         string[] qrCode = new string[sideLength];
         int lineCapacity = (QrCodeData.ModuleMatrix.Count - quietZonesModifier) * repeatPerModule * darkColorString.Length;
+
+        // The default strings use blocks for black ink and spaces for white paper.
+        // A console with white text on a black background reverses those colors.
         if (darkColorString.Length == whiteSpaceString.Length && lineCapacity < 510)
         {
             Span<char> row = stackalloc char[512].Slice(0, lineCapacity);
@@ -90,7 +93,7 @@ public class AsciiQRCode : AbstractQRCode
     }
 
     /// <summary>
-    /// Returns a strings that contains the resulting QR code as minified textual representation.
+    /// Renders a compact QR code using block characters for dark modules and spaces for light modules.
     /// </summary>
     /// <param name="drawQuietZones">Bool that defines if quiet zones around the QR code shall be drawn</param>
     /// <param name="invert">If set to true, dark and light colors will be inverted</param>
@@ -98,16 +101,6 @@ public class AsciiQRCode : AbstractQRCode
     /// <returns></returns>
     public string GetGraphicSmall(bool drawQuietZones = true, bool invert = false, string endOfLine = "\n")
     {
-        bool BLACK = true, WHITE = false;
-
-        var palette = new
-        {
-            WHITE_ALL = "\u2588",
-            WHITE_BLACK = "\u2580",
-            BLACK_WHITE = "\u2584",
-            BLACK_ALL = " ",
-        };
-
         List<BitArray> moduleData = QrCodeData.ModuleMatrix;
         int sbSize = (moduleData.Count + endOfLine.Length) * (int)Math.Ceiling(moduleData.Count / 2.0) - 1;
         var lineBuilder = new StringBuilder(sbSize);
@@ -118,25 +111,24 @@ public class AsciiQRCode : AbstractQRCode
 
         for (int row = 0; row < sideLength; row += 2)
         {
+            BitArray top = moduleData[row + quietZonesOffset];
+            // Leave the bottom half blank when the last row has no visible partner.
+            BitArray? bottom = row + 1 < sideLength ? moduleData[row + quietZonesOffset + 1] : null;
             for (int col = 0; col < sideLength; col++)
             {
-                bool current = moduleData[row + quietZonesOffset][col + quietZonesOffset] ^ invert;
-                int nextRowId = row + quietZonesOffset + 1;
+                int column = col + quietZonesOffset;
+                bool topDark = top[column] ^ invert;
+                bool bottomDark = bottom is not null && (bottom[column] ^ invert);
 
-                // Set next to whitespace "color"
-                bool next = BLACK;
-                // Fill next with value, if in data range
-                if (nextRowId < QrCodeData.ModuleMatrix.Count)
-                    next = moduleData[nextRowId][col + quietZonesOffset] ^ invert;
-
-                if (current == WHITE && next == WHITE)
-                    lineBuilder.Append(palette.WHITE_ALL);
-                else if (current == WHITE && next == BLACK)
-                    lineBuilder.Append(palette.WHITE_BLACK);
-                else if (current == BLACK && next == WHITE)
-                    lineBuilder.Append(palette.BLACK_WHITE);
-                else
-                    lineBuilder.Append(palette.BLACK_ALL);
+                // With invert disabled, blocks represent black ink and spaces represent white paper.
+                // A console with white text on a black background reverses those colors.
+                lineBuilder.Append((topDark, bottomDark) switch
+                {
+                    (true, true) => '\u2588',
+                    (true, false) => '\u2580',
+                    (false, true) => '\u2584',
+                    (false, false) => ' ',
+                });
             }
             if (row + 2 < sideLength)
                 lineBuilder.Append(endOfLine);
@@ -186,7 +178,7 @@ public static class AsciiQRCodeHelper
     /// <param name="drawQuietZones">Include quiet zones around the QR code.</param>
     /// <param name="invert">Invert dark and light colors.</param>
     /// <returns>Minified ASCII representation of the QR code.</returns>
-    public static string GetQRCode(string plainText, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, string endOfLine = "\n", bool drawQuietZones = true, bool invert = true)
+    public static string GetQRCode(string plainText, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, string endOfLine = "\n", bool drawQuietZones = true, bool invert = false)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
         var qrCode = new AsciiQRCode(qrCodeData);
