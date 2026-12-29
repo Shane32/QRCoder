@@ -598,7 +598,7 @@ public static class SvgQRCodeHelper
     [Obsolete("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create an SvgQRCode and call GetGraphic.")]
     public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true, SizingMode sizingMode = SizingMode.WidthHeightAttribute, SvgLogo? logo = null)
     {
-        QRCodeData qrCodeData = QRCodeGenerator.GenerateLegacyQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
         var qrCode = new SvgQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHex, lightColorHex, drawQuietZones, sizingMode, logo);
     }

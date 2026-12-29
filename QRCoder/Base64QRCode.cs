@@ -128,7 +128,7 @@ public static class Base64QRCodeHelper
     [Obsolete("Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Base64QRCode and call GetGraphic.")]
     public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true)
     {
-        QRCodeData qrCodeData = QRCodeGenerator.GenerateLegacyQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
         var qrCode = new Base64QRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHtmlHex, lightColorHtmlHex, drawQuietZones);
     }
@@ -151,7 +151,7 @@ public static class Base64QRCodeHelper
     [Obsolete("Only PNG format is supported. Use QRCodeGenerator.GenerateQrCode without forceUtf8 or utf8BOM, then create a Base64QRCode and call GetGraphic without imgType.")]
     public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorHtmlHex, string lightColorHtmlHex, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, bool drawQuietZones, ImageType imgType)
     {
-        QRCodeData qrCodeData = QRCodeGenerator.GenerateLegacyQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
         var qrCode = new Base64QRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorHtmlHex, lightColorHtmlHex, drawQuietZones, imgType);
     }

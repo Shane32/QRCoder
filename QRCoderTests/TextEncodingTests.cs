@@ -32,31 +32,21 @@ public class TextEncodingTests
     {
         // Version 1-L can hold 17 bytes without the 12-bit ECI segment.
         string text = "€" + new string('a', 14);
+        byte[] expected = Encoding.UTF8.GetBytes(text);
 
-        QRCodeGenerator.GenerateQrCode(text, ECCLevel.L).Version.ShouldBe(2);
+        QRCodeData automatic = QRCodeGenerator.GenerateQrCode(text, ECCLevel.L, default, default, default);
+        automatic.Version.ShouldBe(2);
+        AssertByteSegment(automatic, expected, 26);
+
         Should.Throw<DataTooLongException>(() => QRCodeGenerator.GenerateQrCode(text, ECCLevel.L, requestedVersion: 1));
+
+        QRCodeData fixedSize = QRCodeGenerator.GenerateQrCode(text, ECCLevel.L, requestedVersion: 3);
+        fixedSize.Version.ShouldBe(3);
+        AssertByteSegment(fixedSize, expected, 26);
 
         QRCodeData unmarked = QRCodeGenerator.GenerateQrCode(text, ECCLevel.L, EciMode.NoEci, requestedVersion: 1);
         unmarked.Version.ShouldBe(1);
-        AssertByteSegment(unmarked, Encoding.UTF8.GetBytes(text));
-    }
-
-    [Fact]
-    public void positional_defaults_use_automatic_sizing()
-    {
-        QRCodeData qr = QRCodeGenerator.GenerateQrCode("€", ECCLevel.M, default, default, default);
-
-        qr.Version.ShouldBe(1);
-        AssertByteSegment(qr, [0xe2, 0x82, 0xac], 26);
-    }
-
-    [Fact]
-    public void requested_version_can_be_set_by_name()
-    {
-        QRCodeData qr = QRCodeGenerator.GenerateQrCode("€", ECCLevel.M, requestedVersion: 3);
-
-        qr.Version.ShouldBe(3);
-        AssertByteSegment(qr, [0xe2, 0x82, 0xac], 26);
+        AssertByteSegment(unmarked, expected);
     }
 
     [Fact]

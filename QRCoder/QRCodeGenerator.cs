@@ -54,7 +54,7 @@ public partial class QRCodeGenerator
     [Obsolete(LEGACY_TEXT_GENERATION_MESSAGE)]
     public QRCodeData CreateQrCode(string plainText, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1)
 #pragma warning restore CA1822 // Mark members as static
-        => GenerateLegacyQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        => GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
 
     /// <summary>
     /// Calculates the QR code data which than can be used in one of the rendering classes to generate a graphical representation.
@@ -129,16 +129,17 @@ public partial class QRCodeGenerator
     /// <returns>Returns the raw QR code data which can be used for rendering.</returns>
     [Obsolete(LEGACY_TEXT_GENERATION_MESSAGE)]
     public static QRCodeData GenerateQrCode(string plainText, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion)
-        => GenerateLegacyQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
-
-    internal static QRCodeData GenerateLegacyQrCode(string plainText, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion)
     {
         if (!forceUtf8 && !utf8BOM)
             return GenerateQrCode(plainText, eccLevel, eciMode, requestedVersion: requestedVersion);
 
         eccLevel = ValidateECCLevel(eccLevel);
+        // Create data segment from plain text
         DataSegment segment = CreateSingleModeSegment(plainText, forceUtf8, utf8BOM, eciMode);
-        return GenerateQrCode(segment, DetermineEccInfo(segment, eccLevel, requestedVersion));
+        // Determine the appropriate version based on segment bit length
+        ECCInfo eccInfo = DetermineEccInfo(segment, eccLevel, requestedVersion);
+        // Use the selected version's data capacity and error correction blocks to build the symbol.
+        return GenerateQrCode(segment, eccInfo);
     }
 
     /// <summary>
