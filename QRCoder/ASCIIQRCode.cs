@@ -158,7 +158,7 @@ public static class AsciiQRCodeHelper
     /// <param name="endOfLine">End of line separator.</param>
     /// <param name="drawQuietZones">Include quiet zones around the QR code.</param>
     /// <returns>ASCII representation of the QR code.</returns>
-    [Obsolete("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the AsciiQRCode constructor, and call GetGraphic with your rendering options.")]
+    [Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]
     public static string GetQRCode(string plainText, int pixelsPerModule, string darkColorString, string whiteSpaceString, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, string endOfLine, bool drawQuietZones)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
@@ -197,7 +197,7 @@ public static class AsciiQRCodeHelper
     /// <param name="drawQuietZones">Include quiet zones around the QR code.</param>
     /// <param name="invert">Invert dark and light colors.</param>
     /// <returns>Minified ASCII representation of the QR code.</returns>
-    [Obsolete("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the AsciiQRCode constructor, and call GetGraphicSmall.")]
+    [Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]
     public static string GetQRCode(string plainText, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, string endOfLine, bool drawQuietZones, bool invert)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);

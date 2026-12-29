@@ -13,8 +13,7 @@ namespace QRCoder.Xaml
     public static class XamlQRCodeHelper
     {
         public static System.Windows.Media.DrawingImage GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool drawQuietZones = true) { }
-        [System.Obsolete(("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the " +
-            "XamlQRCode constructor, and call GetGraphic with your rendering options."))]
+        [System.Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]
         public static System.Windows.Media.DrawingImage GetQRCode(string plainText, int pixelsPerModule, string darkColorHex, string lightColorHex, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion, bool drawQuietZones) { }
     }
 }

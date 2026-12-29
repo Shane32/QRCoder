@@ -299,7 +299,7 @@ public static class PostscriptQRCodeHelper
     /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
     /// <param name="epsFormat">Indicates if the output should be in EPS format.</param>
     /// <returns>Returns the QR code graphic as a PostScript string.</returns>
-    [Obsolete("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the PostscriptQRCode constructor, and call GetGraphic with your rendering options.")]
+    [Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]
     public static string GetQRCode(string plainText, int pointsPerModule, string darkColorHex, string lightColorHex, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, bool drawQuietZones, bool epsFormat)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);

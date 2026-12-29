@@ -316,7 +316,7 @@ public static class ArtQRCodeHelper
     /// <param name="backgroundImageStyle">Style of the background image (if set). Fill=spanning complete graphic; DataAreaOnly=Don't paint background into quietzone</param>
     /// <param name="finderPatternImage">Optional image that should be used instead of the default finder patterns</param>
     /// <returns>QRCode graphic as bitmap</returns>
-    [Obsolete("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the ArtQRCode constructor, and call GetGraphic with your rendering options.")]
+    [Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]
     public static Bitmap GetQRCode(string plainText, int pixelsPerModule, Color darkColor, Color lightColor, Color backgroundColor, ECCLevel eccLevel, bool forceUtf8,
                                    bool utf8BOM, EciMode eciMode, int requestedVersion, Bitmap? backgroundImage, double pixelSizeFactor,
                                    bool drawQuietZones, QuietZoneStyle quietZoneRenderingStyle,

@@ -22,8 +22,7 @@ namespace QRCoder.SystemDrawing
     public static class ArtQRCodeHelper
     {
         public static System.Drawing.Bitmap GetQRCode(string plainText, int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, System.Drawing.Color backgroundColor, QRCoder.QRCodeGenerator.ECCLevel eccLevel, System.Drawing.Bitmap? backgroundImage = null, double pixelSizeFactor = 1, bool drawQuietZones = true, QRCoder.SystemDrawing.ArtQRCode.QuietZoneStyle quietZoneRenderingStyle = 1, QRCoder.SystemDrawing.ArtQRCode.BackgroundImageStyle backgroundImageStyle = 1, System.Drawing.Bitmap? finderPatternImage = null) { }
-        [System.Obsolete(("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the " +
-            "ArtQRCode constructor, and call GetGraphic with your rendering options."))]
+        [System.Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]
         public static System.Drawing.Bitmap GetQRCode(
                     string plainText,
                     int pixelsPerModule,
@@ -55,8 +54,7 @@ namespace QRCoder.SystemDrawing
     public static class BitmapQRCodeHelper
     {
         public static System.Drawing.Bitmap GetQRCode(string plainText, int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, QRCoder.QRCodeGenerator.ECCLevel eccLevel, System.Drawing.Bitmap? icon = null, int iconSizePercent = 15, int iconBorderWidth = 0, bool drawQuietZones = true) { }
-        [System.Obsolete(("Call QRCodeGenerator.GenerateQrCode(plainText, eccLevel), pass the result to the " +
-            "BitmapQRCode constructor, and call GetGraphic with your rendering options."))]
+        [System.Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]
         public static System.Drawing.Bitmap GetQRCode(string plainText, int pixelsPerModule, System.Drawing.Color darkColor, System.Drawing.Color lightColor, QRCoder.QRCodeGenerator.ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, QRCoder.QRCodeGenerator.EciMode eciMode, int requestedVersion, System.Drawing.Bitmap? icon, int iconSizePercent, int iconBorderWidth, bool drawQuietZones) { }
     }
 }
