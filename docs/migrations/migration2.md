@@ -131,8 +131,8 @@ Continue disposing resources you own, such as a `Bitmap` returned by a System.Dr
 
 In v2, both compact APIs default to `invert: false`. Dark modules use full or half blocks, and light modules use spaces. Pass `invert: true` for light text on a dark terminal background.
 
-- **Compact `AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, ...)` overload.** If you omitted `invert` in v1, recompile against v2 to pick up the new default of `false`. The v1 default was `true`, so the default change offsets the reversed glyph mapping and dark modules still use blocks.
-- **`AsciiQRCode.GetGraphicSmall()` instance method.** The default is `false` in both versions. If you omitted `invert` in v1, pass `invert: true` in v2 only if you need the v1 polarity, with blocks for light modules.
+- **Compact `AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, ...)` overload.** If your v1 call omitted `invert`, keep the call as written and recompile against v2. The helper's default changes from `true` to `false`, offsetting the reversed glyph mapping so dark modules still use blocks.
+- **`AsciiQRCode.GetGraphicSmall()` instance method.** If your v1 call omitted `invert`, recompiling against v2 changes its output from blocks for light modules to blocks for dark modules. This method defaults to `false` in both versions. To keep v1's light-module blocks, pass `invert: true`.
 
 If your v1 call passed `invert` explicitly, flip that value to preserve the v1 polarity with either API.
 
