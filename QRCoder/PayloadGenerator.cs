@@ -5,17 +5,20 @@ namespace QRCoder;
 /// </summary>
 public static partial class PayloadGenerator
 {
+    private const string GLOBAL_PHONE_NUMBER_DIGITS = @"\+[().-]*[0-9][0-9().-]*";
+    private const string PHONE_CONTEXT_NAME = @"(?i:phone-context)";
+    private const string PHONE_CONTEXT_DOMAIN_LABEL = @"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?";
+    private const string PHONE_CONTEXT_TOP_LABEL = @"[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?";
+    private const string PHONE_CONTEXT_PARAMETER = ";" + PHONE_CONTEXT_NAME + "=(?:" + GLOBAL_PHONE_NUMBER_DIGITS
+        + "|(?:" + PHONE_CONTEXT_DOMAIN_LABEL + @"\.)*" + PHONE_CONTEXT_TOP_LABEL + @"\.?)";
+
     private static void RequireLocalPhoneContext(string number)
     {
         string subscriber = number.TrimStart();
         if (subscriber.Length != 0 && subscriber[0] == '+')
             return;
 
-        const string globalContext = @"\+[0-9().-]*[0-9][0-9().-]*";
-        const string domainLabel = @"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?";
-        const string topLabel = @"[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?";
-        const string phoneContext = @";(?i:phone-context)=(?:" + globalContext + @"|(?:" + domainLabel + @"\.)*" + topLabel + @"\.?)(?=;|\z)";
-        if (!Regex.IsMatch(number, phoneContext))
+        if (!Regex.IsMatch(number, PHONE_CONTEXT_PARAMETER + @"(?=;|\z)"))
             throw new ArgumentException("Local telephone numbers require a phone-context parameter.", nameof(number));
     }
 

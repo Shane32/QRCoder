@@ -277,9 +277,13 @@ public static partial class PayloadGenerator
             if (subscriber.StartsWith("tel:", StringComparison.OrdinalIgnoreCase))
                 subscriber = subscriber.Substring(4);
 
-            bool global = subscriber.Length != 0 && subscriber[0] == '+';
-            bool hasContext = Regex.IsMatch(subscriber, @";phone-context=(?:\+[0-9().-]+|[a-z0-9.-]+)(?:;|\z)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            if (global != hasContext && Regex.IsMatch(subscriber, @"\A\+?(?=[0-9().-]*[0-9])[0-9().-]+(?:;[a-zA-Z0-9-]+(?:=[a-zA-Z0-9.+()-]+)?)*\z"))
+            const string localNumberDigits = @"[().-]*[0-9A-Fa-f*#][0-9A-Fa-f*#().-]*";
+            const string parameterValue = @"(?:[A-Za-z0-9\[\]/:&+$_.!~*'()-]|%[0-9A-Fa-f]{2})+";
+            const string otherParameterName = "(?!" + PHONE_CONTEXT_NAME + @"(?=[=;]|\z))[A-Za-z0-9-]+";
+            const string otherParameters = "(?:;" + otherParameterName + "(?:=" + parameterValue + ")?)*";
+            const string telephoneSubscriber = @"\A(?:" + GLOBAL_PHONE_NUMBER_DIGITS + otherParameters
+                + "|" + localNumberDigits + otherParameters + PHONE_CONTEXT_PARAMETER + otherParameters + @")\z";
+            if (Regex.IsMatch(subscriber, telephoneSubscriber))
                 return $";VALUE=uri:tel:{subscriber}";
 
             // A display number without enough context is valid as the default TEXT value.

@@ -430,10 +430,18 @@ public class ContactDataTests
     [Theory]
     [InlineData("+1 212 555 0123", ";VALUE=uri:tel:+12125550123")]
     [InlineData("tel:+1-212-555-0123;ext=42", ";VALUE=uri:tel:+1-212-555-0123;ext=42")]
+    [InlineData("+12125550123;isub=12%23", ";VALUE=uri:tel:+12125550123;isub=12%23")]
     [InlineData("555-0123;phone-context=example.com", ";VALUE=uri:tel:555-0123;phone-context=example.com")]
+    [InlineData("*123#;phone-context=example.com", ";VALUE=uri:tel:*123#;phone-context=example.com")]
+    [InlineData("AB;PHONE-CONTEXT=+1-212", ";VALUE=uri:tel:AB;PHONE-CONTEXT=+1-212")]
     [InlineData("555 0123", ":555 0123")]
     [InlineData("555,0123", ":555\\,0123")]
-    public void vcard4_uses_a_tel_uri_only_when_the_number_has_a_global_context(string phone, string expectedValue)
+    [InlineData("+12125550123;isub=12%2", ":+12125550123;isub=12%2")]
+    [InlineData("5550123;phone-context=123", ":5550123;phone-context=123")]
+    [InlineData("5550123;phone-context=+()", ":5550123;phone-context=+()")]
+    [InlineData("+12125550123;phone-context=+", ":+12125550123;phone-context=+")]
+    [InlineData("7042;phone-context=a;phone-context=b", ":7042;phone-context=a;phone-context=b")]
+    public void vcard4_uses_a_tel_uri_for_global_numbers_and_local_numbers_with_context(string phone, string expectedValue)
     {
         var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard4,
             "Jane", "Doe", phone: phone, mobilePhone: phone, workPhone: phone);
