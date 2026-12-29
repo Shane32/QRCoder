@@ -127,20 +127,9 @@ Use regular local variables for `QRCodeGenerator`, `QRCodeData`, and built-in re
 
 Continue disposing resources you own, such as a `Bitmap` returned by a System.Drawing renderer. If a custom subclass owns disposable resources, implement `IDisposable` on that subclass.
 
-### 8. Compact ASCII uses blocks for dark modules
+### 8. Compact ASCII renderer polarity
 
-In v2, both compact APIs default to `invert: false`. Dark modules use full or half blocks, and light modules use spaces.
-
-- **Compact `AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, ...)` overload.** If your v1 call omitted `invert`, keep the call as written and recompile against v2. The helper's default changes from `true` to `false`, offsetting the reversed glyph mapping so dark modules still use blocks.
-- **`AsciiQRCode.GetGraphicSmall()` instance method.** If your v1 call omitted `invert`, recompiling against v2 changes its output from blocks for light modules to blocks for dark modules. This method defaults to `false` in both versions. To keep v1's light-module blocks, pass `invert: true`.
-
-If your v1 call passed `invert` explicitly, flip that value to preserve the v1 polarity with either API.
-
-Blocks take the terminal's foreground color, and spaces show its background. On a terminal with white text on a black background, `invert: true` draws dark QR modules as black spaces and light modules as white blocks.
-
-The unused bottom half of an unpaired final row is always blank in v2, so the final row can differ even if you preserve the polarity.
-
-Full-size `AsciiQRCode.GetGraphic()` and `GetLineByLineGraphic()` can also produce different row counts when you use custom module strings. For example, four-character module strings with `repeatPerModule: 1` now use two rows per module instead of three. Update any layout assumptions or snapshots based on the old row counts.
+The compact ASCII renderer (`AsciiQRCode.GetGraphicSmall()` and the compact `AsciiQRCodeHelper.GetQRCode()` overload) now matches the full-size ASCII renderer's default polarity. Colors may appear reversed after upgrading. Verify the output and flip `invert` if needed.
 
 ### 9. Payment payloads take decimal amounts
 
@@ -187,5 +176,6 @@ If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRC
 
 ### 14. Other renderer output changes
 
+- Full-size `AsciiQRCode.GetGraphic()` and `GetLineByLineGraphic()` can produce different row counts with custom module strings. For example, four-character module strings with `repeatPerModule: 1` now use two rows per module instead of three.
 - `PostscriptQRCode.GetGraphic` now computes its output dimensions from the visible module count when you pass `pointsPerModule` and `drawQuietZones: false`. Use a `Size` overload if your layout requires fixed dimensions.
 - `ArtQRCode` draws custom finder artwork only over the top-left finder pattern for Micro QR codes. Refresh expected images that include the extra patterns from v1.
