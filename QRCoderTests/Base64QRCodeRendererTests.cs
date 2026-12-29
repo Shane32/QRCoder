@@ -6,7 +6,8 @@ public class Base64QRCodeRendererTests
 
     public Base64QRCodeRendererTests()
     {
-        _data = QRCodeGenerator.GenerateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
+        var gen = new QRCodeGenerator();
+        _data = gen.CreateQrCode("This is a quick test! 123#?", QRCodeGenerator.ECCLevel.L);
     }
 
     [Fact]
