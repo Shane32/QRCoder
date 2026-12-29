@@ -112,14 +112,8 @@ public static partial class PayloadGenerator
                     throw new BezahlCodeException("The constructor without an amount may only ne used with authority types 'contact' and 'contact_v2'.");
                 if (authority == AuthorityType.contact && (string.IsNullOrEmpty(account) || string.IsNullOrEmpty(bnc)))
                     throw new BezahlCodeException("When using authority type 'contact' the parameters 'account' and 'bnc' must be set.");
-
-                if (authority != AuthorityType.contact_v2)
-                {
-                    bool oldFilled = (!string.IsNullOrEmpty(account) && !string.IsNullOrEmpty(bnc));
-                    bool newFilled = (!string.IsNullOrEmpty(iban) && !string.IsNullOrEmpty(bic));
-                    if ((!oldFilled && !newFilled) || (oldFilled && newFilled))
-                        throw new BezahlCodeException("When using authority type 'contact_v2' either the parameters 'account' and 'bnc' or the parameters 'iban' and 'bic' must be set. Leave the other parameter pair empty.");
-                }
+                if (authority == AuthorityType.contact && !string.IsNullOrEmpty(iban) && !string.IsNullOrEmpty(bic))
+                    throw new BezahlCodeException("When using authority type 'contact' the parameters 'iban' and 'bic' must be empty.");
             }
             else if (internalMode == 2)
             {
@@ -142,6 +136,14 @@ public static partial class PayloadGenerator
 
             bool oldWayFilled = (!string.IsNullOrEmpty(account) && !string.IsNullOrEmpty(bnc));
             bool newWayFilled = (!string.IsNullOrEmpty(iban) && !string.IsNullOrEmpty(bic));
+
+            if (authority == AuthorityType.contact_v2)
+            {
+                bool onlyLegacy = oldWayFilled && string.IsNullOrEmpty(iban) && string.IsNullOrEmpty(bic);
+                bool onlySepa = newWayFilled && string.IsNullOrEmpty(account) && string.IsNullOrEmpty(bnc);
+                if (!onlyLegacy && !onlySepa)
+                    throw new BezahlCodeException("When using authority type 'contact_v2' either the parameters 'account' and 'bnc' or the parameters 'iban' and 'bic' must be set. Leave the other parameter pair empty.");
+            }
 
             if (name.Length > 70)
                 throw new BezahlCodeException("(Payee-)Name must be shorter than 71 chars.");
