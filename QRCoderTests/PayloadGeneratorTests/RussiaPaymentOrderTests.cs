@@ -1,3 +1,5 @@
+using ZXing.Common;
+using QrDecoder = ZXing.QrCode.Internal.Decoder;
 using TechCode = QRCoder.PayloadGenerator.RussiaPaymentOrder.TechCode;
 
 namespace QRCoderTests.PayloadGeneratorTests;
@@ -82,7 +84,7 @@ public class RussiaPaymentOrderTests
         string name = "ООО «Три кита»";
         string correspAcc = "30101810965770000413";
         var generator = new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc, null, PayloadGenerator.RussiaPaymentOrder.CharacterSets.windows_1251);
-        generator.ToBytes().ShouldMatchApproved("txt");
+        ReadQrBytes(generator).ShouldMatchApproved("txt");
     }
 
     [Fact]
@@ -97,7 +99,7 @@ public class RussiaPaymentOrderTests
         string name = "ООО «Три кита»";
         string correspAcc = "30101810965770000413";
         var generator = new PayloadGenerator.RussiaPaymentOrder(name, account, bankName, bic, correspAcc, null, PayloadGenerator.RussiaPaymentOrder.CharacterSets.koi8_r);
-        generator.ToBytes().ShouldMatchApproved("txt");
+        ReadQrBytes(generator).ShouldMatchApproved("txt");
     }
 
     [Fact]
@@ -151,7 +153,18 @@ public class RussiaPaymentOrderTests
 
         string payload = generator.ToString();
         payload[7].ShouldBe(separator);
-        payload.Split(separator).ShouldContain($"Purpose={encodedPurpose}");
+        payload.Split(separator).ShouldContain($"Purpose={purpose}");
+
+        string encodedPayload = Encoding.GetEncoding("windows-1251").GetString(ReadQrBytes(generator));
+        encodedPayload[7].ShouldBe(separator);
+        encodedPayload.Split(separator).ShouldContain($"Purpose={encodedPurpose}");
+    }
+
+    private static byte[] ReadQrBytes(PayloadGenerator.RussiaPaymentOrder payload)
+    {
+        QRCodeData qr = QRCodeGenerator.GenerateQrCode(payload);
+        DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qr), null);
+        return decoded.ByteSegments.ShouldHaveSingleItem();
     }
 
     [Fact]

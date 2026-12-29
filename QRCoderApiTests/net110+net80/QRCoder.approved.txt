@@ -585,7 +585,6 @@ namespace QRCoder
             public RussiaPaymentOrder(string name, string personalAcc, string bankName, string BIC, string correspAcc, QRCoder.PayloadGenerator.RussiaPaymentOrder.OptionalFields? optionalFields = null, QRCoder.PayloadGenerator.RussiaPaymentOrder.CharacterSets characterSet = 2) { }
             public override QRCoder.QRCodeGenerator.EciMode EciMode { get; }
             public override System.Text.Encoding TextEncoding { get; }
-            public byte[] ToBytes() { }
             public override string ToString() { }
             public enum CharacterSets
             {

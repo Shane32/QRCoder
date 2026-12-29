@@ -99,7 +99,7 @@ using System.Text;
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 ```
 
-Pass the `RussiaPaymentOrder` or `Girocode` payload object directly to `QRCodeGenerator.GenerateQrCode()` to preserve its selected encoding. If your app generates the QR code from raw bytes, use `RussiaPaymentOrder.ToBytes()` for Russian payment orders.
+Pass the `RussiaPaymentOrder` or `Girocode` payload object directly to `QRCodeGenerator.GenerateQrCode()` to preserve its selected encoding. `RussiaPaymentOrder.ToString()` returns the original text before charset substitutions. For raw bytes, replace the removed `ToBytes()` method with `payment.TextEncoding.GetBytes(payment.ToString())`.
 
 Without registration, a Windows-1251 payment order on .NET 6 throws this exception.
 

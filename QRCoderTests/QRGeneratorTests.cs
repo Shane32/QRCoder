@@ -809,17 +809,18 @@ public class QRGeneratorTests
     }
 
     [Theory]
-    [InlineData(RussiaPaymentOrder.CharacterSets.utf_8, "Café")]
-    [InlineData(RussiaPaymentOrder.CharacterSets.windows_1251, "Банк")]
-    [InlineData(RussiaPaymentOrder.CharacterSets.koi8_r, "Банк")]
-    public void russia_payment_order_object_preserves_payment_bytes(RussiaPaymentOrder.CharacterSets characterSet, string name)
+    [InlineData(RussiaPaymentOrder.CharacterSets.utf_8, "utf-8", "Café")]
+    [InlineData(RussiaPaymentOrder.CharacterSets.windows_1251, "windows-1251", "Банк")]
+    [InlineData(RussiaPaymentOrder.CharacterSets.koi8_r, "koi8-r", "Банк")]
+    public void russia_payment_order_object_preserves_payment_bytes(RussiaPaymentOrder.CharacterSets characterSet, string encodingName, string name)
     {
 #if !NETFRAMEWORK
         if (characterSet != RussiaPaymentOrder.CharacterSets.utf_8)
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 #endif
         var payment = new RussiaPaymentOrder(name, "40702810138250123017", "Bank", "044525225", "30101810400000000225", characterSet: characterSet);
-        byte[] expectedBytes = payment.ToBytes();
+        string expectedText = $"ST0001{(int)characterSet}|Name={name}|PersonalAcc=40702810138250123017|BankName=Bank|BIC=044525225|CorrespAcc=30101810400000000225";
+        byte[] expectedBytes = Encoding.GetEncoding(encodingName).GetBytes(expectedText);
         var decoder = new QrDecoder();
 
         QRCodeData defaultQrCode = QRCodeGenerator.GenerateQrCode(payment);
@@ -842,7 +843,7 @@ public class QRGeneratorTests
         qrCode.Version.ShouldBe(payment.Version);
         DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qrCode), null);
         decoded.ECLevel.ShouldBe("H");
-        HelperFunctions.AssertQrByteSegment(decoded, payment.ToBytes());
+        HelperFunctions.AssertQrByteSegment(decoded, Encoding.UTF8.GetBytes(payment.ToString()));
         Should.Throw<ArgumentOutOfRangeException>(() => QRCodeGenerator.GenerateQrCode(payment, ECCLevel.L));
     }
 
