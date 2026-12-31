@@ -94,7 +94,12 @@ public class PostscriptQRCode : AbstractQRCode
     {
         int offset = drawQuietZones ? 0 : 4;
         int drawableModulesCount = QrCodeData.ModuleMatrix.Count - (drawQuietZones ? 0 : offset * 2);
-        double pointsPerModule = (double)Math.Min(viewBox.Width, viewBox.Height) / (double)drawableModulesCount;
+        int edgeSize = Math.Min(viewBox.Width, viewBox.Height);
+        double pointsPerModule = (double)edgeSize / (double)drawableModulesCount;
+
+        // Center the QR code if the viewBox is not square
+        double offsetX = (viewBox.Width - edgeSize) / 2.0;
+        double offsetY = (viewBox.Height - edgeSize) / 2.0;
 
         string header = epsFormat ? EPS_HEADER : PS_HEADER;
         string functions = epsFormat ? EPS_FUNCTIONS : PS_FUNCTIONS;
@@ -107,13 +112,14 @@ public class PostscriptQRCode : AbstractQRCode
         var sb = new StringBuilder(estimatedCapacity);
 
         sb.AppendFormat(CultureInfo.InvariantCulture, header, [
-            CleanSvgVal(viewBox.Width), CleanSvgVal(pointsPerModule)
+            CleanSvgVal(viewBox.Width), CleanSvgVal(viewBox.Height), CleanSvgVal(pointsPerModule)
         ]);
         sb.AppendFormat(CultureInfo.InvariantCulture, functions, [
             CleanSvgVal(darkColor.R /255.0), CleanSvgVal(darkColor.G /255.0), CleanSvgVal(darkColor.B /255.0),
             CleanSvgVal(lightColor.R /255.0), CleanSvgVal(lightColor.G /255.0), CleanSvgVal(lightColor.B /255.0),
             drawableModulesCount,
-            CleanSvgVal(viewBox.Width), CleanSvgVal(pointsPerModule)
+            CleanSvgVal(viewBox.Width), CleanSvgVal(viewBox.Height), CleanSvgVal(pointsPerModule),
+            CleanSvgVal(offsetX), CleanSvgVal(offsetY)
         ]);
 
         for (int xi = offset; xi < offset + drawableModulesCount; xi++)
@@ -147,31 +153,32 @@ public class PostscriptQRCode : AbstractQRCode
         %%Title: QRCode
         %%DocumentData: Clean7Bit
         %%Origin: 0
-        %%DocumentMedia: Default {0} {0} 0 () ()
-        %%BoundingBox: 0 0 {0} {0}
+        %%DocumentMedia: Default {0} {1} 0 () ()
+        %%BoundingBox: 0 0 {0} {1}
         %%LanguageLevel: 2
         %%Pages: 1
         %%Page: 1 1
         %%EndComments
         %%BeginConstants
-        /sz {0} def
-        /sc {1} def
+        /szx {0} def
+        /szy {1} def
+        /sc {2} def
         %%EndConstants
         %%BeginFeature: *PageSize Default
-        << /PageSize [ sz sz ] /ImagingBBox null >> setpagedevice
+        << /PageSize [ szx szy ] /ImagingBBox null >> setpagedevice
         %%EndFeature
 
         """;
 
     // EPS header — omits %%DocumentMedia, %%Pages, %%Page, and setpagedevice, all of which are
     // forbidden or inappropriate in Encapsulated PostScript (Adobe Technical Note #5002).
-    // Constants (sz, sc) and procedure definitions are emitted in EPS_FUNCTIONS below.
+    // Constants (szx, szy, sc) and procedure definitions are emitted in EPS_FUNCTIONS below.
     private const string EPS_HEADER = """
         %!PS-Adobe-3.0 EPSF-3.0
         %%Creator: QRCoder.NET
         %%Title: QRCode
         %%DocumentData: Clean7Bit
-        %%BoundingBox: 0 0 {0} {0}
+        %%BoundingBox: 0 0 {0} {1}
         %%LanguageLevel: 2
         %%EndComments
 
@@ -206,10 +213,11 @@ public class PostscriptQRCode : AbstractQRCode
         %%BeginBody
         0 0 moveto
         gsave
-        sz sz scale
+        szx szy scale
         background
         grestore
         gsave
+        {10} {11} translate
         sc sc scale
         0 {6} 1 sub translate
 
@@ -220,7 +228,7 @@ public class PostscriptQRCode : AbstractQRCode
     // not leak the current point into the surrounding document.
     private const string EPS_FUNCTIONS = """
         %%BeginProlog
-        7 dict begin
+        8 dict begin
         /csquare {{
             newpath
             0 0 moveto
@@ -246,15 +254,17 @@ public class PostscriptQRCode : AbstractQRCode
         }} def
         %%EndProlog
         %%BeginSetup
-        /sz {7} def
-        /sc {8} def
+        /szx {7} def
+        /szy {8} def
+        /sc {9} def
         %%EndSetup
         gsave
         0 0 moveto
-        sz sz scale
+        szx szy scale
         background
         grestore
         gsave
+        {10} {11} translate
         sc sc scale
         0 {6} 1 sub translate
 

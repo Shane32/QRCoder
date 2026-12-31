@@ -6,7 +6,7 @@
 %%LanguageLevel: 2
 %%EndComments
 %%BeginProlog
-7 dict begin
+8 dict begin
 /csquare {
     newpath
     0 0 moveto
@@ -32,15 +32,17 @@
 } def
 %%EndProlog
 %%BeginSetup
-/sz 165 def
+/szx 165 def
+/szy 165 def
 /sc 5 def
 %%EndSetup
 gsave
 0 0 moveto
-sz sz scale
+szx szy scale
 background
 grestore
 gsave
+0 0 translate
 sc sc scale
 0 33 1 sub translate
 b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b b nl

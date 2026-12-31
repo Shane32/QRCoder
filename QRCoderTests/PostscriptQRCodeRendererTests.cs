@@ -60,8 +60,31 @@ public class PostscriptQRCodeRendererTests
         // Version 1 has 21 modules per side, or 29 with quiet zones.
         int size = (drawQuietZones ? 29 : 21) * 5;
         ps.ShouldContain($"%%BoundingBox: 0 0 {size} {size}");
-        ps.ShouldContain($"/sz {size} def");
+        ps.ShouldContain($"/szx {size} def");
+        ps.ShouldContain($"/szy {size} def");
         ps.ShouldContain("/sc 5 def");
+    }
+
+    [Theory]
+    [InlineData(580, 290, 145, 0, false)]
+    [InlineData(290, 580, 0, 145, false)]
+    [InlineData(580, 290, 145, 0, true)]
+    [InlineData(290, 580, 0, 145, true)]
+    public void non_square_viewbox_is_kept_and_qrcode_is_centered(int width, int height, int offsetX, int offsetY, bool epsFormat)
+    {
+        var gen = new QRCodeGenerator();
+        QRCodeData data = gen.CreateQrCode("test", QRCodeGenerator.ECCLevel.L, requestedVersion: 1);
+
+        string ps = new PostscriptQRCode(data).GetGraphic(new Size(width, height), epsFormat: epsFormat);
+
+        // Version 1 has 29 modules per side with quiet zones, so the largest square that fits has 10 points per module.
+        ps.ShouldContain($"%%BoundingBox: 0 0 {width} {height}");
+        ps.ShouldContain($"/szx {width} def");
+        ps.ShouldContain($"/szy {height} def");
+        ps.ShouldContain("/sc 10 def");
+        ps.ShouldContain($"{offsetX} {offsetY} translate");
+        if (!epsFormat)
+            ps.ShouldContain($"%%DocumentMedia: Default {width} {height} 0 () ()");
     }
 
     [Fact]

@@ -10,11 +10,12 @@
 %%Page: 1 1
 %%EndComments
 %%BeginConstants
-/sz 50 def
+/szx 50 def
+/szy 50 def
 /sc 2 def
 %%EndConstants
 %%BeginFeature: *PageSize Default
-<< /PageSize [ sz sz ] /ImagingBBox null >> setpagedevice
+<< /PageSize [ szx szy ] /ImagingBBox null >> setpagedevice
 %%EndFeature
 %%BeginFunctions
 /csquare {
@@ -44,10 +45,11 @@
 %%BeginBody
 0 0 moveto
 gsave
-sz sz scale
+szx szy scale
 background
 grestore
 gsave
+0 0 translate
 sc sc scale
 0 25 1 sub translate
 f f f f f f f b f b f b f b b b f b f f f f f f f nl
