@@ -25,6 +25,20 @@ public static class HelperFunctions
         return matrix;
     }
 
+    internal static void AssertQrByteSegment(DecoderResult decoded, byte[] expectedBytes, int? eciAssignment = null)
+    {
+        // Inspect the corrected QR data, since the decoder can guess an encoding without ECI.
+        var bits = new BitSource(decoded.RawBytes);
+        if (eciAssignment.HasValue)
+        {
+            bits.readBits(4).ShouldBe(7); // ECI mode
+            bits.readBits(8).ShouldBe(eciAssignment.Value);
+        }
+
+        bits.readBits(4).ShouldBe(4); // Byte mode
+        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(expectedBytes);
+    }
+
 #if TEST_XAML
     public static BitmapSource ToBitmapSource(DrawingImage source)
     {

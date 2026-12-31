@@ -323,16 +323,18 @@ public class ContactDataTests
             .ParamName.ShouldBe("website");
     }
 
-    [Fact]
-    public void contactdata_generator_should_generate_vcard4_qr_bytes_in_utf8()
+    [Theory]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard3)]
+    [InlineData(PayloadGenerator.ContactData.ContactOutputType.VCard4)]
+    public void contactdata_generator_should_generate_vcard_qr_bytes_in_utf8(PayloadGenerator.ContactData.ContactOutputType outputType)
     {
-        var generator = new PayloadGenerator.ContactData(PayloadGenerator.ContactData.ContactOutputType.VCard4, "José", "Téllez");
+        var generator = new PayloadGenerator.ContactData(outputType, "José", "Téllez");
 
         QRCodeData qr = QRCodeGenerator.GenerateQrCode(generator);
         ZXing.Common.DecoderResult decoded = new ZXing.QrCode.Internal.Decoder().decode(HelperFunctions.GetQrSymbol(qr), null);
 
         decoded.ShouldNotBeNull();
-        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(Encoding.UTF8.GetBytes(generator.ToString()));
+        HelperFunctions.AssertQrByteSegment(decoded, Encoding.UTF8.GetBytes(generator.ToString()), eciAssignment: 26);
     }
 
     [Fact]

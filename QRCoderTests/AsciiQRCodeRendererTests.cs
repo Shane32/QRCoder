@@ -133,15 +133,20 @@ public class AsciiQRCodeRendererTests
         qrCode.GetGraphicSmall(endOfLine: "\r\n").ShouldBe(qrCode.GetGraphicSmall().Replace("\n", "\r\n"));
     }
 
-    [Fact]
-    public void small_ascii_qrcode_helper_matches_renderer()
+    [Theory]
+    [InlineData("A05")]
+    [InlineData("€")]
+    public void small_ascii_qrcode_helper_matches_renderer(string plainText)
     {
-        const string plainText = "A05";
         const QRCodeGenerator.ECCLevel eccLevel = QRCodeGenerator.ECCLevel.Q;
         var qrCode = new AsciiQRCode(QRCodeGenerator.GenerateQrCode(plainText, eccLevel));
 
-        AsciiQRCodeHelper.GetQRCode(plainText, eccLevel).ShouldBe(qrCode.GetGraphicSmall());
-        AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, invert: true).ShouldBe(qrCode.GetGraphicSmall(invert: true));
+        AsciiQRCodeHelper.GetQRCode(plainText, eccLevel)
+            .ShouldBe(qrCode.GetGraphicSmall(endOfLine: Environment.NewLine));
+        AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, endOfLine: null, invert: true)
+            .ShouldBe(qrCode.GetGraphicSmall(invert: true, endOfLine: Environment.NewLine));
+        AsciiQRCodeHelper.GetQRCode(plainText, eccLevel, endOfLine: "|")
+            .ShouldBe(qrCode.GetGraphicSmall(endOfLine: "|"));
     }
 
     [Fact]
@@ -315,9 +320,13 @@ public class AsciiQRCodeRendererTests
                                                                       
             """;
 
-        //Create QR code                   
-        string asciiCode = AsciiQRCodeHelper.GetQRCode("A", 2, "X", " ", QRCodeGenerator.ECCLevel.Q);
-        asciiCode.ShouldBe(targetCode, StringCompareShould.IgnoreLineEndings);
+        const QRCodeGenerator.ECCLevel eccLevel = QRCodeGenerator.ECCLevel.Q;
+        string expected = targetCode.Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
+
+        AsciiQRCodeHelper.GetQRCode("A", 2, "X", " ", eccLevel).ShouldBe(expected);
+        AsciiQRCodeHelper.GetQRCode("A", 2, "X", " ", eccLevel, endOfLine: null).ShouldBe(expected);
+        AsciiQRCodeHelper.GetQRCode("A", 2, "X", " ", eccLevel, endOfLine: "|")
+            .ShouldBe(expected.Replace(Environment.NewLine, "|"));
     }
 
     [Theory]

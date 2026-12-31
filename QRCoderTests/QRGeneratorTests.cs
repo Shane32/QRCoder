@@ -114,7 +114,6 @@ public class QRGeneratorTests
     [InlineData("abcd56789012345", ECCLevel.L, "kqcKfCCdu1VTjjtsmK4iBav9FTs", 17)] //verified
     [InlineData("abc", ECCLevel.M, "334sxrtY5KkNZRGj1pBgb87/cFc", 15)] //reads fine, but unable to verify repeating pattern
     [InlineData("ééééééé", ECCLevel.M, "NqTHCU965WV99kVDiOqsPKYoXEI", 15)] // Seven Latin-1 bytes fill M3-M.
-    [InlineData("🙂🙂", ECCLevel.M, "IE7Rki8+BixdmF6K0U6oknaPZWE", 17)] // Eight UTF-8 bytes require M4-M.
     [InlineData("ABCDEFGHIJKLMNOPQR", ECCLevel.M, "6wDTTApiAonkc6zZk451niMR06Y", 17)] // M4 with M - 18 chars for M4
     [InlineData("ABCDEFGHIJKLM", ECCLevel.Q, "RptOJSwvxUmQYoQXIPf9c1L4Ayc", 17)] // M4 with Q - 13 chars for M4
     public void validate_micro_qr_code(string input, ECCLevel eccLevel, string expectedHash, int expectedSize)
@@ -634,7 +633,7 @@ public class QRGeneratorTests
     public void can_encode_utf8()
     {
         var gen = new QRCodeGenerator();
-        QRCodeData qrData = gen.CreateQrCode("https://en.wikipedia.org/wiki/🍕", ECCLevel.L, true, false, QRCodeGenerator.EciMode.Utf8);
+        QRCodeData qrData = gen.CreateQrCode("https://en.wikipedia.org/wiki/🍕", ECCLevel.L, QRCodeGenerator.EciMode.Utf8);
         string result = string.Join("", qrData.ModuleMatrix.Select(x => x.ToBitString()).ToArray());
         result.ShouldBe("0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111110101011010011101111111000000001000001001111100001110100000100000000101110101110000011000010111010000000010111010111010111100101011101000000001011101010011010111010101110100000000100000100011010001110010000010000000011111110101010101010101111111000000000000000000101000011100000000000000000111100101011110101011100111010000000001011000101011111010011101010000000001010011101111101001111011101000000000111011011110000010001100000100000000000000010011010101100000000000000000001100110101011011111001101110000000000000011100001010101010110101000000000000111001011100110111111110011000000001110101011001011001000100011000000000000101010100001010111111000000000000010111010101001111100000001110000000000010110100010111111100100010100000000011101111010011101111111101010000000000000000110000001000100010010000000001111111001100011001010101101000000000100000100111111111011000111000000000010111010010100011010111110111000000001011101010110100011100101011000000000101110101100101111100101111010000000010000010111011001111000001101000000001111111011110000100000110101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
     }
@@ -643,7 +642,9 @@ public class QRGeneratorTests
     public void can_encode_utf8_bom()
     {
         var gen = new QRCodeGenerator();
-        QRCodeData qrData = gen.CreateQrCode("https://en.wikipedia.org/wiki/🍕", ECCLevel.L, true, true, QRCodeGenerator.EciMode.Utf8);
+#pragma warning disable CS0618 // The obsolete overload still supports a UTF-8 BOM.
+        QRCodeData qrData = gen.CreateQrCode("https://en.wikipedia.org/wiki/🍕", ECCLevel.L, true, true, QRCodeGenerator.EciMode.Utf8, requestedVersion: -1);
+#pragma warning restore CS0618
         string result = string.Join("", qrData.ModuleMatrix.Select(x => x.ToBitString()).ToArray());
         result.ShouldBe("0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111110010001101010101111111000000001000001011011000110000100000100000000101110100111010101111010111010000000010111010110100100010101011101000000001011101000101111000010101110100000000100000101010000111000010000010000000011111110101010101010101111111000000000000000000001010101110000000000000000111110111110101010100101010100000000000100000110000101000001100101000000000001001001011000011010000111100000000100010001111000001111110111010000000010110111010100011100100101111000000000001010001101101001000010100100000000100001101110011001010000001010000000001011001100011001111111010111000000000010001010101011110010100000100000000100100010000000000010110010000000000010110110010110000101010101100000000001001100100010010100111101101100000000101010110011000111101111100100000000000000000111011110011100011010000000001111111011100110010010101110000000000100000100100110010101000110110000000010111010110010111101111110011000000001011101010100000100010110100000000000101110101001100111110110111100000000010000010111100101111100100001000000001111111011110001110100111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
     }
@@ -818,27 +819,28 @@ public class QRGeneratorTests
     }
 
     [Theory]
-    [InlineData(RussiaPaymentOrder.CharacterSets.utf_8, "Café")]
-    [InlineData(RussiaPaymentOrder.CharacterSets.windows_1251, "Банк")]
-    [InlineData(RussiaPaymentOrder.CharacterSets.koi8_r, "Банк")]
-    public void russia_payment_order_object_preserves_payment_bytes(RussiaPaymentOrder.CharacterSets characterSet, string name)
+    [InlineData(RussiaPaymentOrder.CharacterSets.utf_8, "utf-8", "Café")]
+    [InlineData(RussiaPaymentOrder.CharacterSets.windows_1251, "windows-1251", "Банк")]
+    [InlineData(RussiaPaymentOrder.CharacterSets.koi8_r, "koi8-r", "Банк")]
+    public void russia_payment_order_object_preserves_payment_bytes(RussiaPaymentOrder.CharacterSets characterSet, string encodingName, string name)
     {
 #if !NETFRAMEWORK
         if (characterSet != RussiaPaymentOrder.CharacterSets.utf_8)
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 #endif
         var payment = new RussiaPaymentOrder(name, "40702810138250123017", "Bank", "044525225", "30101810400000000225", characterSet: characterSet);
-        byte[] expectedBytes = payment.ToBytes();
+        string expectedText = $"ST0001{(int)characterSet}|Name={name}|PersonalAcc=40702810138250123017|BankName=Bank|BIC=044525225|CorrespAcc=30101810400000000225";
+        byte[] expectedBytes = Encoding.GetEncoding(encodingName).GetBytes(expectedText);
         var decoder = new QrDecoder();
 
         QRCodeData defaultQrCode = QRCodeGenerator.GenerateQrCode(payment);
         DecoderResult defaultResult = decoder.decode(HelperFunctions.GetQrSymbol(defaultQrCode), null);
-        defaultResult.ByteSegments.ShouldHaveSingleItem().ShouldBe(expectedBytes);
+        HelperFunctions.AssertQrByteSegment(defaultResult, expectedBytes);
         defaultResult.ECLevel.ShouldBe("M");
 
         QRCodeData explicitQrCode = QRCodeGenerator.GenerateQrCode(payment, ECCLevel.Q);
         DecoderResult explicitResult = decoder.decode(HelperFunctions.GetQrSymbol(explicitQrCode), null);
-        explicitResult.ByteSegments.ShouldHaveSingleItem().ShouldBe(expectedBytes);
+        HelperFunctions.AssertQrByteSegment(explicitResult, expectedBytes);
         explicitResult.ECLevel.ShouldBe("Q");
     }
 
@@ -851,7 +853,7 @@ public class QRGeneratorTests
         qrCode.Version.ShouldBe(payment.Version);
         DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qrCode), null);
         decoded.ECLevel.ShouldBe("H");
-        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(payment.ToBytes());
+        HelperFunctions.AssertQrByteSegment(decoded, Encoding.UTF8.GetBytes(payment.ToString()));
         Should.Throw<ArgumentOutOfRangeException>(() => QRCodeGenerator.GenerateQrCode(payment, ECCLevel.L));
     }
 
@@ -1024,6 +1026,32 @@ public class QRGeneratorTests
         ArgumentNullException ex = Should.Throw<ArgumentNullException>(() =>
             QRCodeGenerator.GenerateMicroQrCode(null!, ECCLevel.L));
         ex.ParamName.ShouldBe("plainText");
+    }
+
+    [Theory]
+    [InlineData("€")]
+    [InlineData("🙂")]
+    public void micro_qr_throws_for_text_outside_latin1(string input)
+    {
+        ArgumentException ex = Should.Throw<ArgumentException>(() =>
+            QRCodeGenerator.GenerateMicroQrCode(input, ECCLevel.M));
+        ex.ParamName.ShouldBe("plainText");
+    }
+
+    [Fact]
+    public void qr_throws_on_null_payload()
+    {
+        ArgumentNullException ex = Should.Throw<ArgumentNullException>(() =>
+            QRCodeGenerator.GenerateQrCode(payload: null!, eccLevel: ECCLevel.L));
+        ex.ParamName.ShouldBe("payload");
+    }
+
+    [Fact]
+    public void qr_throws_on_null_binary_data()
+    {
+        ArgumentNullException ex = Should.Throw<ArgumentNullException>(() =>
+            QRCodeGenerator.GenerateQrCode(binaryData: null!, eccLevel: ECCLevel.L));
+        ex.ParamName.ShouldBe("binaryData");
     }
 
     [Fact]

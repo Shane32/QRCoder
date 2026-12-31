@@ -112,21 +112,6 @@ public static partial class PayloadGenerator
     }
 
     /// <summary>
-    /// Converts a string to a specified encoding.
-    /// </summary>
-    /// <param name="message">The string to convert.</param>
-    /// <param name="encoding">The encoding to use.</param>
-    /// <returns>The converted string.</returns>
-    private static string ConvertStringToEncoding(string message, string encoding)
-    {
-        var iso = Encoding.GetEncoding(encoding);
-        Encoding utf8 = Encoding.UTF8;
-        byte[] utfBytes = utf8.GetBytes(message);
-        byte[] isoBytes = Encoding.Convert(utf8, iso, utfBytes);
-        return iso.GetString(isoBytes);
-    }
-
-    /// <summary>
     /// Escapes forbidden characters in a string.
     /// </summary>
     /// <param name="inp">The input string.</param>

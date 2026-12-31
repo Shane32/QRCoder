@@ -368,9 +368,27 @@ public static class PngByteQRCodeHelper
     /// <param name="requestedVersion">Sets the fixed QR code target version.</param>
     /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
     /// <returns>Returns the QR code graphic as a PNG byte array.</returns>
-    public static byte[] GetQRCode(string plainText, int pixelsPerModule, byte[] darkColorRgba, byte[] lightColorRgba, ECCLevel eccLevel, bool forceUtf8 = false, bool utf8BOM = false, EciMode eciMode = EciMode.Default, int requestedVersion = -1, bool drawQuietZones = true)
+    [Obsolete("Use the GetQRCode overload without the UTF-8 options or requestedVersion.")]
+    public static byte[] GetQRCode(string plainText, int pixelsPerModule, byte[] darkColorRgba, byte[] lightColorRgba, ECCLevel eccLevel, bool forceUtf8, bool utf8BOM, EciMode eciMode, int requestedVersion, bool drawQuietZones)
     {
         QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel, forceUtf8, utf8BOM, eciMode, requestedVersion);
+        var qrCode = new PngByteQRCode(qrCodeData);
+        return qrCode.GetGraphic(pixelsPerModule, darkColorRgba, lightColorRgba, drawQuietZones);
+    }
+
+    /// <summary>
+    /// Creates a PNG byte array QR code with a single function call.
+    /// </summary>
+    /// <param name="plainText">The text or payload to be encoded inside the QR code.</param>
+    /// <param name="pixelsPerModule">The number of pixels each dark/light module of the QR code will occupy in the final QR code image.</param>
+    /// <param name="darkColorRgba">The color of the dark modules as an RGBA byte array.</param>
+    /// <param name="lightColorRgba">The color of the light modules as an RGBA byte array.</param>
+    /// <param name="eccLevel">The level of error correction data.</param>
+    /// <param name="drawQuietZones">Indicates if quiet zones around the QR code should be drawn.</param>
+    /// <returns>Returns the QR code graphic as a PNG byte array.</returns>
+    public static byte[] GetQRCode(string plainText, int pixelsPerModule, byte[] darkColorRgba, byte[] lightColorRgba, ECCLevel eccLevel, bool drawQuietZones = true)
+    {
+        QRCodeData qrCodeData = QRCodeGenerator.GenerateQrCode(plainText, eccLevel);
         var qrCode = new PngByteQRCode(qrCodeData);
         return qrCode.GetGraphic(pixelsPerModule, darkColorRgba, lightColorRgba, drawQuietZones);
     }

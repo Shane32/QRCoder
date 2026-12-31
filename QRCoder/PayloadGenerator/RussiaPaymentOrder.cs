@@ -26,6 +26,18 @@ public static partial class PayloadGenerator
         private readonly OptionalFields _oFields = new OptionalFields();
         private string _separator = "|";
 
+        /// <summary>
+        /// Gets the character encoding declared by the payment order.
+        /// </summary>
+        public override Encoding TextEncoding => Encoding.GetEncoding(EncodingName);
+
+        /// <summary>
+        /// Gets the ECI mode. The payment order declares its character set in the payload.
+        /// </summary>
+        public override QRCodeGenerator.EciMode EciMode => QRCodeGenerator.EciMode.NoEci;
+
+        private string EncodingName => _characterSet.ToString().Replace("_", "-");
+
         private RussiaPaymentOrder()
         {
         }
@@ -57,30 +69,12 @@ public static partial class PayloadGenerator
         /// <summary>
         /// Returns the payload as a string.
         /// </summary>
-        /// <remarks>To create the QR code, pass this payload object or the result of <see cref="ToBytes"/> to the QR code generator.</remarks>
+        /// <remarks>Pass this payload object to the QR code generator to apply its declared character encoding.</remarks>
         /// <returns>The payload as a string.</returns>
         public override string ToString()
         {
-            string cp = _characterSet.ToString().Replace("_", "-");
-            byte[] bytes = ToBytes();
-
-            return Encoding.GetEncoding(cp).GetString(bytes, 0, bytes.Length);
-        }
-
-        /// <summary>
-        /// Returns the payload as a byte array.
-        /// </summary>
-        /// <remarks>Pass these bytes to the byte-array QR code generator overload to preserve the selected character set.</remarks>
-        /// <returns>The payload as a byte array.</returns>
-
-        public byte[] ToBytes()
-        {
-            //Setup byte encoder
-            //Encode return string as byte[] with correct CharacterSet
-            string cp = _characterSet.ToString().Replace("_", "-");
-
-            //Calculate the seperator
-            _separator = DetermineSeparator(Encoding.GetEncoding(cp));
+            var encoding = Encoding.GetEncoding(EncodingName);
+            _separator = DetermineSeparator(encoding);
 
             //Create the payload string
             var retBuilder = new StringBuilder($"ST0001{(int)_characterSet}");
@@ -94,7 +88,7 @@ public static partial class PayloadGenerator
             // GOST R 56042-2014 §5.2.3 limits mandatory data to 300 characters after the service block.
             const int serviceBlockLength = 8;
             bool isUtf8 = _characterSet == CharacterSets.utf_8;
-            int mandatoryLength = (isUtf8 ? CountCharacters(ret) : Encoding.GetEncoding(cp).GetByteCount(ret)) - serviceBlockLength;
+            int mandatoryLength = (isUtf8 ? CountCharacters(ret) : encoding.GetByteCount(ret)) - serviceBlockLength;
             if (mandatoryLength > 300)
             {
                 string unit = isUtf8 ? "characters" : "bytes";
@@ -107,7 +101,7 @@ public static partial class PayloadGenerator
             if (optionalFieldsList.Count > 0)
                 ret += $"{_separator}{string.Join(_separator, optionalFieldsList.ToArray())}";
 
-            return Encoding.Convert(Encoding.UTF8, Encoding.GetEncoding(cp), Encoding.UTF8.GetBytes(ret));
+            return ret;
         }
 
 

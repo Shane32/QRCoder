@@ -83,6 +83,7 @@ public class GirocodeTests
     [Theory]
     [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.UTF_8, "utf-8", "1", "Café")]
     [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_1, "iso-8859-1", "2", "Café")]
+    [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_1, "iso-8859-1", "2", "Payee 漢")]
     [InlineData(PayloadGenerator.Girocode.GirocodeEncoding.ISO_8859_2, "iso-8859-2", "3", "Łódź")]
     public void girocode_qr_bytes_should_match_declared_character_set(
         PayloadGenerator.Girocode.GirocodeEncoding encoding, string encodingName, string characterSet, string name)
@@ -94,12 +95,13 @@ public class GirocodeTests
         const string iban = "DE33100205000001194700";
         const string bic = "BFSWDE33BER";
         var payment = new PayloadGenerator.Girocode(iban, bic, name, 10m, encoding: encoding);
-        byte[] expected = Encoding.GetEncoding(encodingName).GetBytes($"BCD\n001\n{characterSet}\nSCT\n{bic}\n{name}\n{iban}\nEUR10.00");
+        string expected = $"BCD\n001\n{characterSet}\nSCT\n{bic}\n{name}\n{iban}\nEUR10.00";
+        payment.ToString().ShouldBe(expected);
 
         QRCodeData qrCode = GenerateQrCode(payment);
         DecoderResult decoded = new QrDecoder().decode(HelperFunctions.GetQrSymbol(qrCode), null);
 
-        decoded.ByteSegments.ShouldHaveSingleItem().ShouldBe(expected);
+        HelperFunctions.AssertQrByteSegment(decoded, Encoding.GetEncoding(encodingName).GetBytes(expected));
         decoded.ECLevel.ShouldBe("M");
     }
 
@@ -417,7 +419,7 @@ public class GirocodeTests
         var payload = new PayloadGenerator.Girocode(iban, bic, name, amount);
 
         payload.EccLevel.ShouldBe<ECCLevel>(ECCLevel.M);
-        payload.EciMode.ShouldBe<EciMode>(EciMode.Default);
+        payload.EciMode.ShouldBe<EciMode>(EciMode.NoEci);
         payload.Version.ShouldBe(-1);
     }
 

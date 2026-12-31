@@ -10,11 +10,11 @@ public partial class QRCodeGenerator
     private sealed class ByteDataSegment : DataSegment
     {
         private readonly Encoding _encoding;
-        private readonly EciMode _eciMode;
+        private readonly EciMode? _eciMode;
         private readonly bool _includeUtf8BOM;
         private readonly int _byteCount;
 
-        public override int CharacterCount => _byteCount + (_includeUtf8BOM ? 3 : 0);
+        public override int CharacterCount => checked(_byteCount + (_includeUtf8BOM ? 3 : 0));
 
         /// <summary>
         /// Gets the encoding mode (always Byte)
@@ -25,15 +25,19 @@ public partial class QRCodeGenerator
         /// Initializes a new instance of the ByteDataSegment class.
         /// </summary>
         /// <param name="text">The text to encode</param>
-        /// <param name="forceUtf8">Whether to force UTF-8 encoding</param>
-        /// <param name="utf8BOM">Whether to include UTF-8 BOM</param>
-        /// <param name="eciMode">The ECI mode to use</param>
-        public ByteDataSegment(string text, bool forceUtf8, bool utf8BOM, EciMode eciMode)
+        /// <param name="encoding">The byte encoding to use.</param>
+        /// <param name="eciMode">The ECI assignment to write, or <see langword="null"/> to omit the marker.</param>
+        /// <param name="includeUtf8BOM">Whether to include a UTF-8 BOM for legacy callers.</param>
+        public ByteDataSegment(string text, Encoding encoding, EciMode? eciMode, bool includeUtf8BOM = false)
             : base(text)
         {
+            if (eciMode is not (null or EciMode.Iso8859_1 or EciMode.Iso8859_2 or EciMode.Utf8))
+                throw new ArgumentOutOfRangeException(nameof(eciMode), eciMode, "Unsupported ECI mode.");
+
+            _encoding = encoding;
             _eciMode = eciMode;
-            _encoding = GetTargetEncoding(text, eciMode, utf8BOM, forceUtf8, out _includeUtf8BOM);
-            _byteCount = _encoding.GetByteCount(text);
+            _includeUtf8BOM = includeUtf8BOM;
+            _byteCount = encoding.GetByteCount(text);
         }
 
         /// <summary>
@@ -43,8 +47,8 @@ public partial class QRCodeGenerator
         /// <returns>The total number of bits required for this segment</returns>
         public override int GetBitLength(int version)
         {
-            int eciBits = _eciMode == EciMode.Default ? 0 : 12;
-            return eciBits + GetSegmentHeaderLength(version, EncodingMode.Byte) + CharacterCount * 8;
+            int eciBits = _eciMode.HasValue ? 12 : 0;
+            return checked(eciBits + GetSegmentHeaderLength(version, EncodingMode.Byte) + CharacterCount * 8);
         }
 
         /// <summary>
@@ -58,10 +62,10 @@ public partial class QRCodeGenerator
             int index = 0;
 
             // write eci mode if present
-            if (_eciMode != EciMode.Default)
+            if (_eciMode is EciMode eciAssignment)
             {
                 index = dataBuffer.WriteBits(index, (int)EncodingMode.ECI, 4);
-                dataBuffer.WriteByte(index, (byte)_eciMode);
+                dataBuffer.WriteByte(index, (byte)eciAssignment);
                 index += 8;
             }
 
@@ -77,76 +81,41 @@ public partial class QRCodeGenerator
                 : rented = ArrayPool<byte>.Shared.Rent(_byteCount)
             ).Slice(0, _byteCount);
 
-            _encoding.GetBytes(Text, bytes);
-            index = CopyToDataBuffer(bytes, dataBuffer, index);
-
-            if (rented != null)
-                ArrayPool<byte>.Shared.Return(rented);
-
-            return index;
+            try
+            {
+                _encoding.GetBytes(Text, bytes);
+                return CopyToDataBuffer(bytes, dataBuffer, index);
+            }
+            finally
+            {
+                if (rented != null)
+                    ArrayPool<byte>.Shared.Return(rented);
+            }
 #else
             return CopyToDataBuffer(_encoding.GetBytes(Text), dataBuffer, index);
 #endif
         }
     }
 
+    private const int ISO_8859_1_CODE_PAGE = 28591;
+    private const int ISO_8859_2_CODE_PAGE = 28592;
+    private const int UTF8_CODE_PAGE = 65001;
+
     private static readonly Encoding _iso8859_1 =
 #if NET5_0_OR_GREATER
         Encoding.Latin1;
 #else
-        Encoding.GetEncoding(28591); // ISO-8859-1
+        Encoding.GetEncoding(ISO_8859_1_CODE_PAGE);
 #endif
     private static Encoding? _iso8859_2;
 
-    /// <summary>
-    /// Determines the target encoding for the given text and encoding parameters.
-    /// </summary>
-    /// <param name="plainText">The text to be encoded.</param>
-    /// <param name="eciMode">The ECI mode that specifies the character encoding to use.</param>
-    /// <param name="utf8BOM">Specifies whether to include a Byte Order Mark (BOM) for UTF-8 encoding.</param>
-    /// <param name="forceUtf8">Forces UTF-8 encoding regardless of the text content's compatibility with ISO-8859-1.</param>
-    /// <param name="includeUtf8BOM">Output parameter indicating whether the UTF-8 BOM should be included.</param>
-    /// <returns>The encoding to use for the text.</returns>
-    private static Encoding GetTargetEncoding(string plainText, EciMode eciMode, bool utf8BOM, bool forceUtf8, out bool includeUtf8BOM)
-    {
-        Encoding targetEncoding;
-
-        // Check if the text is valid ISO-8859-1 and UTF-8 is not forced, then encode using ISO-8859-1.
-        if (eciMode == EciMode.Default && !forceUtf8 && IsValidISO(plainText))
+    private static Encoding GetEciEncoding(EciMode eciMode)
+        => eciMode switch
         {
-            targetEncoding = _iso8859_1;
-            includeUtf8BOM = false;
-        }
-        else
-        {
-            // Determine the encoding based on the specified ECI mode.
-            switch (eciMode)
-            {
-                case EciMode.Iso8859_1:
-                    // Convert text to ISO-8859-1 and encode.
-                    targetEncoding = _iso8859_1;
-                    includeUtf8BOM = false;
-                    break;
-                case EciMode.Iso8859_2:
-                    // Note: ISO-8859-2 is not natively supported on .NET Core
-                    //
-                    // Users must install the System.Text.Encoding.CodePages package and call Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)
-                    // before using this encoding mode.
-                    _iso8859_2 ??= Encoding.GetEncoding(28592); // ISO-8859-2
-                    // Convert text to ISO-8859-2 and encode.
-                    targetEncoding = _iso8859_2;
-                    includeUtf8BOM = false;
-                    break;
-                case EciMode.Default:
-                case EciMode.Utf8:
-                default:
-                    // Handle UTF-8 encoding, optionally adding a BOM if specified.
-                    targetEncoding = Encoding.UTF8;
-                    includeUtf8BOM = utf8BOM;
-                    break;
-            }
-        }
-
-        return targetEncoding;
-    }
+            EciMode.Iso8859_1 => _iso8859_1,
+            // On .NET Core this code page requires a registered CodePagesEncodingProvider.
+            EciMode.Iso8859_2 => _iso8859_2 ??= Encoding.GetEncoding(ISO_8859_2_CODE_PAGE),
+            EciMode.Utf8 => Encoding.UTF8,
+            _ => throw new ArgumentOutOfRangeException(nameof(eciMode), eciMode, "Unsupported ECI mode."),
+        };
 }

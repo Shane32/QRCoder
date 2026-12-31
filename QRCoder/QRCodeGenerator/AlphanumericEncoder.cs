@@ -39,7 +39,7 @@ public partial class QRCodeGenerator
         /// <returns>The number of bits required to encode the text.</returns>
         public static int GetBitLength(int textLength)
         {
-            return (textLength / 2) * 11 + (textLength & 1) * 6;
+            return checked((textLength / 2) * 11 + (textLength & 1) * 6);
         }
 
         /// <summary>

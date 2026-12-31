@@ -11,8 +11,13 @@ public partial class QRCodeGenerator
     public enum EciMode
     {
         /// <summary>
-        /// Default encoding mode (typically ISO-8859-1). Used when no ECI mode is explicitly specified.
-        /// This mode is assumed in basic QR codes where no extended character sets are needed.
+        /// Suppresses the ECI header. The byte encoding can still be selected explicitly.
+        /// </summary>
+        NoEci = -1,
+
+        /// <summary>
+        /// Uses ISO-8859-1 without an ECI header when the text fits, or UTF-8 with ECI assignment 26 otherwise.
+        /// When a byte encoding is supplied explicitly, ISO-8859-1 stays implicit and other supported encodings use their ECI assignment.
         /// </summary>
         Default = 0,
 

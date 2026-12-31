@@ -32,7 +32,7 @@ Install the [QRCoder.SystemDrawing](https://www.nuget.org/packages/QRCoder.Syste
 
 ### 3. Base64QRCode only supports PNG format
 
-For PNG output, remove the `imgType` argument from calls to `Base64QRCode.GetGraphic` and `Base64QRCodeHelper.GetQRCode`. The legacy overloads and `Base64QRCode.ImageType` are obsolete. Requesting a format other than PNG through a legacy overload throws `NotSupportedException`.
+For PNG output, create `Base64QRCode` from `QRCodeData` and call `GetGraphic` without an `imgType` argument. The legacy image-type overloads and `Base64QRCode.ImageType` are obsolete. Requesting a format other than PNG through a legacy overload throws `NotSupportedException`.
 
 If you passed a `Bitmap` icon to `Base64QRCode.GetGraphic`, render it with `BitmapQRCode.GetGraphic` and save the result as PNG before converting it to base64. Pass `iconBorderWidth: 6` if you relied on the v1 Base64 renderer's default icon border.
 
@@ -99,7 +99,7 @@ using System.Text;
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 ```
 
-Pass the `RussiaPaymentOrder` or `Girocode` payload object directly to `QRCodeGenerator.GenerateQrCode()` to preserve its selected encoding. If your app generates the QR code from raw bytes, use `RussiaPaymentOrder.ToBytes()` for Russian payment orders.
+Pass the `RussiaPaymentOrder` or `Girocode` payload object directly to `QRCodeGenerator.GenerateQrCode()` to preserve its selected encoding. `RussiaPaymentOrder.ToString()` returns the original text before charset substitutions. For raw bytes, replace the removed `ToBytes()` method with `payment.TextEncoding.GetBytes(payment.ToString())`.
 
 Without registration, a Windows-1251 payment order on .NET 6 throws this exception.
 
@@ -171,7 +171,7 @@ If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRC
 
 - **Swiss QR bills.** Use `SwissQrCode.Contact.WithStructuredAddress` for creditor and debtor addresses. `SwissQrCode` rejects combined addresses and checks the IBAN length and type as well as the payment reference format and checksum.
 - **Girocode and Slovenian UPN QR.** Remove embedded line breaks from individual fields. `Girocode` requires a beneficiary name and limits the encoded payload to 331 bytes. For Girocode version `002`, supply the beneficiary bank's BIC if the IBAN country code is outside the European Economic Area (EEA), such as `CH` for Switzerland. Version `001` requires a BIC for every beneficiary. `SlovenianUpnQr` requires a purpose code of four ASCII letters.
-- **Calendar events.** Supply timed `CalendarEvent` start and end values that are both UTC or both floating. The end must be on or after the start. Both formats now use CRLF and declare all-day dates with `VALUE=DATE`. The complete iCalendar format folds long lines and uses UTF-8 when you pass the payload to `QRCodeGenerator.GenerateQrCode()`.
+- **Calendar events.** Supply timed `CalendarEvent` start and end values that are both UTC or both floating. The end must be on or after the start. Both formats now use CRLF and declare all-day dates with `VALUE=DATE`. The complete iCalendar format folds long lines.
 - **Phone calls and standard SMS.** Pass full international numbers with a leading `+` and country calling code, such as `+12125550123`. For a local number, include a valid `phone-context`, such as `7042;phone-context=example.com`. `PhoneNumber` and `SMS` with the default `SMSEncoding.SMS` throw `ArgumentException` if a local number lacks a valid context. Standard SMS checks each recipient in a comma-separated list.
 - **vCard 4.0 phone fields.** `ContactData` writes full international numbers and local numbers with a valid `phone-context` as `tel:` URIs with spaces removed. It writes display numbers such as `555 0123` as escaped text. Update any code that expects all home, mobile, or work numbers to use `VALUE=uri`.
 - **Bitcoin testnet SegWit.** `BitcoinAddress` now puts `tb1…` addresses in the `tb` query parameter, as in `bitcoin:?tb=tb1…`. Update testnet URI parsers and expected payload strings to read the address from `tb`. Testnet wallets need support for this parameter to open these links. [BIP 321](https://bips.dev/321/#uris)
@@ -183,3 +183,39 @@ If your code uses `QRCoder.Extensions.CustomExtensions.GetStringValue()` or `QRC
 - Full-size `AsciiQRCode.GetGraphic()` and `GetLineByLineGraphic()` can produce different row counts with custom module strings. For example, four-character module strings with `repeatPerModule: 1` now use two rows per module instead of three.
 - `PostscriptQRCode.GetGraphic` now computes its output dimensions from the visible module count when you pass `pointsPerModule` and `drawQuietZones: false`. Use a `Size` overload if your layout requires fixed dimensions.
 - `ArtQRCode` draws custom finder artwork only over the top-left finder pattern for Micro QR codes. Refresh expected images that include the extra patterns from v1.
+
+### 15. Standard QR codes identify UTF-8 text with ECI
+
+`generator.CreateQrCode(text, eccLevel)` and `QRCodeGenerator.GenerateQrCode(text, eccLevel)` use compact numeric, alphanumeric, and Latin-1 encoding where possible. If the text cannot be represented in Latin-1, the generator encodes it in UTF-8 and writes ECI 26. The 12-bit ECI header can increase the minimum symbol version. `GenerateMicroQrCode` rejects text outside Latin-1 because Micro QR has no ECI support.
+
+The generator overloads with `forceUtf8` and `utf8BOM` are obsolete. The current `CreateQrCode` and `GenerateQrCode` text overloads accept optional encoding, ECI, and version settings. Omit `requestedVersion` or pass `null` for automatic sizing. Passing `textEncoding` or an explicit ECI assignment forces byte mode, which can require a larger version even for numeric or alphanumeric text.
+
+To request UTF-8 with its QR marker, pass `EciMode.Utf8`. To preserve the unmarked UTF-8 output of `forceUtf8: true` with default ECI, pass `Encoding.UTF8` with `EciMode.NoEci`.
+
+```csharp
+using System.Text;
+using QRCoder;
+
+var marked = QRCodeGenerator.GenerateQrCode("Café", QRCodeGenerator.ECCLevel.M,
+    eciMode: QRCodeGenerator.EciMode.Utf8);
+var unmarked = QRCodeGenerator.GenerateQrCode("Café", QRCodeGenerator.ECCLevel.M,
+    eciMode: QRCodeGenerator.EciMode.NoEci, textEncoding: Encoding.UTF8);
+```
+
+The current overload writes no byte-order mark. If you still need `forceUtf8` or `utf8BOM`, supply all six arguments to either obsolete generator overload, including `eciMode` and `requestedVersion`.
+
+Pass payload objects directly to `GenerateQrCode`. vCard 3.0 and 4.0 use UTF-8 with ECI 26, as do both `CalendarEvent` formats. Custom payloads can override `TextEncoding` to choose the byte encoding and `EciMode` to choose or suppress the marker. `Girocode` and `RussiaPaymentOrder` use their declared encodings with no ECI because their payloads identify the encoding. `Girocode.ToString()` returns the original text and enforces the 331-byte encoded size limit. The QR generator applies any character substitutions required by the declared encoding.
+
+### 16. Renderer helpers with legacy encoding options
+
+Use the `GetQRCode` helper overloads for automatic text encoding and version selection. The obsolete overloads that take `forceUtf8`, `utf8BOM`, and `eciMode` now require every argument, including `requestedVersion`.
+
+To select an encoding, ECI mode, or QR version, pass the settings to `QRCodeGenerator.GenerateQrCode`, pass the returned data to the renderer constructor, and call `GetGraphic` or `GetGraphicSmall` for compact ASCII output.
+
+```csharp
+using QRCoder;
+
+var data = QRCodeGenerator.GenerateQrCode("Hello World", QRCodeGenerator.ECCLevel.M,
+    eciMode: QRCodeGenerator.EciMode.Utf8);
+byte[] png = new PngByteQRCode(data).GetGraphic(20);
+```
