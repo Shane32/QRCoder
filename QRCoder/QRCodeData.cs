@@ -154,6 +154,80 @@ public class QRCodeData
         WriteRawData(output, compressMode);
     }
 
+    /// <summary>
+    /// Writes the raw data of the QR code to a stream with the specified compression mode.
+    /// </summary>
+    /// <param name="stream">The stream to which the raw data will be written. The stream is left open.</param>
+    /// <param name="compressMode">The compression mode used for the raw data.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="stream"/> is null.</exception>
+    public void SaveRawData(Stream stream, Compression compressMode)
+    {
+        if (stream == null)
+            throw new ArgumentNullException(nameof(stream));
+
+        WriteRawData(stream, compressMode);
+    }
+
+    /// <summary>
+    /// Creates a new instance of the <see cref="QRCodeData"/> class with raw data read from a stream.
+    /// </summary>
+    /// <param name="stream">The stream containing the raw data. It is read from its current position to its end, and is left open.</param>
+    /// <param name="compressMode">The compression mode used for the raw data.</param>
+    /// <returns>Returns the QR code data read from the stream.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="stream"/> is null.</exception>
+    /// <exception cref="InvalidDataException">The stream does not contain valid raw data.</exception>
+    public static QRCodeData LoadRawData(Stream stream, Compression compressMode)
+    {
+        if (stream == null)
+            throw new ArgumentNullException(nameof(stream));
+
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return new QRCodeData(buffer.ToArray(), compressMode);
+    }
+
+    /// <summary>
+    /// Asynchronously writes the raw data of the QR code to a stream with the specified compression mode.
+    /// </summary>
+    /// <param name="stream">The stream to which the raw data will be written. The stream is left open.</param>
+    /// <param name="compressMode">The compression mode used for the raw data.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>Returns a task that represents the asynchronous write operation.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="stream"/> is null.</exception>
+    public async Task SaveRawDataAsync(Stream stream, Compression compressMode, CancellationToken cancellationToken = default)
+    {
+        if (stream == null)
+            throw new ArgumentNullException(nameof(stream));
+
+        // The compression streams may write synchronously when disposed, so compress in memory first
+        byte[] rawData = GetRawData(compressMode);
+#if !NETSTANDARD2_0
+        await stream.WriteAsync(rawData, cancellationToken).ConfigureAwait(false);
+#else
+        await stream.WriteAsync(rawData, 0, rawData.Length, cancellationToken).ConfigureAwait(false);
+#endif
+    }
+
+    /// <summary>
+    /// Asynchronously creates a new instance of the <see cref="QRCodeData"/> class with raw data read from a stream.
+    /// </summary>
+    /// <param name="stream">The stream containing the raw data. It is read from its current position to its end, and is left open.</param>
+    /// <param name="compressMode">The compression mode used for the raw data.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>Returns a task whose result is the QR code data read from the stream.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="stream"/> is null.</exception>
+    /// <exception cref="InvalidDataException">The stream does not contain valid raw data.</exception>
+    public static async Task<QRCodeData> LoadRawDataAsync(Stream stream, Compression compressMode, CancellationToken cancellationToken = default)
+    {
+        if (stream == null)
+            throw new ArgumentNullException(nameof(stream));
+
+        const int BufferSize = 4096;
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, BufferSize, cancellationToken).ConfigureAwait(false);
+        return new QRCodeData(buffer.ToArray(), compressMode);
+    }
+
     private void WriteRawData(Stream output, Compression compressMode)
     {
         Stream targetStream = output;

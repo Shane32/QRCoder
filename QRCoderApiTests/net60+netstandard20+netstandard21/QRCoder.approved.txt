@@ -917,7 +917,11 @@ namespace QRCoder
         public System.Collections.Generic.List<System.Collections.BitArray> ModuleMatrix { get; set; }
         public int Version { get; }
         public byte[] GetRawData(QRCoder.QRCodeData.Compression compressMode) { }
+        public void SaveRawData(System.IO.Stream stream, QRCoder.QRCodeData.Compression compressMode) { }
         public void SaveRawData(string filePath, QRCoder.QRCodeData.Compression compressMode) { }
+        public System.Threading.Tasks.Task SaveRawDataAsync(System.IO.Stream stream, QRCoder.QRCodeData.Compression compressMode, System.Threading.CancellationToken cancellationToken = default) { }
+        public static QRCoder.QRCodeData LoadRawData(System.IO.Stream stream, QRCoder.QRCodeData.Compression compressMode) { }
+        public static System.Threading.Tasks.Task<QRCoder.QRCodeData> LoadRawDataAsync(System.IO.Stream stream, QRCoder.QRCodeData.Compression compressMode, System.Threading.CancellationToken cancellationToken = default) { }
         public enum Compression
         {
             Uncompressed = 0,
